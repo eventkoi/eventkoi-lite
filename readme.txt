@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.3.0
+Stable tag: 1.5.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,14 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.4.0 – Divi 5 design settings and Theme Builder templates – 2026-11-29 =
+* New: The Divi 5 Event module has Design tab settings for each part, such as the title, date, location, details and image. Divi presets work on them.
+* New: A Divi Theme Builder choice in the event template setting, so Theme Builder templates assigned to events show on event pages.
+* Fix: Event and calendar pages built with Divi templates keep the header and footer from the Divi Theme Builder.
+* Fix: EventKoi admin styles no longer hide fields from other plugins on edit screens, such as WooCommerce product data.
+* Fix: The ticket dialog fits phone screens when the event has a long online location link.
+* Fix: Boxes of fields from other plugins keep their spacing in the event editor.
+
 = 1.5.3.0 – RSVP, ticket cart and accessibility improvements – 2026-11-25 =
 * Improvement: Attendees change their RSVP from the link in their confirmation email, or while signed in to their account.
 * Improvement: Ticket quantities in the WooCommerce cart stay as picked on the event page.
@@ -296,15 +304,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * New: The Event Data block has a Max number of words setting for the Description field, like the core Excerpt block. Leave it at 0 to keep showing the summary as before.
 * Fix: Calendars set to the Week view now open on the default month and year from the calendar settings instead of always on the current week.
 
-= 1.4.9.0 – Ticket modal links, Event Data block styling and export fields – 2026-10-24 =
-* New: Any button or link can open the ticket modal. Link it to #buy-tickets inside an event query loop to open that row's event, or to #buy-tickets-123 with the event ID anywhere on the site, even on pages without a ticket box.
-* New: The Event Data block has border, radius and link colour controls in the block Styles panel.
-* Improvement: Event query loop rows carry the same classes as the core loop (post-ID, type, status and term classes) plus the event ID, so a single event can be styled with CSS.
-* Improvement: The Ticket sales export includes custom checkout fields as extra columns, and free orders now appear in the Ticket sales list and exports.
-* Fix: The date and location icons in the single event template sit centred on their first line, matching the editor, and no longer pick up duplicated attributes.
-* Fix: Buying a ticket without JavaScript now shows a success, pending or error message above the checkout form, and the form keeps its styling on sites where an SEO plugin renders the content early.
-
 == Upgrade Notice ==
 
-= 1.5.3.0 =
-RSVP, ticket cart and accessibility improvements. Recommended for all sites.
+= 1.5.4.0 =
+Divi 5 design settings, Theme Builder templates and fixes. Recommended for all sites.

@@ -6,7 +6,7 @@ import eventMetadata from '../../../includes/core/divi5/modules/event/module.jso
 import eventOutline from '../../../includes/core/divi5/modules/event/conversion-outline.json';
 
 import { getBuilderData } from './data';
-import { makeEdit } from './edit';
+import { makeEdit, makeModuleStyles } from './edit';
 
 const SOURCES = {
 	calendar: { metadata: calendarMetadata, outline: calendarOutline },
@@ -14,6 +14,15 @@ const SOURCES = {
 };
 
 const clone = ( value ) => JSON.parse( JSON.stringify( value ) );
+
+/**
+ * Attributes that style one element from the Design tab: the ones with a
+ * selector, apart from the module itself. The PHP side reads the same rule.
+ */
+const styleAttrNames = ( metadata ) =>
+	Object.keys( metadata.attributes || {} ).filter(
+		( name ) => 'module' !== name && !! metadata.attributes[ name ]?.selector
+	);
 
 const toSelectOptions = ( list ) => {
 	const options = {};
@@ -77,11 +86,39 @@ const prepareMetadata = ( slug, source, data ) => {
 	} );
 
 	const groups = metadata.settings?.groups || {};
+	const designLabels = labels.groups || {};
 	Object.keys( groups ).forEach( ( groupSlug ) => {
-		const key = groupSlug.endsWith( 'Query' ) ? 'queryGroup' : 'group';
-		if ( labels[ key ]?.label && groups[ groupSlug ].component?.props ) {
-			groups[ groupSlug ].component.props.groupLabel = labels[ key ].label;
+		const props = groups[ groupSlug ].component?.props;
+		if ( ! props ) {
+			return;
 		}
+		if ( designLabels[ groupSlug ] ) {
+			props.groupLabel = designLabels[ groupSlug ];
+			return;
+		}
+		if ( 'design' === groups[ groupSlug ].panel ) {
+			return;
+		}
+		const key = groupSlug.endsWith( 'Query' ) ? 'queryGroup' : 'group';
+		if ( labels[ key ]?.label ) {
+			props.groupLabel = labels[ key ].label;
+		}
+	} );
+
+	// The fields inside each Design group carry the group's name too.
+	styleAttrNames( metadata ).forEach( ( attr ) => {
+		const decoration = metadata.attributes[ attr ]?.settings?.decoration || {};
+		Object.keys( decoration ).forEach( ( name ) => {
+			const item = decoration[ name ]?.item;
+			const label = item && designLabels[ item.groupSlug ];
+			if ( label && item.component?.props?.fieldLabel ) {
+				item.component.props.fieldLabel = label;
+			}
+			// Inside an element's group, its font settings read as "Font".
+			if ( 'font' === name && item?.component?.props && labels.font ) {
+				item.component.props.groupLabel = labels.font;
+			}
+		} );
 	} );
 
 	if ( 'calendar' === slug ) {
@@ -115,11 +152,16 @@ export const buildModuleDefinitions = () => {
 
 	return slugs
 		.filter( ( slug ) => SOURCES[ slug ] )
-		.map( ( slug ) => ( {
-			metadata: prepareMetadata( slug, SOURCES[ slug ].metadata, data ),
-			conversionOutline: prepareOutline( slug, SOURCES[ slug ].outline, data ),
-			placeholderContent: {},
-			renderers: { edit: makeEdit( slug ) },
-			callbacks: { content: { elements: elementsCallbacks } },
-		} ) );
+		.map( ( slug ) => {
+			const styleAttrs = styleAttrNames( SOURCES[ slug ].metadata );
+			const styles = makeModuleStyles( styleAttrs );
+
+			return {
+				metadata: prepareMetadata( slug, SOURCES[ slug ].metadata, data ),
+				conversionOutline: prepareOutline( slug, SOURCES[ slug ].outline, data ),
+				placeholderContent: {},
+				renderers: { edit: makeEdit( slug, styleAttrs, styles ), styles },
+				callbacks: { content: { elements: elementsCallbacks } },
+			};
+		} );
 };
