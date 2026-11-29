@@ -2,6 +2,14 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.4.0 – Divi 5 design settings and Theme Builder templates – 2026-11-29 =
+* New: The Divi 5 Event module has Design tab settings for each part, such as the title, date, location, details and image. Divi presets work on them.
+* New: A Divi Theme Builder choice in the event template setting, so Theme Builder templates assigned to events show on event pages.
+* Fix: Event and calendar pages built with Divi templates keep the header and footer from the Divi Theme Builder.
+* Fix: EventKoi admin styles no longer hide fields from other plugins on edit screens, such as WooCommerce product data.
+* Fix: The ticket dialog fits phone screens when the event has a long online location link.
+* Fix: Boxes of fields from other plugins keep their spacing in the event editor.
+
 = 1.5.3.0 – RSVP, ticket cart and accessibility improvements – 2026-11-25 =
 * Improvement: Attendees change their RSVP from the link in their confirmation email, or while signed in to their account.
 * Improvement: Ticket quantities in the WooCommerce cart stay as picked on the event page.

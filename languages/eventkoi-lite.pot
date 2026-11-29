@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EventKoi Lite 1.5.3.0\n"
+"Project-Id-Version: EventKoi Lite 1.5.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eventkoi-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-25T17:24:09+00:00\n"
+"POT-Creation-Date: 2026-11-29T09:41:08+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -1024,8 +1024,8 @@ msgid "Ends"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:312
-#: includes/core/class-divi5-modules.php:314
+#: includes/core/class-divi5-modules.php:333
+#: includes/core/class-divi5-modules.php:335
 #: includes/core/class-post-types.php:61
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:27
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:41
@@ -1141,7 +1141,7 @@ msgid "Ticket sales"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-template.php:1331
+#: includes/core/class-template.php:1340
 msgid "Custom fields"
 msgstr ""
 
@@ -1200,7 +1200,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-bindings.php:184
-#: includes/core/class-divi-renderers.php:239
+#: includes/core/class-divi-renderers.php:283
 msgid "Event URL"
 msgstr ""
 
@@ -1815,7 +1815,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-beaver-modules.php:189
-#: includes/core/class-divi5-modules.php:323
+#: includes/core/class-divi5-modules.php:344
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:105
 #: includes/core/elementor-widgets/class-widget-calendar.php:163
 msgid "Week starts on"
@@ -2300,7 +2300,7 @@ msgstr ""
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
 #: includes/core/class-beaver-modules.php:132
-#: includes/core/class-divi5-modules.php:352
+#: includes/core/class-divi5-modules.php:384
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:54
 #: includes/core/elementor-widgets/class-widget-calendar.php:100
 msgid "Month"
@@ -2309,7 +2309,7 @@ msgstr ""
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
 #: includes/core/class-beaver-modules.php:133
-#: includes/core/class-divi5-modules.php:353
+#: includes/core/class-divi5-modules.php:385
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:55
 #: includes/core/elementor-widgets/class-widget-calendar.php:101
 msgid "Week"
@@ -2317,7 +2317,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-divi5-modules.php:354
+#: includes/core/class-divi5-modules.php:386
 #: includes/core/elementor-widgets/class-widget-calendar.php:102
 msgid "List"
 msgstr ""
@@ -2351,7 +2351,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-beaver-modules.php:164
-#: includes/core/class-divi5-modules.php:319
+#: includes/core/class-divi5-modules.php:340
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:94
 #: includes/core/elementor-widgets/class-widget-calendar.php:128
 msgid "Show timezone"
@@ -2622,12 +2622,12 @@ msgid "— Primary —"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:216
+#: includes/core/class-divi-renderers.php:260
 msgid "Title"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:218
+#: includes/core/class-divi-renderers.php:262
 msgid "Excerpt"
 msgstr ""
 
@@ -2637,12 +2637,13 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-divi-renderers.php:225
+#: includes/core/class-divi-renderers.php:269
 msgid "Location"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:219
+#: includes/core/class-divi-renderers.php:263
+#: includes/core/class-divi5-modules.php:357
 msgid "Image"
 msgstr ""
 
@@ -2659,17 +2660,17 @@ msgid "Datetime with summary"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:221
+#: includes/core/class-divi-renderers.php:265
 msgid "Date only"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:222
+#: includes/core/class-divi-renderers.php:266
 msgid "Time only"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:224
+#: includes/core/class-divi-renderers.php:268
 #: includes/core/elementor-widgets/class-widget-calendar.php:486
 msgid "Timezone"
 msgstr ""
@@ -2751,7 +2752,7 @@ msgid "Location post code"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:233
+#: includes/core/class-divi-renderers.php:277
 msgid "Google map"
 msgstr ""
 
@@ -2760,7 +2761,7 @@ msgid "Image URL"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:217
+#: includes/core/class-divi-renderers.php:261
 msgid "Details"
 msgstr ""
 
@@ -2773,12 +2774,12 @@ msgid "Capacity (total)"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:241
+#: includes/core/class-divi-renderers.php:285
 msgid "Capacity remaining"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:242
+#: includes/core/class-divi-renderers.php:286
 msgid "Capacity sold"
 msgstr ""
 
@@ -2795,7 +2796,7 @@ msgid "Ticket count (types)"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:246
+#: includes/core/class-divi-renderers.php:290
 msgid "Ticket summary"
 msgstr ""
 
@@ -2812,12 +2813,12 @@ msgid "Price range"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:247
+#: includes/core/class-divi-renderers.php:291
 msgid "Sales start"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:248
+#: includes/core/class-divi-renderers.php:292
 msgid "Sales end"
 msgstr ""
 
@@ -2826,17 +2827,17 @@ msgid "— RSVP —"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:258
+#: includes/core/class-divi-renderers.php:302
 msgid "RSVP capacity"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:259
+#: includes/core/class-divi-renderers.php:303
 msgid "RSVP remaining"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:260
+#: includes/core/class-divi-renderers.php:304
 msgid "RSVP going"
 msgstr ""
 
@@ -3089,7 +3090,7 @@ msgid "Subscribe"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:236
+#: includes/core/class-divi-renderers.php:280
 msgid "Calendar link"
 msgstr ""
 
@@ -3144,7 +3145,7 @@ msgid "(e.g. %1$s%2$s)"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:360
+#: includes/core/class-divi5-modules.php:392
 #: includes/core/class-event.php:6491
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:110
 #: includes/core/elementor-widgets/class-widget-calendar.php:1258
@@ -3153,7 +3154,7 @@ msgid "Monday"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:361
+#: includes/core/class-divi5-modules.php:393
 #: includes/core/class-event.php:6492
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:111
 #: includes/core/elementor-widgets/class-widget-calendar.php:1259
@@ -3162,7 +3163,7 @@ msgid "Tuesday"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:362
+#: includes/core/class-divi5-modules.php:394
 #: includes/core/class-event.php:6493
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:112
 #: includes/core/elementor-widgets/class-widget-calendar.php:1260
@@ -3171,7 +3172,7 @@ msgid "Wednesday"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:363
+#: includes/core/class-divi5-modules.php:395
 #: includes/core/class-event.php:6494
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:113
 #: includes/core/elementor-widgets/class-widget-calendar.php:1261
@@ -3180,7 +3181,7 @@ msgid "Thursday"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:364
+#: includes/core/class-divi5-modules.php:396
 #: includes/core/class-event.php:6495
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:114
 #: includes/core/elementor-widgets/class-widget-calendar.php:1262
@@ -3189,7 +3190,7 @@ msgid "Friday"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:365
+#: includes/core/class-divi5-modules.php:397
 #: includes/core/class-event.php:6496
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:115
 #: includes/core/elementor-widgets/class-widget-calendar.php:1263
@@ -3198,7 +3199,7 @@ msgid "Saturday"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi5-modules.php:359
+#: includes/core/class-divi5-modules.php:391
 #: includes/core/class-event.php:6490
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:109
 #: includes/core/elementor-widgets/class-widget-calendar.php:1264
@@ -3473,8 +3474,8 @@ msgstr ""
 #: scripts/backend/build/index.js:1
 #: includes/api/class-rsvps.php:1089
 #: includes/api/class-tickets.php:1161
-#: includes/core/class-divi5-modules.php:326
-#: includes/core/class-divi5-modules.php:328
+#: includes/core/class-divi5-modules.php:347
+#: includes/core/class-divi5-modules.php:360
 #: includes/core/class-post-types.php:116
 #: includes/core/class-rsvps.php:2071
 #: includes/core/class-template.php:158
@@ -3983,7 +3984,7 @@ msgid "RSVP closes"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-divi-renderers.php:240
+#: includes/core/class-divi-renderers.php:284
 msgid "Capacity"
 msgstr ""
 
@@ -6163,12 +6164,16 @@ msgstr ""
 msgid "Bricks"
 msgstr ""
 
-#: includes/admin/class-scripts.php:356
+#: includes/admin/class-scripts.php:323
+msgid "Theme Builder"
+msgstr ""
+
+#: includes/admin/class-scripts.php:366
 #: includes/core/class-divi-templates.php:38
 msgid "Divi"
 msgstr ""
 
-#: includes/admin/class-scripts.php:409
+#: includes/admin/class-scripts.php:419
 #: includes/core/class-beaver-templates.php:38
 msgid "Beaver Builder"
 msgstr ""
@@ -6681,14 +6686,14 @@ msgid "Data Type"
 msgstr ""
 
 #: includes/core/class-beaver-modules.php:61
-#: includes/core/class-divi5-modules.php:333
+#: includes/core/class-divi5-modules.php:365
 #: includes/core/divi-modules/class-et-builder-module-eventkoievent.php:59
 #: includes/core/elementor-widgets/class-widget-event.php:109
 msgid "Label"
 msgstr ""
 
 #: includes/core/class-beaver-modules.php:62
-#: includes/core/class-divi5-modules.php:334
+#: includes/core/class-divi5-modules.php:366
 #: includes/core/divi-modules/class-et-builder-module-eventkoievent.php:63
 msgid "Optional text shown before the value, such as \"Starts on\"."
 msgstr ""
@@ -6732,21 +6737,21 @@ msgid "Check one or more calendars to show in this calendar."
 msgstr ""
 
 #: includes/core/class-beaver-modules.php:137
-#: includes/core/class-divi5-modules.php:320
+#: includes/core/class-divi5-modules.php:341
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:61
 #: includes/core/elementor-widgets/class-widget-calendar.php:108
 msgid "Show Month view"
 msgstr ""
 
 #: includes/core/class-beaver-modules.php:146
-#: includes/core/class-divi5-modules.php:321
+#: includes/core/class-divi5-modules.php:342
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:72
 #: includes/core/elementor-widgets/class-widget-calendar.php:109
 msgid "Show Week view"
 msgstr ""
 
 #: includes/core/class-beaver-modules.php:155
-#: includes/core/class-divi5-modules.php:322
+#: includes/core/class-divi5-modules.php:343
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:83
 #: includes/core/elementor-widgets/class-widget-calendar.php:110
 msgid "Show List view"
@@ -6849,13 +6854,13 @@ msgid "Event #%d"
 msgstr ""
 
 #: includes/core/class-beaver-templates.php:83
-#: includes/core/class-divi-templates.php:115
+#: includes/core/class-divi-templates.php:133
 #: includes/core/class-elementor-templates.php:219
 msgid "The template layout is empty."
 msgstr ""
 
 #: includes/core/class-beaver-templates.php:105
-#: includes/core/class-divi-templates.php:169
+#: includes/core/class-divi-templates.php:187
 #: includes/core/class-elementor-templates.php:238
 msgid "The template could not be created."
 msgstr ""
@@ -7130,171 +7135,203 @@ msgid_plural "Calendars removed permanently."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-divi-renderers.php:160
+#: includes/core/class-divi-renderers.php:204
 msgid "— Current calendar —"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:187
+#: includes/core/class-divi-renderers.php:231
 msgid "— Current event —"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:215
+#: includes/core/class-divi-renderers.php:259
 msgid "Full event"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:220
+#: includes/core/class-divi-renderers.php:264
 msgid "Date & time"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:223
+#: includes/core/class-divi-renderers.php:267
 msgid "Date, time & recurring summary"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:226
+#: includes/core/class-divi-renderers.php:270
 msgid "Location Name"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:227
+#: includes/core/class-divi-renderers.php:271
 msgid "Location Address"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:228
+#: includes/core/class-divi-renderers.php:272
 msgid "Location Apartment/Unit"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:229
+#: includes/core/class-divi-renderers.php:273
 msgid "Location City"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:230
+#: includes/core/class-divi-renderers.php:274
 msgid "Location State"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:231
+#: includes/core/class-divi-renderers.php:275
 msgid "Location Country"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:232
+#: includes/core/class-divi-renderers.php:276
 msgid "Location Post Code"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:234
+#: includes/core/class-divi-renderers.php:278
 msgid "Recurring summary"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:235
+#: includes/core/class-divi-renderers.php:279
 msgid "Series dates"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:237
+#: includes/core/class-divi-renderers.php:281
 msgid "Custom fields with names"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:238
+#: includes/core/class-divi-renderers.php:282
 msgid "Ticket / RSVP"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:243
+#: includes/core/class-divi-renderers.php:287
 msgid "Sold out label"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:244
+#: includes/core/class-divi-renderers.php:288
 msgid "Low stock label"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:245
+#: includes/core/class-divi-renderers.php:289
 msgid "Ticket count"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:249
+#: includes/core/class-divi-renderers.php:293
 msgid "Ticket price from"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:250
+#: includes/core/class-divi-renderers.php:294
 msgid "Ticket price to"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:251
+#: includes/core/class-divi-renderers.php:295
 msgid "Ticket price range"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:252
+#: includes/core/class-divi-renderers.php:296
 msgid "Date — year"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:253
+#: includes/core/class-divi-renderers.php:297
 msgid "Date — month"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:254
+#: includes/core/class-divi-renderers.php:298
 msgid "Date — month short"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:255
+#: includes/core/class-divi-renderers.php:299
 msgid "Date — day"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:256
+#: includes/core/class-divi-renderers.php:300
 msgid "Date — day name"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:257
+#: includes/core/class-divi-renderers.php:301
 msgid "Date — ISO"
 msgstr ""
 
-#: includes/core/class-divi-renderers.php:261
+#: includes/core/class-divi-renderers.php:305
 msgid "RSVP full label"
 msgstr ""
 
 #. translators: %s: taxonomy name, e.g. "Locations".
-#: includes/core/class-divi5-modules.php:196
+#: includes/core/class-divi5-modules.php:217
 #, php-format
 msgid "Limit to %s"
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:197
+#: includes/core/class-divi5-modules.php:218
 msgid "Leave empty to show every event."
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:315
+#: includes/core/class-divi5-modules.php:336
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:46
 #: includes/core/elementor-widgets/class-widget-calendar.php:89
 msgid "Leave empty to use the default calendar."
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:317
+#: includes/core/class-divi5-modules.php:338
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:50
 msgid "Default timeframe"
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:318
+#: includes/core/class-divi5-modules.php:339
 msgid "Show calendar filter"
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:329
+#: includes/core/class-divi5-modules.php:348
+msgid "Font"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:350
+msgid "Body Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:351
+msgid "Label Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:352
+msgid "Title Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:353
+msgid "Date Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:354
+msgid "Location Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:355
+msgid "Details Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:356
+msgid "Link Text"
+msgstr ""
+
+#: includes/core/class-divi5-modules.php:361
 #: includes/core/divi-modules/class-et-builder-module-eventkoievent.php:47
 msgid "Select an event to display. Use the current event when placed on an event template."
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:331
+#: includes/core/class-divi5-modules.php:363
 #: includes/core/divi-modules/class-et-builder-module-eventkoievent.php:51
 msgid "Data to render"
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:349
+#: includes/core/class-divi5-modules.php:381
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:156
 msgid "— Default calendar —"
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:391
+#: includes/core/class-divi5-modules.php:423
 msgid "Loading…"
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:392
+#: includes/core/class-divi5-modules.php:424
 msgid "Nothing to show yet. Check the module settings."
 msgstr ""
 
-#: includes/core/class-divi5-modules.php:393
+#: includes/core/class-divi5-modules.php:425
 msgid "The preview could not be loaded."
 msgstr ""
 
@@ -8051,11 +8088,11 @@ msgstr ""
 msgid "Template used when viewing a recurring event series."
 msgstr ""
 
-#: includes/core/class-template.php:1323
+#: includes/core/class-template.php:1332
 msgid "Event Field Group"
 msgstr ""
 
-#: includes/core/class-template.php:1327
+#: includes/core/class-template.php:1336
 msgid "Event Field"
 msgstr ""
 
