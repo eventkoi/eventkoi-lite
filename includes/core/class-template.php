@@ -54,6 +54,7 @@ class Template {
 		// leave out what the layout needs (the column grid first of all).
 		add_filter( 'divi_frontend_assets_dynamic_assets_utils_use_dynamic_assets', array( __CLASS__, 'maybe_load_full_divi_styles' ) );
 		add_filter( 'et_use_dynamic_css', array( __CLASS__, 'maybe_load_full_divi_styles' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'match_divi_header_footer_spacing' ), 99999999 );
 		add_filter( 'et_builder_should_load_framework', array( Divi_Templates::class, 'load_builder_on_eventkoi_screen' ) );
 		add_filter( 'template_include', array( __CLASS__, 'enforce_explicit_default_template' ), 9999 );
 		add_filter( 'template_include', array( __CLASS__, 'maybe_force_elementor_preview_template' ), 10000 );
@@ -949,6 +950,33 @@ class Template {
 	 */
 	public static function maybe_load_full_divi_styles( $use_dynamic ) {
 		return self::divi_layout_in_use() ? false : $use_dynamic;
+	}
+
+	/**
+	 * Keep the site's header and footer the same height on pages that load
+	 * Divi's full stylesheet as on the rest of the site.
+	 *
+	 * Divi's per-page stylesheet lets its section padding (4%, 50px on
+	 * tablets and phones) win over the Divi 5 flex section padding; the full
+	 * stylesheet has the two the other way round. Theme Builder headers and
+	 * footers are shared with every other page, so they follow the per-page
+	 * order here. Padding set on a section still wins.
+	 *
+	 * @return void
+	 */
+	public static function match_divi_header_footer_spacing() {
+		if ( ! self::divi_layout_in_use() ) {
+			return;
+		}
+
+		$css = '@media (min-width:981px){:where(.et-l--header,.et-l--footer) .et_flex_section{padding:4% 0}}'
+			. '@media (max-width:980px){:where(.et-l--header,.et-l--footer) .et_flex_section{padding:50px 0}}';
+
+		foreach ( array( 'divi-style', 'divi-style-parent' ) as $handle ) {
+			if ( wp_style_is( $handle, 'enqueued' ) ) {
+				wp_add_inline_style( $handle, $css );
+			}
+		}
 	}
 
 	/**
