@@ -754,6 +754,13 @@ class Calendar {
 		foreach ( $events as $item ) {
 			$event = new \EventKoi\Core\Event( $item->ID );
 
+			// Rows of an event dated away from the requested range are all
+			// dropped by the date filter below, and building them is most of
+			// the work on a calendar with hundreds of past events.
+			if ( 'recurring' === $event::get_date_type() || ( ( $start_date || $end_date ) && ! self::event_dates_near_range( $event, $start_date, $end_date ) ) ) {
+				continue;
+			}
+
 			$overrides     = $event::get_recurrence_overrides();
 			$instance_ts   = eventkoi_get_instance_id();
 			$override_data = ( $instance_ts && isset( $overrides[ $instance_ts ] ) ) ? $overrides[ $instance_ts ] : array();
@@ -1748,6 +1755,70 @@ class Calendar {
 		}
 
 		return $end_day->modify( '+1 day' );
+	}
+
+	/**
+	 * Whether a one-time event's dates come near a Y-m-d range.
+	 *
+	 * Reads the same dates the calendar rows are built from. Rows are
+	 * filtered on their UTC start and all-day rows end a day later, so the
+	 * range is widened by three days each side. An event with a date that
+	 * cannot be read is kept.
+	 *
+	 * @param object $event      Event object.
+	 * @param string $start_date Range start, Y-m-d, or empty.
+	 * @param string $end_date   Range end, Y-m-d, or empty.
+	 * @return bool
+	 */
+	private static function event_dates_near_range( $event, $start_date, $end_date ) {
+		$dates = array();
+
+		if ( 'continuous' === $event::get_standard_type() ) {
+			$dates[] = $event::get_start_date();
+			$dates[] = $event::get_end_date();
+		}
+
+		foreach ( (array) $event::get_event_days() as $day ) {
+			if ( is_array( $day ) ) {
+				$dates[] = $day['start_date'] ?? '';
+				$dates[] = $day['end_date'] ?? '';
+			}
+		}
+
+		$first = null;
+		$last  = null;
+
+		foreach ( $dates as $date ) {
+			if ( ! is_string( $date ) || '' === $date ) {
+				continue;
+			}
+
+			$ts = strtotime( $date );
+			if ( false === $ts ) {
+				return true;
+			}
+
+			$first = null === $first ? $ts : min( $first, $ts );
+			$last  = null === $last ? $ts : max( $last, $ts );
+		}
+
+		if ( null === $first ) {
+			return true;
+		}
+
+		$margin = 3 * DAY_IN_SECONDS;
+		$from   = '' !== (string) $start_date ? strtotime( $start_date . ' 00:00:00 UTC' ) : false;
+		$to     = '' !== (string) $end_date ? strtotime( $end_date . ' 23:59:59 UTC' ) : false;
+
+		if ( false !== $from && $last < $from - $margin ) {
+			return false;
+		}
+
+		if ( false !== $to && $first > $to + $margin ) {
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
