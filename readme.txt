@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.4.0
+Stable tag: 1.5.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,10 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.4.1 – Faster calendar and Divi header spacing – 2026-11-30 =
+* Fix: Month and week calendar views load much faster on calendars with many events.
+* Fix: On pages using a Divi Library template, the site header and footer keep the same height as on the rest of the site.
+
 = 1.5.4.0 – Divi 5 design settings and Theme Builder templates – 2026-11-29 =
 * New: The Divi 5 Event module has Design tab settings for each part, such as the title, date, location, details and image. Divi presets work on them.
 * New: A Divi Theme Builder choice in the event template setting, so Theme Builder templates assigned to events show on event pages.
@@ -300,11 +304,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: An email is no longer lost because of one bad address, and the settings screen refuses invalid addresses.
 * Fix: Check-in totals count guests, the order page and event editor no longer overflow on phones, and wide admin tables scroll inside their card.
 
-= 1.4.9.1 – Event Data word limit and week view default month – 2026-10-25 =
-* New: The Event Data block has a Max number of words setting for the Description field, like the core Excerpt block. Leave it at 0 to keep showing the summary as before.
-* Fix: Calendars set to the Week view now open on the default month and year from the calendar settings instead of always on the current week.
-
 == Upgrade Notice ==
 
-= 1.5.4.0 =
-Divi 5 design settings, Theme Builder templates and fixes. Recommended for all sites.
+= 1.5.4.1 =
+Much faster calendar views on calendars with many events, and a Divi header spacing fix. Recommended for all sites.
