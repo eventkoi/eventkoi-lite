@@ -173,6 +173,12 @@
 main.eventkoi-main {
   width: 100%;
   min-width: 0;
+  // has-global-padding only pads on block themes, which set a root padding.
+  // Classic themes leave it at 0, so the calendar page touched the screen
+  // edges on phones. They get the 30px the event template uses.
+  box-sizing: border-box;
+  padding-left: var(--wp--style--root--padding-left, 30px);
+  padding-right: var(--wp--style--root--padding-right, 30px);
 }
 
 // The scoped preflight zeroes input borders, which left a locked event's
