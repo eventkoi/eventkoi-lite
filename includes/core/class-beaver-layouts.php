@@ -105,7 +105,7 @@ class Beaver_Layouts {
 			array_merge( array( 'event_timezone_color' => '999999' ), $this->margins( 0, 0 ) )
 		);
 		$this->event_data(
-			$this->nested_column( $side, 1 ),
+			$this->nested_column( $side, 1, $this->phone_gutter() ),
 			0,
 			array( 'event_ticket_rsvp', 'event_gmap' ),
 			$this->margins( 20, 0 )
@@ -197,7 +197,32 @@ class Beaver_Layouts {
 			'padding_right'  => '30',
 			'padding_bottom' => '30',
 			'padding_left'   => '30',
+		) + $this->phone_gutter( true );
+	}
+
+	/**
+	 * Side spacing a column keeps on phones.
+	 *
+	 * Beaver's Auto Spacing drops a column's side padding and margins on
+	 * phones unless they are set for that size too, which left the date box
+	 * and the ticket box touching the screen edges with their text at the
+	 * very edge. 20px lines them up with the text modules beside them.
+	 *
+	 * @param bool $padded Also keep 20px of padding inside the column.
+	 * @return array
+	 */
+	private function phone_gutter( $padded = false ) {
+		$settings = array(
+			'margin_right_responsive' => '20',
+			'margin_left_responsive'  => '20',
 		);
+
+		if ( $padded ) {
+			$settings['padding_right_responsive'] = '20';
+			$settings['padding_left_responsive']  = '20';
+		}
+
+		return $settings;
 	}
 
 	/**
