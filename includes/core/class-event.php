@@ -4101,7 +4101,10 @@ class Event {
 		// Decode HTML entities like &nbsp; and &amp;.
 		$content = html_entity_decode( $content, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
-		// Strip all tags from RTE (e.g., <p>, <h2>, <strong>).
+		// Strip all tags from RTE (e.g., <p>, <h2>, <strong>). The editor saves
+		// paragraphs and list items back to back, so each one ends with a space
+		// first or their words run together.
+		$content = preg_replace( '#<(?:br\s*/?|/(?:p|div|li|h[1-6]|blockquote|pre|tr|td|th|dd|dt|figcaption))\s*>#i', '$0 ', $content );
 		$content = wp_strip_all_tags( $content );
 
 		// Replace non-breaking spaces with real spaces.
