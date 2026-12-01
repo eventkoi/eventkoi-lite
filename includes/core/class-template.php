@@ -994,6 +994,16 @@ class Template {
 			$slugs[] = (string) ( $settings['default_event_template'] ?? '' );
 			$slugs[] = (string) ( $settings['default_series_template'] ?? '' );
 			$slugs[] = (string) get_post_meta( (int) get_queried_object_id(), 'eventkoi_template', true );
+
+			// The template the page itself renders with, including the older
+			// template fields and a date's own override. A layout missed here
+			// keeps Divi's per-page stylesheet, which has no grid for it.
+			$event_id = (int) get_queried_object_id();
+			if ( $event_id ) {
+				$event       = new Event( $event_id );
+				$instance_ts = function_exists( 'eventkoi_get_instance_id' ) ? eventkoi_get_instance_id() : null;
+				$slugs[]     = (string) self::get_effective_template_slug( $event, $instance_ts, $event->get_recurrence_overrides() );
+			}
 		}
 
 		foreach ( $slugs as $slug ) {
