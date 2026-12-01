@@ -104,7 +104,12 @@ class Elementor_Layouts {
 							$this->column(
 								65,
 								array(
-									$this->event_data( array( 'event_image', 'event_details', 'event_custom_fields_with_name' ) ),
+									$this->event_data(
+										array( 'event_image', 'event_details', 'event_custom_fields_with_name' ),
+										// A gap under the image, as in the block template,
+										// so the description does not touch it.
+										array( 'event_image_margin' => $this->dimensions( 0, 0, 12, 0 ) )
+									),
 								)
 							),
 							$this->column(

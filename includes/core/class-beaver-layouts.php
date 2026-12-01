@@ -88,10 +88,15 @@ class Beaver_Layouts {
 
 		$body = $this->row( 1, false, true );
 
+		// The image is a module of its own so a gap can sit under it, as in
+		// the block template. In one module the description touched it.
+		$main = $this->column( $body, 0, 65 );
+		$this->event_data( $main, 0, array( 'event_image' ), array( 'margin_bottom' => '0' ) );
 		$this->event_data(
-			$this->column( $body, 0, 65 ),
-			0,
-			array( 'event_image', 'event_details', 'event_custom_fields_with_name' )
+			$main,
+			1,
+			array( 'event_details', 'event_custom_fields_with_name' ),
+			array( 'margin_top' => '12' )
 		);
 
 		$side = $this->column( $body, 1, 35 );
