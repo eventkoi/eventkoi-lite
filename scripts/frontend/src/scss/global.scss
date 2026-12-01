@@ -211,3 +211,21 @@ main.eventkoi-main {
 :where(.eventkoi_divi_event .eventkoi-divi-event) .eventkoi-label {
   line-height: var(--et_global_body_font_height, 1.7em);
 }
+
+// Divi only marks lists inside its own content areas, and a Divi Library
+// layout on an event page is not one, so the description's lists had no
+// bullets. These are the markers and indents Divi gives its content.
+.eventkoi-divi-event .eventkoi-richtext ul {
+  list-style-type: disc;
+  padding: 0 0 23px 1em;
+}
+
+.eventkoi-divi-event .eventkoi-richtext ol {
+  list-style-type: decimal;
+  list-style-position: inside;
+  padding: 0 0 23px;
+}
+
+.eventkoi-divi-event .eventkoi-richtext :is(ul, ol) :is(ul, ol) {
+  padding: 2px 0 2px 20px;
+}
