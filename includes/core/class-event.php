@@ -327,7 +327,11 @@ class Event {
 		$method = 'rendered_' . $name;
 
 		if ( method_exists( __CLASS__, $method ) ) {
-			return apply_filters( 'eventkoi_' . $name . '_output', self::$method(), self::get_id() );
+			$output = apply_filters( 'eventkoi_' . $name . '_output', self::$method(), self::get_id() );
+
+			// Builder modules and shortcodes place the description inside
+			// .eventkoi-front. The block template wraps it on its own.
+			return 'details' === $name ? self::keep_theme_styles( $output ) : $output;
 		} else {
 
 			return self::rendered_meta( $name );
@@ -4181,6 +4185,27 @@ class Event {
 		}
 
 		return apply_filters( 'eventkoi_rendered_event_title', $title, self::$event_id, self::$event );
+	}
+
+	/**
+	 * Let the theme style rich text an author wrote.
+	 *
+	 * Inside .eventkoi-front the frontend reset zeroes paragraph and heading
+	 * margins and drops list bullets. `no-eventkoi` opts the text out, the way
+	 * the block template's details block does. Text that carries EventKoi's
+	 * own widgets keeps the reset they are built on.
+	 *
+	 * @param string $html Rendered rich text.
+	 * @return string
+	 */
+	public static function keep_theme_styles( $html ) {
+		$html = (string) $html;
+
+		if ( '' === trim( $html ) || false !== strpos( $html, 'eventkoi-front' ) ) {
+			return $html;
+		}
+
+		return '<div class="eventkoi-richtext no-eventkoi">' . $html . '</div>';
 	}
 
 	/**
