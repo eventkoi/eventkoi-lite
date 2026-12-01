@@ -96,7 +96,7 @@ class Elementor_Layouts {
 									),
 								)
 							),
-							$this->column( 35, $this->action_buttons( 'right' ) ),
+							$this->column( 35, $this->action_buttons( 'right' ), 'right' ),
 						)
 					),
 					$this->row(
@@ -188,8 +188,18 @@ class Elementor_Layouts {
 	 * @return array
 	 */
 	private function action_buttons( $align ) {
+		$add = $this->button( __( '+ Add to calendar', 'eventkoi-lite' ), '#add-to-cal', $align );
+
+		// A container row spaces them with its gap; side by side in a classic
+		// column they would touch.
+		if ( ! $this->containers ) {
+			$add['settings']['_margin'] = $this->dimensions( 0, 10, 0, 0 );
+			// Stacked on phones, where Elementor zeroes their bottom margin.
+			$add['settings']['_padding_mobile'] = $this->dimensions( 0, 0, 10, 0 );
+		}
+
 		return array(
-			$this->button( __( '+ Add to calendar', 'eventkoi-lite' ), '#add-to-cal', $align ),
+			$add,
 			$this->button( __( 'Share', 'eventkoi-lite' ), '#event-share', $align, 'fas fa-share-alt' ),
 		);
 	}
@@ -248,38 +258,36 @@ class Elementor_Layouts {
 	 */
 	private function row( array $children, $bare = false ) {
 		if ( $this->containers ) {
-			return $this->element(
-				'container',
-				array(
-					'content_width'         => 'full',
-					'flex_direction'        => 'row',
-					'flex_direction_mobile' => 'column',
-					'flex_gap'              => $this->gap( 30 ),
-					'flex_wrap'             => $bare ? 'wrap' : 'nowrap',
-					'flex_align_items'      => $bare ? 'center' : 'flex-start',
-				),
-				$children,
-				true
+			$settings = array(
+				'content_width'         => 'full',
+				'flex_direction'        => 'row',
+				// Widgets sharing a row, like the buttons, stay side by
+				// side on phones and wrap when they run out of room.
+				'flex_direction_mobile' => $bare ? 'row' : 'column',
+				'flex_gap'              => $this->gap( $bare ? 10 : 30 ),
+				'flex_wrap'             => $bare ? 'wrap' : 'nowrap',
+				'flex_align_items'      => $bare ? 'center' : 'flex-start',
 			);
+
+			// No padding, so the widgets line up with the title above.
+			if ( $bare ) {
+				$settings['padding'] = $this->dimensions( 0, 0, 0, 0 );
+			}
+
+			return $this->element( 'container', $settings, $children, true );
 		}
 
 		if ( $bare ) {
-			// Widgets side by side, as in the block template: one column each.
-			$count    = max( 1, count( $children ) );
-			$width    = (int) floor( 100 / $count );
-			$children = array_map(
-				function ( $child ) use ( $width ) {
-					return $this->column( $width, array( $child ) );
-				},
-				$children
-			);
+			// Widgets side by side, as in the block template: inline in one
+			// column, not one column each.
+			$children = array( $this->column( 100, $children, 'left' ) );
 		}
 
 		return $this->element(
 			'section',
 			array(
 				'layout' => 'full_width',
-				'gap'    => 'wider',
+				'gap'    => $bare ? 'no' : 'wider',
 			),
 			$children,
 			true
@@ -289,37 +297,56 @@ class Elementor_Layouts {
 	/**
 	 * One column of a row.
 	 *
-	 * @param int   $width    Width in percent.
-	 * @param array $children Widgets.
+	 * @param int    $width    Width in percent.
+	 * @param array  $children Widgets.
+	 * @param string $inline   left or right to lay the widgets out side by
+	 *                         side with that alignment, as the block template
+	 *                         does with its buttons. Empty stacks them.
 	 * @return array
 	 */
-	private function column( $width, array $children ) {
+	private function column( $width, array $children, $inline = '' ) {
+		$justify = 'right' === $inline ? 'flex-end' : 'flex-start';
+
 		if ( $this->containers ) {
-			return $this->element(
-				'container',
-				array(
-					'content_width'  => 'full',
-					'width'          => $this->size( $width, '%' ),
-					'width_mobile'   => $this->size( 100, '%' ),
-					'flex_direction' => 'column',
-					'flex_gap'       => $this->gap( 20 ),
-				),
-				$children,
-				true
+			$settings = array(
+				'content_width'  => 'full',
+				'width'          => $this->size( $width, '%' ),
+				'width_mobile'   => $this->size( 100, '%' ),
+				'flex_direction' => 'column',
+				'flex_gap'       => $this->gap( 20 ),
 			);
+
+			if ( '' !== $inline ) {
+				$settings = array_merge(
+					$settings,
+					array(
+						'flex_direction'              => 'row',
+						'flex_wrap'                   => 'wrap',
+						'flex_gap'                    => $this->gap( 10 ),
+						'flex_justify_content'        => $justify,
+						'flex_justify_content_mobile' => 'flex-start',
+						'flex_align_items'            => 'flex-start',
+					)
+				);
+			}
+
+			return $this->element( 'container', $settings, $children, true );
 		}
 
 		// Elementor only ships CSS for its standard column sizes, so the
 		// nearest one is the fallback and the exact width goes on
 		// _inline_size, which Elementor writes out as the column's own CSS.
-		return $this->element(
-			'column',
-			array(
-				'_column_size' => self::standard_column_size( $width ),
-				'_inline_size' => 100 === (int) $width ? null : (int) $width,
-			),
-			$children
+		$settings = array(
+			'_column_size' => self::standard_column_size( $width ),
+			'_inline_size' => 100 === (int) $width ? null : (int) $width,
 		);
+
+		if ( '' !== $inline ) {
+			$settings['align']        = $justify;
+			$settings['align_mobile'] = 'flex-start';
+		}
+
+		return $this->element( 'column', $settings, $children );
 	}
 
 	/**
@@ -428,9 +455,15 @@ class Elementor_Layouts {
 			'text_padding'                       => $this->dimensions( 10, 20, 10, 20 ),
 		);
 
-		if ( $this->containers ) {
-			// Inside a flex row the button is an inline item, not a full-width block.
-			$settings['_element_width'] = 'auto';
+		// The button is an inline item, not a full-width block, so a pair of
+		// them sits side by side in a flex row and in a classic column.
+		$settings['_element_width'] = 'auto';
+		$settings['align_mobile']   = 'left';
+
+		// A classic column cannot space inline widgets vertically, so on
+		// phones they stack as blocks with the usual widget spacing.
+		if ( ! $this->containers ) {
+			$settings['_element_width_mobile'] = 'inherit';
 		}
 
 		if ( '' !== $icon ) {
