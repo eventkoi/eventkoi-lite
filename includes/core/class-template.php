@@ -1448,9 +1448,14 @@ class Template {
 		}
 
 		get_header();
+		// The theme's header leaves its content wrapper open, and some themes
+		// (Astra) make it a flex row. A bare layout in there shrinks to its
+		// narrowest word, so it gets a full-width box of its own.
+		echo '<div class="eventkoi-builder-page" style="width:100%;min-width:0">';
 		do_action( "eventkoi_before_{$context}_content" );
 		echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		do_action( "eventkoi_after_{$context}_content" );
+		echo '</div>';
 		get_footer();
 		exit;
 	}
