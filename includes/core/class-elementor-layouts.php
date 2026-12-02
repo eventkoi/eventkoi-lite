@@ -97,7 +97,9 @@ class Elementor_Layouts {
 								)
 							),
 							$this->column( 35, $this->action_buttons( 'right' ), 'right' ),
-						)
+						),
+						false,
+						16
 					),
 					$this->row(
 						array(
@@ -108,7 +110,7 @@ class Elementor_Layouts {
 										array( 'event_image', 'event_details', 'event_custom_fields_with_name' ),
 										// A gap under the image, as in the block template,
 										// so the description does not touch it.
-										array( 'event_image_margin' => $this->dimensions( 0, 0, 12, 0 ) )
+										array( 'event_image_margin' => $this->dimensions( 0, 0, 20, 0 ) )
 									),
 								)
 							),
@@ -120,14 +122,25 @@ class Elementor_Layouts {
 										array_merge(
 											$this->info_box(),
 											array(
-												'event_timezone_color' => '#999999',
-											)
+												'event_timezone_color'  => '#999999',
+												// 30px above the location, as in the block template.
+												'event_location_margin' => $this->dimensions( 30, 0, 0, 0 ),
+											),
+											// A container column spaces the two boxes with its
+											// gap; in a classic column this adds to Elementor's
+											// 20px between widgets.
+											$this->containers ? array() : array( '_margin' => $this->dimensions( 0, 0, 10, 0 ) )
 										)
 									),
 									$this->event_data( array( 'event_ticket_rsvp', 'event_gmap' ) ),
-								)
+								),
+								'',
+								true
 							),
-						)
+						),
+						false,
+						0,
+						true
 					),
 				)
 			),
@@ -199,8 +212,6 @@ class Elementor_Layouts {
 		// column they would touch.
 		if ( ! $this->containers ) {
 			$add['settings']['_margin'] = $this->dimensions( 0, 10, 0, 0 );
-			// Stacked on phones, where Elementor zeroes their bottom margin.
-			$add['settings']['_padding_mobile'] = $this->dimensions( 0, 0, 10, 0 );
 		}
 
 		return array(
@@ -232,6 +243,15 @@ class Elementor_Layouts {
 			);
 		}
 
+		// Classic inner sections sit flush against each other; the page
+		// container spaces them 30px apart, so they get that as a margin.
+		$last = count( $children ) - 1;
+		foreach ( array_values( $children ) as $index => $child ) {
+			if ( $index < $last && 'section' === ( $child['elType'] ?? '' ) ) {
+				$children[ $index ]['settings']['margin'] = $this->dimensions( 0, 0, 30, 0 );
+			}
+		}
+
 		return $this->element(
 			'section',
 			array(
@@ -257,11 +277,14 @@ class Elementor_Layouts {
 	/**
 	 * A horizontal row of columns.
 	 *
-	 * @param array $children Columns, or widgets when $bare is true.
-	 * @param bool  $bare     Children are widgets that share one row.
+	 * @param array $children  Columns, or widgets when $bare is true.
+	 * @param bool  $bare      Children are widgets that share one row.
+	 * @param int   $phone_gap Gap between stacked columns on phones, when
+	 *                         it differs from the 30px between them.
+	 * @param bool  $reverse   Whether the second column comes first on phones.
 	 * @return array
 	 */
-	private function row( array $children, $bare = false ) {
+	private function row( array $children, $bare = false, $phone_gap = 0, $reverse = false ) {
 		if ( $this->containers ) {
 			$settings = array(
 				'content_width'         => 'full',
@@ -274,9 +297,11 @@ class Elementor_Layouts {
 				'flex_align_items'      => $bare ? 'center' : 'flex-start',
 			);
 
-			// No padding, so the widgets line up with the title above.
-			if ( $bare ) {
-				$settings['padding'] = $this->dimensions( 0, 0, 0, 0 );
+			// No padding, so everything lines up with the title above.
+			$settings['padding'] = $this->dimensions( 0, 0, 0, 0 );
+
+			if ( $phone_gap ) {
+				$settings['flex_gap_mobile'] = $this->gap( $phone_gap );
 			}
 
 			return $this->element( 'container', $settings, $children, true );
@@ -286,17 +311,46 @@ class Elementor_Layouts {
 			// Widgets side by side, as in the block template: inline in one
 			// column, not one column each.
 			$children = array( $this->column( 100, $children, 'left' ) );
+		} elseif ( 2 === count( $children ) ) {
+			$children = $this->with_column_gap( $children, $phone_gap ? $phone_gap : 30, $reverse );
 		}
 
-		return $this->element(
-			'section',
-			array(
-				'layout' => 'full_width',
-				'gap'    => $bare ? 'no' : 'wider',
-			),
-			$children,
-			true
+		$settings = array(
+			'layout' => 'full_width',
+			'gap'    => 'no',
 		);
+
+		if ( $reverse ) {
+			$settings['reverse_order_mobile'] = 'reverse-mobile';
+		}
+
+		return $this->element( 'section', $settings, $children, true );
+	}
+
+	/**
+	 * The block template's 30px between two classic columns. Elementor's
+	 * column gaps pad both sides of every column, which moved the content
+	 * in from the edges, so the gap is padding on the first column alone,
+	 * widened by that padding so the content keeps the block template's
+	 * widths. On phones, where the columns stack, it goes under it.
+	 *
+	 * @param array $columns Two columns.
+	 * @param int   $phone   Gap between them on phones.
+	 * @param bool  $reverse Whether the second column comes first on phones.
+	 * @return array
+	 */
+	private function with_column_gap( array $columns, $phone = 30, $reverse = false ) {
+		$first = (float) ( $columns[0]['settings']['_inline_size'] ?? 50 );
+		$width = round( ( 1070 * $first / 100 + 30 ) / 11, 2 );
+
+		$columns[0]['settings']['_inline_size']   = $width;
+		$columns[0]['settings']['_column_size']   = self::standard_column_size( $width );
+		$columns[0]['settings']['padding']        = $this->dimensions( 0, 30, 0, 0 );
+		$columns[0]['settings']['padding_mobile'] = $reverse ? $this->dimensions( $phone, 0, 0, 0 ) : $this->dimensions( 0, 0, $phone, 0 );
+		$columns[1]['settings']['_inline_size']   = round( 100 - $width, 2 );
+		$columns[1]['settings']['_column_size']   = self::standard_column_size( 100 - $width );
+
+		return $columns;
 	}
 
 	/**
@@ -307,9 +361,11 @@ class Elementor_Layouts {
 	 * @param string $inline   left or right to lay the widgets out side by
 	 *                         side with that alignment, as the block template
 	 *                         does with its buttons. Empty stacks them.
+	 * @param bool   $first_on_phones Whether it comes first when the row
+	 *                                stacks on phones.
 	 * @return array
 	 */
-	private function column( $width, array $children, $inline = '' ) {
+	private function column( $width, array $children, $inline = '', $first_on_phones = false ) {
 		$justify = 'right' === $inline ? 'flex-end' : 'flex-start';
 
 		if ( $this->containers ) {
@@ -318,13 +374,23 @@ class Elementor_Layouts {
 				'width'          => $this->size( $width, '%' ),
 				'width_mobile'   => $this->size( 100, '%' ),
 				'flex_direction' => 'column',
-				'flex_gap'       => $this->gap( 20 ),
+				'flex_gap'       => $this->gap( 30 ),
+				// A wrapping column sizes its widgets at a narrower width
+				// first and keeps that height, which left a gap under the
+				// ticket box on phones.
+				'flex_wrap'      => 'nowrap',
+				// Elementor pads containers 10px by default, which put the
+				// content 20px in from where the block template has it.
+				'padding'        => $this->dimensions( 0, 0, 0, 0 ),
 			);
 
 			if ( '' !== $inline ) {
 				$settings = array_merge(
 					$settings,
 					array(
+						// So the frontend styles can split the row between
+						// the buttons on phones.
+						'css_classes'                 => self::actions_class( $inline ),
 						'flex_direction'              => 'row',
 						'flex_wrap'                   => 'wrap',
 						'flex_gap'                    => $this->gap( 10 ),
@@ -333,6 +399,10 @@ class Elementor_Layouts {
 						'flex_align_items'            => 'flex-start',
 					)
 				);
+			}
+
+			if ( $first_on_phones ) {
+				$settings['_flex_order_mobile'] = 'start';
 			}
 
 			return $this->element( 'container', $settings, $children, true );
@@ -349,9 +419,22 @@ class Elementor_Layouts {
 		if ( '' !== $inline ) {
 			$settings['align']        = $justify;
 			$settings['align_mobile'] = 'flex-start';
+			$settings['css_classes']  = self::actions_class( $inline );
 		}
 
 		return $this->element( 'column', $settings, $children );
+	}
+
+	/**
+	 * Class of a column holding the Add to calendar and Share buttons. In
+	 * the event header, where they sit on the right, they also split the row
+	 * in halves on phones, as the block template does.
+	 *
+	 * @param string $inline left or right.
+	 * @return string
+	 */
+	private static function actions_class( $inline ) {
+		return 'right' === $inline ? 'eventkoi-actions eventkoi-actions--split' : 'eventkoi-actions';
 	}
 
 	/**
@@ -458,18 +541,21 @@ class Elementor_Layouts {
 			'border_color'                       => '#dcdcdc',
 			'border_radius'                      => $this->dimensions( 10, 10, 10, 10 ),
 			'text_padding'                       => $this->dimensions( 10, 20, 10, 20 ),
+			// The size the block template's buttons use.
+			'typography_typography'              => 'custom',
+			'typography_font_size'               => $this->size( 14 ),
 		);
+
+		// Narrower on phones in the event header, where each button has half
+		// the row.
+		if ( 'right' === $align ) {
+			$settings['text_padding_mobile'] = $this->dimensions( 10, 10, 10, 10 );
+		}
 
 		// The button is an inline item, not a full-width block, so a pair of
 		// them sits side by side in a flex row and in a classic column.
 		$settings['_element_width'] = 'auto';
 		$settings['align_mobile']   = 'left';
-
-		// A classic column cannot space inline widgets vertically, so on
-		// phones they stack as blocks with the usual widget spacing.
-		if ( ! $this->containers ) {
-			$settings['_element_width_mobile'] = 'inherit';
-		}
 
 		if ( '' !== $icon ) {
 			$settings['selected_icon'] = array(

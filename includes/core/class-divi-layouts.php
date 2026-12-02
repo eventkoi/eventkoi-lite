@@ -53,15 +53,18 @@ class Divi_Layouts {
 	private function event() {
 		$buttons = $this->action_buttons( 'right' );
 
+		// Both buttons share one column, which the frontend styles lay out
+		// side by side; the classes only exist in this template.
 		return $this->section(
 			$this->row(
-				'3_5,1_5,1_5',
+				'3_5,2_5',
 				array(
 					$this->event_data( 'event_calendar_link', __( '← See all events in', 'eventkoi-lite' ) )
 						. $this->event_data( 'event_title', '', $this->title_style( 36 ) ),
-					$buttons[0],
-					$buttons[1],
-				)
+					$buttons[0] . $buttons[1],
+				),
+				'eventkoi-event-header',
+				array( 1 => 'eventkoi-actions eventkoi-actions--split' )
 			)
 			. $this->row(
 				'2_3,1_3',
@@ -70,9 +73,12 @@ class Divi_Layouts {
 						. $this->event_data( 'event_details' )
 						. $this->event_data( 'event_custom_fields_with_name' ),
 					$this->info_box( array( 'event_datetime_with_summary', 'event_timezone', 'event_location' ) )
-						. $this->event_data( 'event_ticket_rsvp', '', array( 'custom_css_main_element' => 'margin-top: 20px;' ) )
+						. $this->event_data( 'event_ticket_rsvp', '', array( 'custom_css_main_element' => 'margin-top: 30px;' ) )
 						. $this->event_data( 'event_gmap' ),
-				)
+				),
+				// On phones the date box and tickets come first, as in the
+				// block template.
+				'eventkoi-event-body'
 			)
 		);
 	}
@@ -95,7 +101,7 @@ class Divi_Layouts {
 						. $this->event_data( 'event_rulesummary', __( 'Runs', 'eventkoi-lite' ) ),
 				)
 			)
-			. $this->row( '1_5,1_5,3_5', array( $buttons[0], $buttons[1], '' ) )
+			. $this->row( '4_4', array( $buttons[0] . $buttons[1] ), '', array( 'eventkoi-actions' ) )
 			. $this->row(
 				'4_4',
 				array(
@@ -137,6 +143,9 @@ class Divi_Layouts {
 	private function title_style( $size ) {
 		return array(
 			'custom_css_main_element' => 'font-size: ' . (int) $size . 'px;||font-weight: 600;||line-height: 1.2em;',
+			// The frontend styles keep that line height on the text itself,
+			// which otherwise takes the body's.
+			'module_class'            => 'eventkoi-title',
 		);
 	}
 
@@ -161,7 +170,8 @@ class Divi_Layouts {
 				'background-color: #f3f3f3;',
 				'border: 1px solid #eeeeee;',
 				'margin-bottom: 0 !important;',
-				'padding: ' . ( $first ? '30px' : '4px' ) . ' 30px ' . ( $final ? '30px' : '0' ) . ' 30px;',
+				// 30px above the location, as in the block template.
+				'padding: ' . ( $first ? '30px' : ( 'event_location' === $type ? '30px' : '4px' ) ) . ' 30px ' . ( $final ? '30px' : '0' ) . ' 30px;',
 				'border-radius: ' . ( $first ? '10px 10px' : '0 0' ) . ' ' . ( $final ? '10px 10px' : '0 0' ) . ';',
 			);
 
@@ -193,17 +203,17 @@ class Divi_Layouts {
 	 */
 	private function action_buttons( $align ) {
 		$style = array(
-			'button_alignment'              => $align,
-			'custom_button'                 => 'on',
-			'button_text_size'              => '14px',
-			'button_text_color'             => '#2d2d2d',
-			'button_bg_color'               => '#ffffff',
-			'button_border_width'           => '1px',
-			'button_border_color'           => '#dcdcdc',
-			'button_border_radius'          => '10px',
+			'button_alignment'               => $align,
+			'custom_button'                  => 'on',
+			'button_text_size'               => '14px',
+			'button_text_color'              => '#2d2d2d',
+			'button_bg_color'                => '#ffffff',
+			'button_border_width'            => '1px',
+			'button_border_color'            => '#dcdcdc',
+			'button_border_radius'           => '10px',
 			'button_bg_color__hover_enabled' => 'on|hover',
-			'button_bg_color__hover'        => '#f3f3f3',
-			'custom_padding'                => '10px|20px|10px|20px|true|true',
+			'button_bg_color__hover'         => '#f3f3f3',
+			'custom_padding'                 => '10px|20px|10px|20px|true|true',
 		);
 
 		return array(
@@ -211,8 +221,8 @@ class Divi_Layouts {
 				'et_pb_button',
 				array_merge(
 					array(
-						'button_text' => __( '+ Add to calendar', 'eventkoi-lite' ),
-						'button_url'  => '#add-to-cal',
+						'button_text'     => __( '+ Add to calendar', 'eventkoi-lite' ),
+						'button_url'      => '#add-to-cal',
 						'button_use_icon' => 'off',
 					),
 					$style
@@ -222,8 +232,8 @@ class Divi_Layouts {
 				'et_pb_button',
 				array_merge(
 					array(
-						'button_text' => __( 'Share', 'eventkoi-lite' ),
-						'button_url'  => '#event-share',
+						'button_text'     => __( 'Share', 'eventkoi-lite' ),
+						'button_url'      => '#event-share',
 						'button_use_icon' => 'off',
 					),
 					$style
@@ -278,20 +288,30 @@ class Divi_Layouts {
 	 *
 	 * @param string   $structure Column structure, such as 2_3,1_3.
 	 * @param string[] $columns   Content of each column, in order.
+	 * @param string   $row_class Class of the row.
+	 * @param string[] $classes   Class of each column, keyed by its index.
 	 * @return string
 	 */
-	private function row( $structure, array $columns ) {
+	private function row( $structure, array $columns, $row_class = '', array $classes = array() ) {
 		$types  = explode( ',', $structure );
 		$output = '';
 
 		foreach ( $types as $index => $type ) {
-			$output .= $this->element( 'et_pb_column', array( 'type' => $type ), (string) ( $columns[ $index ] ?? '' ) );
+			$output .= $this->element(
+				'et_pb_column',
+				array(
+					'type'         => $type,
+					'module_class' => (string) ( $classes[ $index ] ?? '' ),
+				),
+				(string) ( $columns[ $index ] ?? '' )
+			);
 		}
 
 		$settings = array(
 			'width'          => '100%',
 			'max_width'      => '1100px',
 			'custom_padding' => '0px||30px||false|false',
+			'module_class'   => $row_class,
 		);
 
 		if ( '4_4' !== $structure ) {

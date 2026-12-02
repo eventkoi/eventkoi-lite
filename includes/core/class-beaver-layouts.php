@@ -75,6 +75,8 @@ class Beaver_Layouts {
 	private function event() {
 		$top = $this->row( 0, true, false );
 
+		// The title and buttons have no margins above or below, so the 30px
+		// under the row is the gap to the image, as in the block template.
 		$this->event_data(
 			$this->column( $top, 0, 65 ),
 			0,
@@ -82,38 +84,49 @@ class Beaver_Layouts {
 				array( 'event_calendar_link', __( '← See all events in', 'eventkoi-lite' ) ),
 				'event_title',
 			),
-			$this->title_style( 36 )
+			$this->title_style( 36 ) + $this->flush( 20 ) + $this->stack( 0, 0 )
 		);
 		$this->action_buttons( $this->column( $top, 1, 35 ), 0, 'right' );
 
 		$body = $this->row( 1, false, true );
 
+		// On phones the date box and tickets come first, as in the block
+		// template, and the image follows them 30px below.
+		$main = $this->column( $body, 0, 65, array( 'responsive_order' => 'mobile' ) );
+
 		// The image is a module of its own so a gap can sit under it, as in
 		// the block template. In one module the description touched it.
-		$main = $this->column( $body, 0, 65 );
-		$this->event_data( $main, 0, array( 'event_image' ), array( 'margin_bottom' => '0' ) );
+		$this->event_data( $main, 0, array( 'event_image' ), $this->stack( 0, 0, 30 ) + $this->flush( 20 ) );
 		$this->event_data(
 			$main,
 			1,
 			array( 'event_details', 'event_custom_fields_with_name' ),
-			array( 'margin_top' => '12' )
+			$this->stack( 12, 0, 12 ) + $this->flush( 20 )
 		);
 
-		$side = $this->column( $body, 1, 35 );
+		$side = $this->column( $body, 1, 35, array( 'responsive_order' => 'mobile' ) );
 
 		// The date and location box is a nested column so its background,
-		// border and padding are ordinary column settings in the builder.
+		// border and padding are ordinary column settings in the builder. Its
+		// class leaves 30px above the location, as the block template does.
 		$this->event_data(
 			$this->nested_column( $side, 0, $this->info_box() ),
 			0,
 			array( 'event_datetime_with_summary', 'event_timezone', 'event_location' ),
-			array_merge( array( 'event_timezone_color' => '999999' ), $this->margins( 0, 0 ) )
+			array_merge(
+				array(
+					'event_timezone_color' => '999999',
+					'class'                => 'eventkoi-info-box',
+				),
+				$this->margins( 0, 0 ),
+				$this->stack( 0, 0 )
+			)
 		);
 		$this->event_data(
-			$this->nested_column( $side, 1, $this->phone_gutter() ),
+			$this->nested_column( $side, 1, $this->sidebar_gutter() ),
 			0,
 			array( 'event_ticket_rsvp', 'event_gmap' ),
-			$this->margins( 20, 0 )
+			$this->margins( 30, 0 ) + $this->stack( 30, 0 )
 		);
 	}
 
@@ -132,10 +145,10 @@ class Beaver_Layouts {
 				array( 'event_datetime', __( 'Starts on', 'eventkoi-lite' ) ),
 				array( 'event_rulesummary', __( 'Runs', 'eventkoi-lite' ) ),
 			),
-			$this->title_style( 32 )
+			$this->title_style( 32 ) + $this->flush()
 		);
 		$this->action_buttons( $column, 1, 'left' );
-		$this->event_data( $column, 2, array( 'event_details', 'event_series_dates' ) );
+		$this->event_data( $column, 2, array( 'event_details', 'event_series_dates' ), $this->flush() );
 	}
 
 	/**
@@ -152,7 +165,7 @@ class Beaver_Layouts {
 				'calendars_source' => 'current',
 				'timeframe'        => 'month',
 				'show_timezone'    => 'yes',
-			)
+			) + $this->flush()
 		);
 	}
 
@@ -185,9 +198,9 @@ class Beaver_Layouts {
 	 */
 	private function info_box() {
 		return array(
-			'bg_type'        => 'color',
-			'bg_color'       => 'f3f3f3',
-			'border'         => array(
+			'bg_type'                  => 'color',
+			'bg_color'                 => 'f3f3f3',
+			'border'                   => array(
 				'style'  => 'solid',
 				'color'  => 'eeeeee',
 				'width'  => $this->sides( 1 ),
@@ -198,36 +211,64 @@ class Beaver_Layouts {
 					'bottom_right' => '10',
 				),
 			),
-			'padding_top'    => '30',
-			'padding_right'  => '30',
-			'padding_bottom' => '30',
-			'padding_left'   => '30',
-		) + $this->phone_gutter( true );
+			'padding_top'              => '30',
+			'padding_right'            => '30',
+			'padding_bottom'           => '30',
+			'padding_left'             => '30',
+			// Beaver's Auto Spacing drops a column's side padding on phones
+			// unless it is set for that size too.
+			'padding_right_responsive' => '30',
+			'padding_left_responsive'  => '30',
+		) + $this->sidebar_gutter();
 	}
 
 	/**
-	 * Side spacing a column keeps on phones.
+	 * The 30px gap the block template leaves between the content and the
+	 * sidebar: the content modules keep a 20px right margin and the sidebar
+	 * boxes start 10px in. On phones the columns stack and both go.
 	 *
-	 * Beaver's Auto Spacing drops a column's side padding and margins on
-	 * phones unless they are set for that size too, which left the date box
-	 * and the ticket box touching the screen edges with their text at the
-	 * very edge. 20px lines them up with the text modules beside them.
-	 *
-	 * @param bool $padded Also keep 20px of padding inside the column.
 	 * @return array
 	 */
-	private function phone_gutter( $padded = false ) {
-		$settings = array(
-			'margin_right_responsive' => '20',
-			'margin_left_responsive'  => '20',
+	private function sidebar_gutter() {
+		return array(
+			'margin_left'            => '10',
+			'margin_left_responsive' => '0',
 		);
+	}
 
-		if ( $padded ) {
-			$settings['padding_right_responsive'] = '20';
-			$settings['padding_left_responsive']  = '20';
-		}
+	/**
+	 * Top and bottom module margins on every screen size, in place of
+	 * Beaver's defaults, which differ between desktop and phones.
+	 *
+	 * @param int      $top    Top margin.
+	 * @param int      $bottom Bottom margin.
+	 * @param int|null $phone  Top margin on phones, when it differs.
+	 * @return array
+	 */
+	private function stack( $top, $bottom, $phone = null ) {
+		return array(
+			'margin_top'               => (string) $top,
+			'margin_bottom'            => (string) $bottom,
+			'margin_top_responsive'    => (string) ( null === $phone ? $top : $phone ),
+			'margin_bottom_responsive' => (string) $bottom,
+		);
+	}
 
-		return $settings;
+	/**
+	 * Module side margins that line a module up with the edge of its row,
+	 * as the block template does, instead of Beaver's default 20px.
+	 *
+	 * @param int $right Right margin on wider screens, the gap to a column
+	 *                   beside it.
+	 * @return array
+	 */
+	private function flush( $right = 0 ) {
+		return array(
+			'margin_left'             => '0',
+			'margin_right'            => (string) $right,
+			'margin_left_responsive'  => '0',
+			'margin_right_responsive' => '0',
+		);
 	}
 
 	/**
@@ -245,6 +286,15 @@ class Beaver_Layouts {
 
 		$style = array(
 			'align'              => $align,
+			// On phones the title sits above, so the buttons start under it.
+			'align_responsive'   => 'left',
+			// The size the block template's buttons use.
+			'typography'         => array(
+				'font_size' => array(
+					'length' => '14',
+					'unit'   => 'px',
+				),
+			),
 			'style'              => 'flat',
 			'bg_color'           => 'ffffff',
 			'bg_hover_color'     => 'f3f3f3',
@@ -262,10 +312,21 @@ class Beaver_Layouts {
 				),
 			),
 			'border_hover_color' => 'dcdcdc',
-		);
+			// Their own class, so the frontend styles can give both the same
+			// height and space them. In the event header they also split
+			// the row in halves on phones, as the block template does.
+			'class'              => 'right' === $align ? 'eventkoi-actions eventkoi-actions--split' : 'eventkoi-actions',
+		) + $this->flush() + $this->stack( 0, 0, 16 );
 
 		// Beaver's button group keeps the two buttons on one line; sites
 		// without that module get two ordinary buttons instead.
+		// Narrower on phones in the event header, where each button has half
+		// the row.
+		if ( 'right' === $align ) {
+			$style['button_padding_right_responsive'] = '10';
+			$style['button_padding_left_responsive']  = '10';
+		}
+
 		if ( $this->has_module( 'button-group' ) ) {
 			$items = array();
 			foreach ( $buttons as $button ) {
@@ -282,7 +343,13 @@ class Beaver_Layouts {
 						'items'                 => $items,
 						'layout'                => 'horizontal',
 						'width'                 => '',
-						'button_spacing'        => '10',
+						// No padding around each button, which Beaver sets to 5px
+						// on every side by default and which moved the pair in
+						// from the edges. The frontend styles space them 10px.
+						'button_spacing_top'    => '0',
+						'button_spacing_right'  => '0',
+						'button_spacing_bottom' => '0',
+						'button_spacing_left'   => '0',
 						'button_padding_top'    => '10',
 						'button_padding_right'  => '20',
 						'button_padding_bottom' => '10',
@@ -398,15 +465,19 @@ class Beaver_Layouts {
 				'row',
 				'',
 				array(
-					'width'                  => 'full',
-					'content_width'          => 'fixed',
-					'max_content_width'      => '1100',
-					'max_content_width_unit' => 'px',
-					'class'                  => 'eventkoi-front',
-					'padding_top'            => $top ? '40' : '0',
-					'padding_right'          => '30',
-					'padding_bottom'         => $bottom ? '40' : '30',
-					'padding_left'           => '30',
+					'width'                    => 'full',
+					'content_width'            => 'fixed',
+					'max_content_width'        => '1100',
+					'max_content_width_unit'   => 'px',
+					'class'                    => 'eventkoi-front',
+					'padding_top'              => $top ? '40' : '0',
+					'padding_right'            => '30',
+					'padding_bottom'           => $bottom ? '40' : '30',
+					'padding_left'             => '30',
+					// Auto Spacing drops it on phones otherwise, and the page
+					// then runs to the screen edges.
+					'padding_right_responsive' => '30',
+					'padding_left_responsive'  => '30',
 				)
 			)
 		);

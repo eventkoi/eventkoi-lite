@@ -191,6 +191,145 @@ main.eventkoi-main {
   padding: 6px 10px;
 }
 
+// The ready-made Beaver and Elementor templates mark their date box and
+// their Add to calendar and Share buttons with these classes, so the rules
+// below only reach those templates, never a layout a site built itself.
+
+// 30px above the location, as in the block template. Elementor sets it in
+// the widget; Beaver's module has no margin for a single field.
+.eventkoi-info-box .eventkoi-data-event_location {
+  margin-top: 30px;
+}
+
+// Beaver draws button icons at 1.3em and middle-aligns them with the text,
+// which made Share taller than Add to calendar beside it.
+.fl-builder-content .eventkoi-actions .fl-button i {
+  font-size: 1em;
+  vertical-align: baseline;
+}
+
+.fl-builder-content .eventkoi-actions .fl-button-text {
+  vertical-align: baseline;
+}
+
+// 10px between them, in place of the padding Beaver puts around each.
+.eventkoi-actions .fl-button-group-buttons {
+  gap: 10px;
+}
+
+// In the event header, on phones, the two buttons split the row in equal
+// halves, as in the block template.
+@media (max-width: 767px) {
+  .eventkoi-actions--split .fl-button-group-buttons,
+  .elementor-element.eventkoi-actions--split,
+  .elementor-element.eventkoi-actions--split > .elementor-widget-wrap {
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .eventkoi-actions--split .fl-button-group-button,
+  .eventkoi-actions--split .elementor-element.elementor-widget-button {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  // Each button fills its half, as tall as the other when a label wraps.
+  .eventkoi-actions--split .fl-button-wrap,
+  .eventkoi-actions--split .elementor-widget-button > div,
+  .eventkoi-actions--split .elementor-widget-button .elementor-button-wrapper {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  // The Share script puts its link in a div of its own.
+  .eventkoi-actions--split .fl-button-wrap div,
+  .eventkoi-actions--split .elementor-widget-button div {
+    height: 100%;
+  }
+
+  .eventkoi-actions--split .fl-button-group-button .fl-button,
+  .eventkoi-actions--split .elementor-widget-button .elementor-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+// Divi template: both buttons sit in one column, side by side, on the
+// right in the event header.
+.et_pb_column.eventkoi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.et_pb_column.eventkoi-actions--split {
+  justify-content: flex-end;
+}
+
+.et_pb_column.eventkoi-actions > .et_pb_button_module_wrapper {
+  margin: 0 !important;
+}
+
+// Divi stacks its columns from tablets down. There the buttons start under
+// the title, 16px below it, and the date box and tickets come before the
+// image, 30px apart, as in the block template.
+@media (max-width: 980px) {
+  .et_pb_row.eventkoi-event-header > .et_pb_column:first-child {
+    margin-bottom: 16px !important;
+  }
+
+  .et_pb_column.eventkoi-actions--split {
+    justify-content: flex-start;
+  }
+
+  .et_pb_row.eventkoi-event-body {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 30px;
+  }
+
+  .et_pb_row.eventkoi-event-body > .et_pb_column {
+    margin-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .et_pb_column.eventkoi-actions--split {
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .et_pb_column.eventkoi-actions--split > .et_pb_button_module_wrapper {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  // Divi caps its buttons at their content width and aligns them with
+  // auto margins, with stronger rules of its own.
+  .et_pb_column.eventkoi-actions--split .et_pb_button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100%;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  // The Share script puts its link in a div of its own.
+  .et_pb_column.eventkoi-actions--split .et_pb_button_module_wrapper div {
+    height: 100%;
+  }
+}
+
 // The timezone control is a button, so it must not carry an underline itself
 // (accessibility checkers flag underlined text that is not a link). Its label
 // is drawn by ::before, which can be underlined, and the same text stays in
@@ -228,4 +367,10 @@ main.eventkoi-main {
 
 .eventkoi-divi-event .eventkoi-richtext :is(ul, ol) :is(ul, ol) {
   padding: 2px 0 2px 20px;
+}
+
+// The Divi template's title keeps the line height set on its module. The
+// rule above would give it the body's, made for running text.
+:where(.eventkoi_divi_event.eventkoi-title) .eventkoi-data {
+  line-height: inherit;
 }
