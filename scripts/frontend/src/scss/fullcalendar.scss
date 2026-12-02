@@ -168,6 +168,18 @@
     color: #1e293b;
     background: #e2e8f0;
   }
+  .eventkoi-calendar-more-short {
+    display: none;
+  }
+  // Below about 74px a day, "+2 more" was clipped to "2 mor".
+  @container (max-width: 520px) {
+    .eventkoi-calendar-more-long {
+      display: none;
+    }
+    .eventkoi-calendar-more-short {
+      display: inline;
+    }
+  }
   .fc-col-header {
     border: none;
     th {

@@ -160,6 +160,9 @@ function getRenderedInstances(mountEl, instanceTimestamp = 0) {
 
     const nodes = scope.querySelectorAll(".ek-datetime[data-start]");
     const instances = [];
+    // A template can show the same date twice, under the title and in a
+    // details box. Each date belongs in the menu once.
+    const dates = new Set();
 
     for (const node of nodes) {
       const startDate = node.getAttribute("data-start") || "";
@@ -171,7 +174,21 @@ function getRenderedInstances(mountEl, instanceTimestamp = 0) {
         continue;
       }
 
-      instances.push(getRenderedInstanceFromNode(node));
+      const instance = getRenderedInstanceFromNode(node);
+      const key = [
+        instance.start_date,
+        instance.end_date,
+        instance.all_day,
+        instance.all_day_start_date,
+        instance.all_day_end_date,
+      ].join("|");
+
+      if (dates.has(key)) {
+        continue;
+      }
+
+      dates.add(key);
+      instances.push(instance);
     }
 
     if (instances.length) {

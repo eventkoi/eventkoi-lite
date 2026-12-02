@@ -868,6 +868,16 @@ export function CalendarGridMode({
         dayHeaderClassNames="eventkoi-calendar-day-header"
         eventClassNames="eventkoi-calendar-event"
         moreLinkClassNames="eventkoi-calendar-more"
+        moreLinkContent={(arg) => (
+          // A phone-width month cell is too narrow for "+2 more", so the
+          // short "+2" is shown there instead (fullcalendar.scss).
+          <>
+            <span className="eventkoi-calendar-more-long">{arg.text}</span>
+            <span className="eventkoi-calendar-more-short">
+              {arg.shortText}
+            </span>
+          </>
+        )}
         slotLabelClassNames="eventkoi-calendar-slot-label"
         eventsSet={() => scheduleCascade()}
         windowResize={() => scheduleCascade()}

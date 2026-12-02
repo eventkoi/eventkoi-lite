@@ -994,6 +994,16 @@ class Template {
 			$slugs[] = (string) ( $settings['default_event_template'] ?? '' );
 			$slugs[] = (string) ( $settings['default_series_template'] ?? '' );
 			$slugs[] = (string) get_post_meta( (int) get_queried_object_id(), 'eventkoi_template', true );
+
+			// The template the page itself renders with, including the older
+			// template fields and a date's own override. A layout missed here
+			// keeps Divi's per-page stylesheet, which has no grid for it.
+			$event_id = (int) get_queried_object_id();
+			if ( $event_id ) {
+				$event       = new Event( $event_id );
+				$instance_ts = function_exists( 'eventkoi_get_instance_id' ) ? eventkoi_get_instance_id() : null;
+				$slugs[]     = (string) self::get_effective_template_slug( $event, $instance_ts, $event->get_recurrence_overrides() );
+			}
 		}
 
 		foreach ( $slugs as $slug ) {
@@ -1448,9 +1458,14 @@ class Template {
 		}
 
 		get_header();
+		// The theme's header leaves its content wrapper open, and some themes
+		// (Astra) make it a flex row. A bare layout in there shrinks to its
+		// narrowest word, so it gets a full-width box of its own.
+		echo '<div class="eventkoi-builder-page" style="width:100%;min-width:0">';
 		do_action( "eventkoi_before_{$context}_content" );
 		echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		do_action( "eventkoi_after_{$context}_content" );
+		echo '</div>';
 		get_footer();
 		exit;
 	}

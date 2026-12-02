@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.4.1
+Stable tag: 1.5.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,14 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.4.2 – Builder layout and template fixes – 2026-12-02 =
+* Fix: In builder layouts, the event description keeps the paragraph spacing and list bullets of the theme.
+* Fix: Add to calendar lists each date once when the page shows the event date twice.
+* Fix: Event summaries keep a space between paragraphs and list items in the calendar popover and event lists.
+* Fix: The calendar page keeps its side padding on classic themes and its styles on every theme, and the more link fits on phones.
+* Fix: Beaver Builder and Elementor event templates keep their full width on Astra and similar themes, Divi template pages always load the Divi grid, and the Divi Event module shows bullets on description lists.
+* Fix: The ready-made Beaver Builder, Elementor and Divi event templates match the block template: the same edges and spacing, Add to calendar and Share side by side at equal height, and on phones the date box comes first. This applies to templates imported after updating.
+
 = 1.5.4.1 – Faster calendar and Divi header spacing – 2026-11-30 =
 * Fix: Month and week calendar views load much faster on calendars with many events.
 * Fix: On pages using a Divi Library template, the site header and footer keep the same height as on the rest of the site.
@@ -274,37 +282,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * New: Two Event Data block options for multi-day events. Show all dates lists every date of an event on Selected Days instead of only the next one, also in a query loop. Show start and end time lists the dates of an event on Consecutive Days, then its start and end time. Both are off until you turn them on.
 * Fix: Event and calendar pages that use a Beaver Themer layout picked in the EventKoi template settings lost their columns and styling with Beaver Themer 1.6.1.1. They display correctly again.
 
-= 1.5.0.0 – Attendee details, guest check-in, Beaver Builder and Divi templates and accessibility – 2026-11-13 =
-* New: Ticket buyers can enter a name and email for each ticket at checkout. Attendees are listed one per ticket with edit, check-in and export, and appear on ticket emails, QR check-in and WooCommerce orders.
-* New: RSVP guests are saved with their own names and emails. They show under their host and can be checked in, edited or removed one by one or as a party, also from the QR check-in screen.
-* New: Ready-made Beaver Builder and Divi templates for event, series and calendar pages, offered in onboarding and in the template pickers like the Elementor ones. Works with Divi 4 and Divi 5.
-* New: Admins can correct the customer name, email and billing address on a ticket order, and edit the custom field answers saved with it.
-* New: Settings > Emails has a default sender and default recipients, with Cc and Bcc for every email.
-* New: A setting turns off the See all events in calendar link on event pages.
-* New: Calendar lists can show the post excerpt, and the excerpt is available in the Elementor, Beaver Builder and Divi data lists.
-* New: Every calendar element has its own CSS class, and the Elementor calendar widget has a style section for each one. The widget can also open in List view.
-* New: ICS imports bring in event images.
-* New: Developers can filter what each event shows in the calendar grid.
-* Improvement: Accessibility work towards WCAG 2.1 AA. Form errors are announced, the date picker, event popover and search work from the keyboard, focus stays inside the ticket dialog, contrast is higher, and switches, icon buttons, table columns and images have names screen readers can read.
-* Improvement: Standard events with several dates are sold as one ticket, and every date is listed in date fields, at checkout and in emails.
-* Improvement: Event lists, Query Loop rows, calendar popovers and search show the excerpt first, then the description when there is no excerpt.
-* Improvement: Password-protected events show only the title, dates and password form until they are unlocked. The description, location, tickets and custom fields stay private everywhere, including page builders and feeds.
-* Improvement: Free orders say Free, confirm the booking without payment wording, and hide the fee and payment box. Required fields are starred on the ticket and RSVP forms.
-* Improvement: The Event Data max words setting also applies to the Excerpt field.
-* Improvement: Choosing a month in a calendar list shows the whole month, including days that have passed.
-* Improvement: The selected option in switches is black in the admin and on public calendars, so it is clear which one is on.
-* Improvement: The event schema splits a one-line address into city, region, postal code and country.
-* Improvement: CSV exports open in Excel with accented characters intact.
-* Improvement: Upgrade banners list the current Pro features.
-* Fix: Elementor opens event pages again when the site default is an Elementor template.
-* Fix: Event links no longer repeat the date segment in the URL.
-* Fix: Online locations show their name when no URL is set, the event popup no longer repeats the date, and emails show the correct order number.
-* Fix: A Cover block inside the event query loop shows the image of the event in that row.
-* Fix: Deleted recurring dates no longer count towards the events left number.
-* Fix: An email is no longer lost because of one bad address, and the settings screen refuses invalid addresses.
-* Fix: Check-in totals count guests, the order page and event editor no longer overflow on phones, and wide admin tables scroll inside their card.
-
 == Upgrade Notice ==
 
-= 1.5.4.1 =
-Much faster calendar views on calendars with many events, and a Divi header spacing fix. Recommended for all sites.
+= 1.5.4.2 =
+Event description spacing in builder layouts, calendar page and builder template fixes. Recommended for all sites.
