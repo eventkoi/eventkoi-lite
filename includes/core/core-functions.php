@@ -486,8 +486,10 @@ function eventkoi_get_calendar_content( $calendar_id = 0, $display = '', $args =
 	$style_parts = array();
 	if ( ! empty( $content_size ) ) {
 		$style_parts[] = 'max-width:' . esc_attr( $content_size );
-		$style_parts[] = 'margin-left:auto';
-		$style_parts[] = 'margin-right:auto';
+		// One declaration for both sides. A theme that rewrote the exact
+		// max-width;margin-left;margin-right string with a regex left a broken
+		// class behind, and the calendar lost all its styles.
+		$style_parts[] = 'margin-inline:auto';
 	}
 	$style = ! empty( $style_parts ) ? implode( ';', $style_parts ) . ';' : '';
 
