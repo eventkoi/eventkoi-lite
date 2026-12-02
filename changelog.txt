@@ -2,6 +2,14 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.4.2 – Builder layout and template fixes – 2026-12-02 =
+* Fix: In builder layouts, the event description keeps the paragraph spacing and list bullets of the theme.
+* Fix: Add to calendar lists each date once when the page shows the event date twice.
+* Fix: Event summaries keep a space between paragraphs and list items in the calendar popover and event lists.
+* Fix: The calendar page keeps its side padding on classic themes and its styles on every theme, and the more link fits on phones.
+* Fix: Beaver Builder and Elementor event templates keep their full width on Astra and similar themes, Divi template pages always load the Divi grid, and the Divi Event module shows bullets on description lists.
+* Fix: The ready-made Beaver Builder, Elementor and Divi event templates match the block template: the same edges and spacing, Add to calendar and Share side by side at equal height, and on phones the date box comes first. This applies to templates imported after updating.
+
 = 1.5.4.1 – Faster calendar and Divi header spacing – 2026-11-30 =
 * Fix: Month and week calendar views load much faster on calendars with many events.
 * Fix: On pages using a Divi Library template, the site header and footer keep the same height as on the rest of the site.
