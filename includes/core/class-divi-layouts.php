@@ -216,6 +216,13 @@ class Divi_Layouts {
 			'custom_padding'                 => '10px|20px|10px|20px|true|true',
 		);
 
+		// Narrower on phones in the event header, where each button has half
+		// the row.
+		if ( 'right' === $align ) {
+			$style['custom_padding_phone']       = '10px|10px|10px|10px|true|true';
+			$style['custom_padding_last_edited'] = 'on|phone';
+		}
+
 		return array(
 			$this->element(
 				'et_pb_button',

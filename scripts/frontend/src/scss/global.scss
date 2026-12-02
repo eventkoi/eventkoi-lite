@@ -243,9 +243,11 @@ main.eventkoi-main {
     height: 100%;
   }
 
-  // The Share script puts its link in a div of its own.
+  // The Add to calendar and Share scripts put the link in a div of their
+  // own, which fills the half too.
   .eventkoi-actions--split .fl-button-wrap div,
   .eventkoi-actions--split .elementor-widget-button div {
+    width: 100%;
     height: 100%;
   }
 
@@ -324,9 +326,20 @@ main.eventkoi-main {
     margin-right: 0 !important;
   }
 
-  // The Share script puts its link in a div of its own.
+  // The Add to calendar and Share scripts put the link in a div of their
+  // own, which fills the half too.
   .et_pb_column.eventkoi-actions--split .et_pb_button_module_wrapper div {
+    width: 100%;
     height: 100%;
+  }
+
+  // Where a script wraps the button in a second link carrying its classes,
+  // Divi pads that outer link too (with ids and !important), which squeezed
+  // the button inside. The ids here only outrank Divi's own.
+  #page-container .et_pb_column.eventkoi-actions--split .et_pb_button:has(> div),
+  #page-container #et-boc .et_pb_column.eventkoi-actions--split .et_pb_button:has(> div) {
+    padding: 0 !important;
+    border-width: 0 !important;
   }
 }
 
