@@ -21,7 +21,7 @@
     --secondary-foreground: 0 1% 22%;
     --accent-foreground: 0 1% 22%;
 
-    --border: 0 0% 90%;
+    --border: 0 0% 86.3%;
     /* Field borders only: 55% grey is #8c8c8c, 3.4:1 on white (3:1 needed).
        Never use it as a background; --muted is the light grey fill. */
     --input: 0 0% 55%;

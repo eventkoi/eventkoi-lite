@@ -4872,7 +4872,7 @@ class Event {
 			);
 		}
 
-		return '<div class="eventkoi-front"><div class="eventkoi-price-from"><div class="eventkoi-tickets__widget w-full max-w-[450px] rounded-[10px] border p-6" style="background-color:#f3f3f3;border-color:#eeeeee"><div class="flex flex-col gap-6">'
+		return '<div class="eventkoi-front"><div class="eventkoi-price-from"><div class="eventkoi-tickets__widget w-full max-w-[450px] rounded-[10px] border p-6" style="background-color:#f3f3f3;border-color:#dcdcdc"><div class="flex flex-col gap-6">'
 			. implode( '', $parts )
 			. '</div></div></div></div>';
 	}
