@@ -342,6 +342,12 @@ class Event {
 
 		$event_id = absint( $event['id'] ?? 0 );
 
+		// The hidden placeholder status only exists for an event nobody has
+		// filled in yet. Saving an existing event always makes it a real one.
+		if ( $event_id && 'auto-draft' === $status ) {
+			$status = 'draft';
+		}
+
 		// If no ID → create new event (auto-draft).
 		if ( ! $event_id ) {
 			$now     = current_time( 'mysql', false );

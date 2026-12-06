@@ -123,14 +123,16 @@ export function EventEdit() {
               event: {
                 title: "",
                 excerpt: "(auto-draft)",
-                wp_status: "draft",
+                // Hidden until the event is saved, so opening this screen
+                // and leaving does not add an empty draft to the list.
+                wp_status: "auto-draft",
               },
             },
             headers: { "EVENTKOI-API-KEY": eventkoi_params.api_key },
           });
 
           if (draft?.id) {
-            setEvent(draft);
+            setEvent({ ...draft, wp_status: "draft" });
             window.location.hash = window.location.hash.replace(
               "/events/add/",
               `/events/${draft.id}/`

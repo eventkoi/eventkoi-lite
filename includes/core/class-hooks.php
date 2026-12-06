@@ -232,6 +232,7 @@ class Hooks {
 		$empty_title_placeholders = array(
 			'auto draft',
 			strtolower( (string) __( 'Auto Draft' ) ),
+			'untitled event',
 		);
 		if ( '' !== $title && ! in_array( strtolower( $title ), $empty_title_placeholders, true ) ) {
 			return false;
