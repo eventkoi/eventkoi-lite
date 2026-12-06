@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.4.2
+Stable tag: 1.5.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,14 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.5.0 – Block editor for event descriptions, email tags and fixes – 2026-12-06 =
+* New: An Edit in block editor button in the event description toolbar. Build the description with WordPress blocks and switch back to the simple editor at any time.
+* Improvement: Email tags. The attendee name is always the full name and prints nothing when there is no name, the event location lists every location, and three tags have clearer names: additional_guests, ticket_details and main_checkin_code. The old names keep working, and every available tag is listed in the email settings.
+* Fix: Opening the Add event screen and leaving no longer creates empty Untitled event drafts.
+* Fix: All-day events over several dates show their dates on older iPhones.
+* Fix: The Beaver Builder calendar module keeps its settings and class names in the editor.
+* Fix: Card and box borders are a visible light grey again in the admin and on event pages.
+
 = 1.5.4.2 – Builder layout and template fixes – 2026-12-02 =
 * Fix: In builder layouts, the event description keeps the paragraph spacing and list bullets of the theme.
 * Fix: Add to calendar lists each date once when the page shows the event date twice.
@@ -278,11 +286,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Improvement: The Date and Time field of the Event Data block has the Show start and end time switch too, so an event on Consecutive Days shows its dates, then its start and end time.
 * Improvement: Show all dates lists the dates of an event on Selected Days on one line, separated by commas.
 
-= 1.5.1.0 – Event Data options for multi-day events and Beaver Themer layout fix – 2026-11-18 =
-* New: Two Event Data block options for multi-day events. Show all dates lists every date of an event on Selected Days instead of only the next one, also in a query loop. Show start and end time lists the dates of an event on Consecutive Days, then its start and end time. Both are off until you turn them on.
-* Fix: Event and calendar pages that use a Beaver Themer layout picked in the EventKoi template settings lost their columns and styling with Beaver Themer 1.6.1.1. They display correctly again.
-
 == Upgrade Notice ==
 
-= 1.5.4.2 =
-Event description spacing in builder layouts, calendar page and builder template fixes. Recommended for all sites.
+= 1.5.5.0 =
+Edit event descriptions in the block editor, clearer email tags, and fixes for empty drafts, all-day dates on older iPhones and Beaver Builder. Recommended for all sites.
