@@ -3264,7 +3264,7 @@ class Tickets {
 
 		// A ticket is something to keep, so an event that was still a hidden
 		// placeholder becomes a real draft.
-		if ( 'auto-draft' === get_post_status( $event_id ) ) {
+		if ( 'eventkoi_event' === get_post_type( $event_id ) && 'auto-draft' === get_post_status( $event_id ) && current_user_can( 'edit_post', $event_id ) ) {
 			wp_update_post(
 				array(
 					'ID'          => $event_id,
