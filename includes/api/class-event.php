@@ -383,6 +383,11 @@ class Event {
 			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
 		}
 
+		// "Use the simple editor" on a description built in the block editor.
+		if ( ! empty( $event['clear_block_description'] ) ) {
+			\EventKoi\Core\Block_Description::clear( $event_id );
+		}
+
 		$query    = new SingleEvent( $event_id );
 		$response = $query::update( $event, $status );
 

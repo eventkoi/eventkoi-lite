@@ -204,6 +204,8 @@ class Event {
 		$native_edit_url = self::get_native_edit_url();
 		if ( '' !== $native_edit_url ) {
 			$meta['native_edit_url']   = $native_edit_url;
+			$meta['block_editor_url']  = Block_Description::get_editor_url( self::$event_id );
+			$meta['has_block_description'] = Block_Description::is_active( self::$event_id );
 			$meta['has_plugin_fields'] = self::has_embeddable_plugin_fields();
 			$meta['has_seo_plugin']    = class_exists( '\EventKoi\Admin\Scripts' ) && \EventKoi\Admin\Scripts::has_seo_plugin();
 		}
@@ -688,7 +690,11 @@ class Event {
 		update_post_meta( self::$event_id, 'embed_gmap', $embed_gmap ? 1 : 0 );
 		update_post_meta( self::$event_id, 'gmap_link', (string) $gmap_link );
 		update_post_meta( self::$event_id, 'virtual_url', (string) $virtual_url );
-		update_post_meta( self::$event_id, 'description', $description );
+		// A description built in the block editor is copied from its blocks
+		// when they are saved, so the copy held by this screen never replaces it.
+		if ( ! Block_Description::is_active( self::$event_id ) ) {
+			update_post_meta( self::$event_id, 'description', $description );
+		}
 		update_post_meta( self::$event_id, 'image', (string) $image );
 		update_post_meta( self::$event_id, 'image_id', $image_id );
 		// Read before anything below overwrites it: an occurrence that moves has
@@ -4250,6 +4256,15 @@ class Event {
 		}
 
 		$details = self::get_instance_field( 'description' );
+
+		// An event whose description is built in the block editor shows its
+		// blocks. A recurring date with a description of its own keeps that.
+		if ( Block_Description::is_active( self::$event_id ) && trim( wp_strip_all_tags( (string) $details ) ) === trim( wp_strip_all_tags( (string) get_post_meta( self::$event_id, 'description', true ) ) ) ) {
+			$blocks = Block_Description::render( self::$event_id );
+			if ( '' !== $blocks ) {
+				return apply_filters( 'eventkoi_rendered_event_details', $blocks, self::$event_id, self::$event );
+			}
+		}
 
 		$has_content = ! empty( $details ) && ( trim( wp_strip_all_tags( $details ) ) || preg_match( '/<[a-z][a-z0-9]*[\s\/>]/i', $details ) );
 		if ( $has_content ) {
