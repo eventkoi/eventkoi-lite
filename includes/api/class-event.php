@@ -342,6 +342,12 @@ class Event {
 
 		$event_id = absint( $event['id'] ?? 0 );
 
+		// The hidden placeholder status only exists for an event nobody has
+		// filled in yet. Saving an existing event always makes it a real one.
+		if ( $event_id && 'auto-draft' === $status ) {
+			$status = 'draft';
+		}
+
 		// If no ID → create new event (auto-draft).
 		if ( ! $event_id ) {
 			$now     = current_time( 'mysql', false );
@@ -375,6 +381,11 @@ class Event {
 		// EventKoi cap to a self-service "submitter" role retain ownership.
 		if ( ! self::user_can_edit_event( $event_id ) ) {
 			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
+		// "Use the simple editor" on a description built in the block editor.
+		if ( ! empty( $event['clear_block_description'] ) ) {
+			\EventKoi\Core\Block_Description::clear( $event_id );
 		}
 
 		$query    = new SingleEvent( $event_id );

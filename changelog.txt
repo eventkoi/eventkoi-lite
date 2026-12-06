@@ -2,6 +2,14 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.5.0 – Block editor for event descriptions, email tags and fixes – 2026-12-06 =
+* New: An Edit in block editor button in the event description toolbar. Build the description with WordPress blocks and switch back to the simple editor at any time.
+* Improvement: Email tags. The attendee name is always the full name and prints nothing when there is no name, the event location lists every location, and three tags have clearer names: additional_guests, ticket_details and main_checkin_code. The old names keep working, and every available tag is listed in the email settings.
+* Fix: Opening the Add event screen and leaving no longer creates empty Untitled event drafts.
+* Fix: All-day events over several dates show their dates on older iPhones.
+* Fix: The Beaver Builder calendar module keeps its settings and class names in the editor.
+* Fix: Card and box borders are a visible light grey again in the admin and on event pages.
+
 = 1.5.4.2 – Builder layout and template fixes – 2026-12-02 =
 * Fix: In builder layouts, the event description keeps the paragraph spacing and list bullets of the theme.
 * Fix: Add to calendar lists each date once when the page shows the event date twice.

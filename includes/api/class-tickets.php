@@ -3262,6 +3262,17 @@ class Tickets {
 
 		$ticket_id = $wpdb->insert_id;
 
+		// A ticket is something to keep, so an event that was still a hidden
+		// placeholder becomes a real draft.
+		if ( 'eventkoi_event' === get_post_type( $event_id ) && 'auto-draft' === get_post_status( $event_id ) && current_user_can( 'edit_post', $event_id ) ) {
+			wp_update_post(
+				array(
+					'ID'          => $event_id,
+					'post_status' => 'draft',
+				)
+			);
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Reading the just-created ticket row for the REST response.
 		$ticket = $wpdb->get_row(
 			$wpdb->prepare(

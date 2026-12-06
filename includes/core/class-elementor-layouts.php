@@ -503,7 +503,7 @@ class Elementor_Layouts {
 			'_background_color'      => '#f3f3f3',
 			'_border_border'         => 'solid',
 			'_border_width'          => $this->dimensions( 1, 1, 1, 1 ),
-			'_border_color'          => '#eeeeee',
+			'_border_color'          => '#dcdcdc',
 			'_border_radius'         => $this->dimensions( 10, 10, 10, 10 ),
 			'_padding'               => $this->dimensions( 30, 30, 30, 30 ),
 		);

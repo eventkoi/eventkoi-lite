@@ -407,7 +407,7 @@ class Ticket_Fallback {
 	 */
 	private static function styles() {
 		return '<style class="eventkoi-tickets-fallback-css">'
-			. '.eventkoi-tickets__fallback{max-width:450px;border:1px solid #eee;background:#f3f3f3;border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:16px;font-size:15px;color:#1e1e2f}'
+			. '.eventkoi-tickets__fallback{max-width:450px;border:1px solid #dcdcdc;background:#f3f3f3;border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:16px;font-size:15px;color:#1e1e2f}'
 			. '.eventkoi-tickets__fallback-title{font-weight:600;text-transform:uppercase;letter-spacing:.02em}'
 			. '.eventkoi-tickets__fallback-row{display:flex;align-items:center;justify-content:space-between;gap:12px}'
 			. '.eventkoi-tickets__fallback-row label{display:flex;flex-direction:column;gap:2px}'

@@ -138,6 +138,25 @@ function parseWithZone(iso, tz) {
   return dt.isValid ? dt : DateTime.fromISO(iso);
 }
 
+// Older Safari rejects offset zones such as "-08:00", which left all-day
+// dates blank. Luxon's own fixed-offset form ("UTC-8") needs no browser
+// support, so it is used only when the browser refuses the zone.
+function toLuxonZone(tz) {
+  if (!tz || DateTime.now().setZone(tz).isValid) {
+    return tz;
+  }
+
+  const match = String(tz)
+    .trim()
+    .match(/^(?:UTC)?([+-])(\d{1,2})(?::?(\d{2}))?$/i);
+  if (!match) {
+    return tz;
+  }
+
+  const minutes = match[3] && match[3] !== "00" ? `:${match[3]}` : "";
+  return `UTC${match[1]}${Number(match[2])}${minutes}`;
+}
+
 function parseAllDayDate(date, tz) {
   if (!date) return null;
   const dt = DateTime.fromISO(date, { zone: tz || "UTC" }).setLocale(localeToUse);
@@ -159,7 +178,7 @@ function formatRange(
   if (!start?.isValid) return null;
 
   if (isAllDay) {
-    const allDayZone = getSourceZone(allDayTz || sourceZone);
+    const allDayZone = toLuxonZone(getSourceZone(allDayTz || sourceZone));
     const startLocal =
       parseAllDayDate(allDayStartDate, allDayZone) ||
       start.setZone(allDayZone).setLocale(localeToUse);

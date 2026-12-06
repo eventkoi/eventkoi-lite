@@ -167,6 +167,7 @@ export function RichTextEditor({
   height = 250,
   disabled = false,
   allowVideoEmbeds = false,
+  onEditInBlocks,
 }) {
   const editorRef = useRef();
   const uniqueId = useId();
@@ -176,6 +177,8 @@ export function RichTextEditor({
   const lastEditorValue = useRef(value || "");
   const latestValueRef = useRef(value || "");
   const onChangeRef = useRef(onChange);
+  const onEditInBlocksRef = useRef(onEditInBlocks);
+  const hasBlockEditorButton = typeof onEditInBlocks === "function";
   const insertContentRef = useRef(null);
   const [tinymceReady, setTinymceReady] = useState(!!window.tinymce);
   const [videoModal, setVideoModal] = useState(null);
@@ -195,6 +198,10 @@ export function RichTextEditor({
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
+
+  useEffect(() => {
+    onEditInBlocksRef.current = onEditInBlocks;
+  }, [onEditInBlocks]);
 
   useEffect(() => {
     latestValueRef.current = value || "";
@@ -237,7 +244,7 @@ export function RichTextEditor({
       readonly: disabled,
       plugins: "paste lists link image wordpress",
       toolbar:
-        `undo redo | heading1 heading2 heading3 heading4 | bold italic underline | bullist numlist | link | insertImage${mediaToolbar} | removeformat | htmlToggle`,
+        `undo redo | heading1 heading2 heading3 heading4 | bold italic underline | bullist numlist | link | insertImage${mediaToolbar} | removeformat | htmlToggle${hasBlockEditorButton ? " blockEditor" : ""}`,
       block_formats: `${__("Paragraph", "eventkoi-lite")}=p; ${__("Heading 1", "eventkoi-lite")}=h1; ${__("Heading 2", "eventkoi-lite")}=h2; ${__("Heading 3", "eventkoi-lite")}=h3; ${__("Heading 4", "eventkoi-lite")}=h4`,
       content_style: `
         body {
@@ -467,6 +474,14 @@ export function RichTextEditor({
           });
         }
 
+        if (hasBlockEditorButton) {
+          ed.addButton("blockEditor", {
+            text: __("Edit in block editor", "eventkoi-lite"),
+            tooltip: __("Build this description with blocks in the WordPress editor", "eventkoi-lite"),
+            onclick: () => onEditInBlocksRef.current?.(),
+          });
+        }
+
         ed.addButton("htmlToggle", {
           text: __("Switch to HTML", "eventkoi-lite"),
           tooltip: __("Switch to HTML view", "eventkoi-lite"),
@@ -499,7 +514,7 @@ export function RichTextEditor({
       }
       insertContentRef.current = null;
     };
-  }, [tinymceReady, showHTML, editorId, height, disabled, allowVideoEmbeds]);
+  }, [tinymceReady, showHTML, editorId, height, disabled, allowVideoEmbeds, hasBlockEditorButton]);
 
   const closeVideoModal = () => {
     setVideoModal(null);

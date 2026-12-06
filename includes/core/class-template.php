@@ -1191,6 +1191,7 @@ class Template {
 		// binding to whichever preview event/layout happens to be active.
 		if ( self::is_beaver_builder_editor_request() ) {
 			$content = self::replace_builder_tokens_with_labels( $content );
+			$content = self::restore_protected_builder_placeholders( $content, $class_attribute_placeholders );
 
 			return self::restore_protected_builder_placeholders( $content, $shortcode_placeholders );
 		}
@@ -1314,6 +1315,10 @@ class Template {
 	/**
 	 * Protect class attribute values from token replacement.
 	 *
+	 * The opening tag of an EventKoi calendar or list is kept whole too. Its
+	 * data attributes hold the embed's settings, where a sort key such as
+	 * event_start is never a token.
+	 *
 	 * @param string $content HTML content.
 	 * @param array  $placeholder_map Placeholder map passed by reference.
 	 *
@@ -1321,6 +1326,17 @@ class Template {
 	 */
 	private static function protect_class_attributes_for_builder_tokens( $content, &$placeholder_map ) {
 		$placeholder_map = array();
+
+		$content = preg_replace_callback(
+			'/<div\s+id\s*=\s*(["\'])eventkoi-calendar-[^>]*>/i',
+			static function ( $matches ) use ( &$placeholder_map ) {
+				$key                     = '__EK_CALENDAR_PLACEHOLDER_' . count( $placeholder_map ) . '__';
+				$placeholder_map[ $key ] = $matches[0];
+
+				return $key;
+			},
+			$content
+		);
 
 		return preg_replace_callback(
 			'/(\sclass\s*=\s*)(["\'])(.*?)\2/is',

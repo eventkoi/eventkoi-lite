@@ -62,22 +62,26 @@ const TEMPLATE_CONFIG = {
         "<p>Check-in code:<br />[checkin_code]</p>",
         "<p>Schedule ([event_timezone]):<br />[event_datetime]</p>",
         "<p>Location:<br />[event_location]</p>",
-        "<p>[guests_line]</p>",
+        "<p>[additional_guests]</p>",
         "<p>View / manage your RSVP:<br />[event_url]</p>",
         "<p>&mdash;<br />[site_name]</p>",
       ].join("\n"),
     },
     tags: [
-      { tag: "[attendee_name]", description: __("Attendee name", "eventkoi-lite") },
+      { tag: "[attendee_name]", description: __("Attendee full name", "eventkoi-lite") },
       { tag: "[attendee_email]", description: __("Attendee email", "eventkoi-lite") },
       { tag: "[event_name]", description: __("Event name", "eventkoi-lite") },
+      { tag: "[event_title]", description: __("Event name (same as [event_name])", "eventkoi-lite") },
       { tag: "[event_datetime]", description: __("Event schedule in site timezone", "eventkoi-lite") },
+      { tag: "[event_date]", description: __("Event start date", "eventkoi-lite") },
+      { tag: "[event_time]", description: __("Event start time", "eventkoi-lite") },
+      { tag: "[event_datetime_utc]", description: __("Event schedule in UTC", "eventkoi-lite") },
       { tag: "[event_timezone]", description: __("Event timezone label", "eventkoi-lite") },
-      { tag: "[event_location]", description: __("Event location", "eventkoi-lite") },
+      { tag: "[event_location]", description: __("All event locations", "eventkoi-lite") },
       { tag: "[event_url]", description: __("Event URL", "eventkoi-lite") },
       { tag: "[rsvp_status]", description: __("RSVP status", "eventkoi-lite") },
       { tag: "[guest_count]", description: __("Guest count", "eventkoi-lite") },
-      { tag: "[guests_line]", description: __("Guests label line with names", "eventkoi-lite") },
+      { tag: "[additional_guests]", description: __("Number of additional guests, with their names", "eventkoi-lite") },
       { tag: "[guest_names]", description: __("Guest names, comma separated", "eventkoi-lite") },
       { tag: "[checkin_code]", description: __("Check-in code", "eventkoi-lite") },
       { tag: "[site_name]", description: __("Site name", "eventkoi-lite") },
@@ -99,8 +103,8 @@ const TEMPLATE_CONFIG = {
         "<p>Hi [attendee_name],</p>",
         "<p>Thanks for your ticket purchase for [event_name].</p>",
         "<p>Order ID:<br />[order_id]</p>",
-        "[checkin_line]",
-        "<p><strong>Tickets</strong><br />[ticket_lines]</p>",
+        "[main_checkin_code]",
+        "<p><strong>Tickets</strong><br />[ticket_details]</p>",
         `<p><strong>${__("Your tickets", "eventkoi-lite")}</strong></p>`,
         "[attendee_tickets]",
         "<p>Schedule ([event_timezone]):<br />[event_datetime]</p>",
@@ -110,19 +114,20 @@ const TEMPLATE_CONFIG = {
       ].join("\n"),
     },
     tags: [
-      { tag: "[attendee_name]", description: __("Customer first name", "eventkoi-lite") },
+      { tag: "[attendee_name]", description: __("Recipient full name", "eventkoi-lite") },
       { tag: "[attendee_email]", description: __("Customer email", "eventkoi-lite") },
       { tag: "[customer_name]", description: __("Customer full name", "eventkoi-lite") },
       { tag: "[order_id]", description: __("Order ID", "eventkoi-lite") },
       { tag: "[order_status]", description: __("Order status", "eventkoi-lite") },
       { tag: "[event_name]", description: __("Event title", "eventkoi-lite") },
+      { tag: "[event_title]", description: __("Event name (same as [event_name])", "eventkoi-lite") },
       { tag: "[event_datetime]", description: __("Event schedule in site timezone", "eventkoi-lite") },
       { tag: "[event_timezone]", description: __("Event timezone label", "eventkoi-lite") },
-      { tag: "[event_location]", description: __("Event location", "eventkoi-lite") },
+      { tag: "[event_location]", description: __("All event locations", "eventkoi-lite") },
       { tag: "[event_url]", description: __("Event URL", "eventkoi-lite") },
       { tag: "[checkin_code]", description: __("Master check-in code", "eventkoi-lite") },
-      { tag: "[checkin_line]", description: __("Preformatted check-in line", "eventkoi-lite") },
-      { tag: "[ticket_lines]", description: __("Purchased ticket lines", "eventkoi-lite") },
+      { tag: "[main_checkin_code]", description: __("Master check-in code with its label", "eventkoi-lite") },
+      { tag: "[ticket_details]", description: __("Purchased tickets, one per line", "eventkoi-lite") },
       { tag: "[ticket_codes]", description: __("Individual ticket codes", "eventkoi-lite") },
       {
         tag: "[attendee_tickets]",
@@ -154,12 +159,13 @@ const TEMPLATE_CONFIG = {
       ].join("\n"),
     },
     tags: [
-      { tag: "[attendee_name]", description: __("Attendee first name", "eventkoi-lite") },
+      { tag: "[attendee_name]", description: __("Attendee full name", "eventkoi-lite") },
       { tag: "[attendee_email]", description: __("Attendee email", "eventkoi-lite") },
       { tag: "[event_name]", description: __("Event title", "eventkoi-lite") },
+      { tag: "[event_title]", description: __("Event name (same as [event_name])", "eventkoi-lite") },
       { tag: "[event_datetime]", description: __("Event schedule in site timezone", "eventkoi-lite") },
       { tag: "[event_timezone]", description: __("Event timezone label", "eventkoi-lite") },
-      { tag: "[event_location]", description: __("Event location", "eventkoi-lite") },
+      { tag: "[event_location]", description: __("All event locations", "eventkoi-lite") },
       {
         tag: "[event_url]",
         description: __("Event URL, with the manage link for RSVPs", "eventkoi-lite"),
@@ -190,11 +196,12 @@ const TEMPLATE_CONFIG = {
       ].join("\n"),
     },
     tags: [
-      { tag: "[attendee_name]", description: __("Customer first name", "eventkoi-lite") },
+      { tag: "[attendee_name]", description: __("Recipient full name", "eventkoi-lite") },
       { tag: "[attendee_email]", description: __("Customer email", "eventkoi-lite") },
       { tag: "[customer_name]", description: __("Customer full name", "eventkoi-lite") },
       { tag: "[order_id]", description: __("Order ID", "eventkoi-lite") },
       { tag: "[event_name]", description: __("Event title", "eventkoi-lite") },
+      { tag: "[event_title]", description: __("Event name (same as [event_name])", "eventkoi-lite") },
       { tag: "[event_datetime]", description: __("Event schedule in site timezone", "eventkoi-lite") },
       { tag: "[event_timezone]", description: __("Event timezone label", "eventkoi-lite") },
       { tag: "[event_url]", description: __("Event URL", "eventkoi-lite") },
@@ -215,7 +222,7 @@ const TEMPLATE_CONFIG = {
       template: [
         "<p>A new RSVP has been submitted.</p>",
         "<p><strong>Attendee:</strong> [attendee_name] ([attendee_email])</p>",
-        "<p>[guests_line]</p>",
+        "<p>[additional_guests]</p>",
         "<p><strong>Event:</strong> [event_name]</p>",
         "<p><strong>Date:</strong> [event_datetime]</p>",
         "<p>&mdash;<br />[site_name]</p>",
@@ -226,7 +233,7 @@ const TEMPLATE_CONFIG = {
       { tag: "[attendee_email]", description: __("Attendee email", "eventkoi-lite") },
       { tag: "[event_name]", description: __("Event name", "eventkoi-lite") },
       { tag: "[event_datetime]", description: __("Event date and time", "eventkoi-lite") },
-      { tag: "[guests_line]", description: __("Guests label line", "eventkoi-lite") },
+      { tag: "[additional_guests]", description: __("Number of additional guests", "eventkoi-lite") },
       { tag: "[site_name]", description: __("Site name", "eventkoi-lite") },
     ],
   },
@@ -243,7 +250,7 @@ const TEMPLATE_CONFIG = {
         "<p>A new ticket order has been placed.</p>",
         "<p><strong>Customer:</strong> [customer_name] ([attendee_email])</p>",
         "<p><strong>Order:</strong> #[order_id]</p>",
-        "<p><strong>Tickets:</strong><br />[ticket_lines]</p>",
+        "<p><strong>Tickets:</strong><br />[ticket_details]</p>",
         "<p><strong>Total:</strong> [order_total]</p>",
         "<p><strong>Event:</strong> [event_name]</p>",
         "<p><strong>Date:</strong> [event_datetime]</p>",
@@ -255,7 +262,7 @@ const TEMPLATE_CONFIG = {
       { tag: "[customer_name]", description: __("Customer full name", "eventkoi-lite") },
       { tag: "[attendee_email]", description: __("Customer email", "eventkoi-lite") },
       { tag: "[order_id]", description: __("Order ID", "eventkoi-lite") },
-      { tag: "[ticket_lines]", description: __("Purchased ticket lines", "eventkoi-lite") },
+      { tag: "[ticket_details]", description: __("Purchased tickets, one per line", "eventkoi-lite") },
       { tag: "[order_total]", description: __("Formatted order total", "eventkoi-lite") },
       { tag: "[event_name]", description: __("Event name", "eventkoi-lite") },
       { tag: "[event_datetime]", description: __("Event date and time", "eventkoi-lite") },
@@ -282,6 +289,20 @@ const getKeys = (prefix) => ({
   cc: `${prefix}_email_cc`,
   bcc: `${prefix}_email_bcc`,
 });
+
+// Tags that were renamed. The old names still work in sent emails; a saved
+// template shows the current names so it matches the tag list.
+const RENAMED_TAGS = {
+  "[guests_line]": "[additional_guests]",
+  "[ticket_lines]": "[ticket_details]",
+  "[checkin_line]": "[main_checkin_code]",
+};
+
+const withCurrentTagNames = (value) =>
+  Object.entries(RENAMED_TAGS).reduce(
+    (text, [oldTag, newTag]) => text.split(oldTag).join(newTag),
+    String(value || ""),
+  );
 
 const GLOBAL_SENDER_NAME_KEY = "email_sender_global_name";
 const GLOBAL_SENDER_EMAIL_KEY = "email_sender_global_email";
@@ -391,7 +412,7 @@ export function SettingsEmails() {
     );
     setTemplate(
       String(templateValue || "").trim() && !isRichTextEmpty(templateValue)
-        ? templateValue
+        ? withCurrentTagNames(templateValue)
         : (defaults.template || ""),
     );
     setSenderName(
@@ -423,7 +444,7 @@ export function SettingsEmails() {
     );
     setTemplate(
       String(templateValue || "").trim() && !isRichTextEmpty(templateValue)
-        ? templateValue
+        ? withCurrentTagNames(templateValue)
         : (defaults.template || ""),
     );
     setSenderName(

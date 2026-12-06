@@ -1780,13 +1780,11 @@ class Rsvps {
 			/* translators: %s: name of the person who RSVPd. */
 			$guest_line = sprintf( __( 'Guest of %s', 'eventkoi-lite' ), (string) $options['guest_of'] );
 		}
-		$event_location = self::get_primary_physical_location( $event_id );
-
-		$first_name = $name ? trim( strtok( $name, ' ' ) ) : '';
+		$event_location = self::get_event_locations_text( $event_id );
 
 		$event_timezone = eventkoi_timezone();
 			$tags           = array(
-			'[attendee_name]'      => $first_name ? $first_name : __( 'there', 'eventkoi-lite' ),
+			'[attendee_name]'      => trim( (string) $name ),
 			'[attendee_email]'     => $email,
 			'[event_title]'        => $title,
 			'[event_name]'         => $title,
@@ -1799,6 +1797,7 @@ class Rsvps {
 			'[event_url]'          => $event_url,
 			'[rsvp_status]'        => __( 'Going', 'eventkoi-lite' ),
 			'[guest_count]'        => $guest_count,
+			'[additional_guests]'  => $guest_line,
 			'[guests_line]'        => $guest_line,
 			'[guest_names]'        => implode( ', ', $guest_names ),
 			'[checkin_code]'       => $token,
@@ -1828,7 +1827,7 @@ class Rsvps {
 				'<p>Check-in code:<br />[checkin_code]</p>',
 				$event_datetime ? '<p>' . esc_html( $schedule_label ) . '<br />[event_datetime]</p>' : '',
 				$event_location ? '<p>' . esc_html__( 'Location:', 'eventkoi-lite' ) . '<br />[event_location]</p>' : '',
-				'<p>[guests_line]</p>',
+				'<p>[additional_guests]</p>',
 				$rsvp_link_line,
 				'<p>&mdash;<br />[site_name]</p>',
 			)
@@ -1881,16 +1880,42 @@ class Rsvps {
 			$replace[ $key ] = is_scalar( $value ) ? (string) $value : '';
 		}
 
-		return strtr( $template, $replace );
+		return strtr( self::without_empty_name_tags( $template, $replace ), $replace );
 	}
 
 	/**
-	 * Get the first physical location for an event.
+	 * Take a name tag with no name behind it out of a template, along with the
+	 * space or comma that only made sense next to a name, so "Hi [attendee_name],"
+	 * reads "Hi," and "[attendee_name], see you there" reads "see you there".
+	 *
+	 * @param string $template Email template.
+	 * @param array  $tags     Tag map.
+	 * @return string
+	 */
+	public static function without_empty_name_tags( $template, $tags ) {
+		$template = (string) $template;
+
+		foreach ( array( '[attendee_name]', '[submitter_name]' ) as $tag ) {
+			if ( ! array_key_exists( $tag, (array) $tags ) || '' !== trim( (string) $tags[ $tag ] ) || false === strpos( $template, $tag ) ) {
+				continue;
+			}
+
+			$quoted   = preg_quote( $tag, '/' );
+			$template = (string) preg_replace( '/(^|>|\n)([ \t]*)' . $quoted . ',[ \t]*/', '$1$2', $template );
+			$template = (string) preg_replace( '/[ \t]+' . $quoted . '(?=[,.!?:;])/', '', $template );
+			$template = str_replace( $tag, '', $template );
+		}
+
+		return $template;
+	}
+
+	/**
+	 * Every location of an event as email text, one block per location.
 	 *
 	 * @param int $event_id Event ID.
 	 * @return string
 	 */
-	private static function get_primary_physical_location( $event_id ) {
+	public static function get_event_locations_text( $event_id ) {
 		$event_id = absint( $event_id );
 		if ( ! $event_id ) {
 			return '';
@@ -1903,13 +1928,23 @@ class Rsvps {
 			return '';
 		}
 
+		$blocks = array();
+
 		foreach ( $locations as $location ) {
 			if ( ! is_array( $location ) || empty( $location ) ) {
 				continue;
 			}
 
-			$type = self::get_location_type( $location, 'inperson' );
-			if ( 'inperson' !== $type ) {
+			if ( 'online' === self::get_location_type( $location, 'inperson' ) ) {
+				$online = array_filter(
+					array(
+						self::location_text_value( $location, 'name' ),
+						esc_url_raw( self::location_text_value( $location, 'virtual_url' ) ),
+					)
+				);
+				if ( ! empty( $online ) ) {
+					$blocks[] = implode( "\n", $online );
+				}
 				continue;
 			}
 
@@ -1944,10 +1979,10 @@ class Rsvps {
 				continue;
 			}
 
-			return implode( "\n", $parts );
+			$blocks[] = implode( "\n", $parts );
 		}
 
-		return '';
+		return implode( "\n\n", array_unique( $blocks ) );
 	}
 
 	/**
@@ -2171,6 +2206,7 @@ class Rsvps {
 			'[attendee_email]' => esc_html( $email ),
 			'[event_name]'     => esc_html( $event_name ),
 			'[event_datetime]' => esc_html( $event_datetime ),
+			'[additional_guests]' => $guest_line,
 			'[guests_line]'    => $guest_line,
 			'[site_name]'      => esc_html( get_bloginfo( 'name' ) ),
 		);
@@ -2181,7 +2217,7 @@ class Rsvps {
 			array(
 				'<p>' . esc_html__( 'A new RSVP has been submitted.', 'eventkoi-lite' ) . '</p>',
 				'<p><strong>' . esc_html__( 'Attendee:', 'eventkoi-lite' ) . '</strong> [attendee_name] ([attendee_email])</p>',
-				'<p>[guests_line]</p>',
+				'<p>[additional_guests]</p>',
 				'<p><strong>' . esc_html__( 'Event:', 'eventkoi-lite' ) . '</strong> [event_name]</p>',
 				'<p><strong>' . esc_html__( 'Date:', 'eventkoi-lite' ) . '</strong> [event_datetime]</p>',
 				'<p>&mdash;<br />[site_name]</p>',
@@ -2196,7 +2232,7 @@ class Rsvps {
 		// The tag values are escaped for the HTML body. The subject line is
 		// plain text, so entities there would show up literally in the inbox.
 		$subject = wp_specialchars_decode( strtr( $subject, $tags ), ENT_QUOTES );
-		$body    = strtr( $template, $tags );
+		$body    = strtr( self::without_empty_name_tags( $template, $tags ), $tags );
 		$body    = wp_kses( wpautop( trim( $body ) ), Settings::get_email_template_allowed_tags() );
 
 		Email_Routing::send( 'admin_rsvp', $admin_email, $subject, $body, $settings );

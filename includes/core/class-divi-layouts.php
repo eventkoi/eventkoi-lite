@@ -168,7 +168,7 @@ class Divi_Layouts {
 			// both apply to any module the same way.
 			$css = array(
 				'background-color: #f3f3f3;',
-				'border: 1px solid #eeeeee;',
+				'border: 1px solid #dcdcdc;',
 				'margin-bottom: 0 !important;',
 				// 30px above the location, as in the block template.
 				'padding: ' . ( $first ? '30px' : ( 'event_location' === $type ? '30px' : '4px' ) ) . ' 30px ' . ( $final ? '30px' : '0' ) . ' 30px;',

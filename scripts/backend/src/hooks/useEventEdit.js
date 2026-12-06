@@ -53,6 +53,9 @@ export function useEventEdit() {
       // Ensure recurrence_rules is always an array
       const safeEvent = {
         ...response,
+        // A placeholder that was never filled in edits like any other draft.
+        wp_status:
+          response.wp_status === "auto-draft" ? "draft" : response.wp_status,
         recurrence_rules: Array.isArray(response.recurrence_rules)
           ? response.recurrence_rules
           : [],

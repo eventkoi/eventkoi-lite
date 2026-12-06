@@ -299,12 +299,11 @@ class Ticket_Emails {
 		}
 
 		list( $event_datetime, $event_timezone ) = self::get_event_datetime_parts( $event_id, $instance_ts );
-		$event_location                          = self::get_primary_physical_location( $event_id, $instance_ts );
+		$event_location                          = self::get_event_locations_text( $event_id );
 		$name                                    = sanitize_text_field( (string) ( $attendee['name'] ?? '' ) );
-		$first_name                              = $name ? trim( strtok( $name, ' ' ) ) : '';
 
 		$tags = array(
-			'[attendee_name]'       => $first_name ? $first_name : __( 'there', 'eventkoi-lite' ),
+			'[attendee_name]'       => $name,
 			'[attendee_email]'      => $recipient_email,
 			'[event_title]'         => $event_name,
 			'[event_name]'          => $event_name,
@@ -408,7 +407,7 @@ class Ticket_Emails {
 		}
 
 		list( $event_datetime, $event_timezone ) = self::get_event_datetime_parts( $event_id, $instance_ts );
-		$event_location                          = self::get_primary_physical_location( $event_id );
+		$event_location                          = self::get_event_locations_text( $event_id );
 
 		// Snapshot the event datetime at first send so resends show the original date.
 		$snapshot_key = 'eventkoi_email_snapshot_' . md5( $order_id );
@@ -447,7 +446,6 @@ class Ticket_Emails {
 			(string) ( $order['currency'] ?? '' ),
 			$ticket_name_contexts
 		);
-		$first_name                              = $customer_name ? trim( strtok( $customer_name, ' ' ) ) : '';
 		$formatted_status                        = eventkoi_get_status_title( $status );
 
 		$checkin_line = '' !== $checkin_code
@@ -464,7 +462,7 @@ class Ticket_Emails {
 		$attendee_tickets = self::render_attendee_tickets_for_email( $items, $seat_attendees, $ticket_name_contexts );
 
 		$tags = array(
-			'[attendee_name]'  => $first_name ? $first_name : __( 'there', 'eventkoi-lite' ),
+			'[attendee_name]'  => trim( (string) $customer_name ),
 			'[attendee_email]' => $recipient_email,
 			'[customer_name]'  => $customer_name,
 			'[order_id]'       => self::get_order_number( $order, $order_id ),
@@ -476,8 +474,10 @@ class Ticket_Emails {
 			'[event_location]' => $event_location,
 			'[event_url]'      => $event_url,
 			'[checkin_code]'   => $checkin_code,
+			'[main_checkin_code]' => $checkin_line,
 			'[checkin_line]'   => $checkin_line,
 			'[ticket_codes]'   => $ticket_codes_line,
+			'[ticket_details]' => $tickets_line,
 			'[ticket_lines]'   => $tickets_line,
 			'[attendee_tickets]' => $attendee_tickets,
 			'[site_name]'      => get_bloginfo( 'name' ),
@@ -495,8 +495,8 @@ class Ticket_Emails {
 				'<p>' . esc_html__( 'Hi [attendee_name],', 'eventkoi-lite' ) . '</p>',
 				'<p>' . esc_html__( 'Thanks for your ticket purchase for [event_name].', 'eventkoi-lite' ) . '</p>',
 				'<p>' . esc_html__( 'Order ID:', 'eventkoi-lite' ) . ' <br />[order_id]</p>',
-				'[checkin_line]',
-				'<p><strong>' . esc_html__( 'Tickets', 'eventkoi-lite' ) . '</strong><br />[ticket_lines]</p>',
+				'[main_checkin_code]',
+				'<p><strong>' . esc_html__( 'Tickets', 'eventkoi-lite' ) . '</strong><br />[ticket_details]</p>',
 				'' !== $attendee_tickets ? '<p><strong>' . esc_html__( 'Your tickets', 'eventkoi-lite' ) . '</strong></p>' . "\n" . '[attendee_tickets]' : '',
 				$event_datetime ? '<p>' . esc_html__( 'Schedule ([event_timezone]):', 'eventkoi-lite' ) . '<br />[event_datetime]</p>' : '',
 				$event_location ? '<p>' . esc_html__( 'Location:', 'eventkoi-lite' ) . '<br />[event_location]</p>' : '',
@@ -648,18 +648,22 @@ class Ticket_Emails {
 				$own_codes = array_merge( $own_codes, (array) $own_item['ticket_codes'] );
 			}
 			$single_code = 1 === count( $own_codes ) ? (string) $own_codes[0] : '';
-			$first_name  = '' !== trim( (string) $recipient['name'] ) ? trim( strtok( (string) $recipient['name'], ' ' ) ) : '';
+
+			$own_checkin_line = '' !== $single_code
+				? sprintf( '<p>%1$s<br />%2$s</p>', esc_html__( 'Check-in code:', 'eventkoi-lite' ), esc_html( $single_code ) )
+				: '';
+			$own_ticket_lines = self::render_ticket_lines_for_email( $own_items, (string) ( $order['currency'] ?? '' ), $contexts );
 
 			$own_tags = array_merge(
 				$tags,
 				array(
-					'[attendee_name]'    => $first_name ? $first_name : __( 'there', 'eventkoi-lite' ),
+					'[attendee_name]'    => trim( (string) $recipient['name'] ),
 					'[attendee_email]'   => $recipient['email'],
 					'[checkin_code]'     => $single_code,
-					'[checkin_line]'     => '' !== $single_code
-						? sprintf( '<p>%1$s<br />%2$s</p>', esc_html__( 'Check-in code:', 'eventkoi-lite' ), esc_html( $single_code ) )
-						: '',
-					'[ticket_lines]'     => self::render_ticket_lines_for_email( $own_items, (string) ( $order['currency'] ?? '' ), $contexts ),
+					'[checkin_line]'     => $own_checkin_line,
+					'[main_checkin_code]' => $own_checkin_line,
+					'[ticket_lines]'     => $own_ticket_lines,
+					'[ticket_details]'   => $own_ticket_lines,
 					'[ticket_codes]'     => self::render_ticket_codes_for_email( $own_items, $contexts, $seat_attendees ),
 					'[attendee_tickets]' => self::render_attendee_tickets_for_email( $own_items, $seat_attendees, $contexts ),
 				)
@@ -828,12 +832,11 @@ class Ticket_Emails {
 
 		list( $event_datetime, $event_timezone ) = self::get_event_datetime_parts( $event_id, $instance_ts );
 
-		$first_name       = $customer_name ? trim( strtok( $customer_name, ' ' ) ) : '';
 		$formatted_amount = self::format_currency( (float) $refund_amount, $currency );
 		$refund_lines     = self::render_refund_items_for_email( $refund_items, $items );
 
 		$tags = array(
-			'[attendee_name]'  => $first_name ? $first_name : __( 'there', 'eventkoi-lite' ),
+			'[attendee_name]'  => trim( (string) $customer_name ),
 			'[attendee_email]' => $recipient_email,
 			'[customer_name]'  => $customer_name,
 			'[order_id]'       => self::get_order_number( $order, $order_id ),
@@ -1121,7 +1124,7 @@ class Ticket_Emails {
 			$replace[ $tag ] = is_scalar( $value ) ? (string) $value : '';
 		}
 
-		return strtr( $template, $replace );
+		return strtr( Rsvps::without_empty_name_tags( $template, $replace ), $replace );
 	}
 
 	/**
@@ -1473,12 +1476,12 @@ class Ticket_Emails {
 	}
 
 	/**
-	 * Get primary physical location line.
+	 * Every location of an event as email text, one line per location.
 	 *
 	 * @param int $event_id Event ID.
 	 * @return string
 	 */
-	private static function get_primary_physical_location( $event_id ) {
+	private static function get_event_locations_text( $event_id ) {
 		$event_id = absint( $event_id );
 		if ( ! $event_id ) {
 			return '';
@@ -1490,12 +1493,23 @@ class Ticket_Emails {
 			return '';
 		}
 
+		$lines = array();
+
 		foreach ( $locations as $location ) {
 			if ( ! is_array( $location ) ) {
 				continue;
 			}
-			$type = self::get_location_type( $location, 'inperson' );
-			if ( 'inperson' !== $type ) {
+
+			if ( 'online' === self::get_location_type( $location, 'inperson' ) ) {
+				$online = array_filter(
+					array(
+						self::location_text_value( $location, 'name' ),
+						esc_url_raw( self::location_text_value( $location, 'virtual_url' ) ),
+					)
+				);
+				if ( ! empty( $online ) ) {
+					$lines[] = implode( ', ', $online );
+				}
 				continue;
 			}
 
@@ -1528,11 +1542,11 @@ class Ticket_Emails {
 			);
 
 			if ( ! empty( $parts ) ) {
-				return implode( ', ', $parts );
+				$lines[] = implode( ', ', $parts );
 			}
 		}
 
-		return '';
+		return implode( "\n", array_unique( $lines ) );
 	}
 
 	/**
@@ -1793,6 +1807,7 @@ class Ticket_Emails {
 			'[customer_name]'    => esc_html( $customer_name ),
 			'[attendee_email]'   => esc_html( $customer_email ),
 			'[order_id]'         => esc_html( (string) $order_id ),
+			'[ticket_details]'   => implode( '<br />', array_map( 'esc_html', $lines ) ),
 			'[ticket_lines]'     => implode( '<br />', array_map( 'esc_html', $lines ) ),
 			'[order_total]'      => esc_html( $formatted_total ),
 			'[event_name]'       => esc_html( $event_name ),
@@ -1808,7 +1823,7 @@ class Ticket_Emails {
 				'<p>' . esc_html__( 'A new ticket order has been placed.', 'eventkoi-lite' ) . '</p>',
 				'<p><strong>' . esc_html__( 'Customer:', 'eventkoi-lite' ) . '</strong> [customer_name] ([attendee_email])</p>',
 				'<p><strong>' . esc_html__( 'Order:', 'eventkoi-lite' ) . '</strong> #[order_id]</p>',
-				'<p><strong>' . esc_html__( 'Tickets:', 'eventkoi-lite' ) . '</strong><br />[ticket_lines]</p>',
+				'<p><strong>' . esc_html__( 'Tickets:', 'eventkoi-lite' ) . '</strong><br />[ticket_details]</p>',
 				'<p><strong>' . esc_html__( 'Total:', 'eventkoi-lite' ) . '</strong> [order_total]</p>',
 				'<p><strong>' . esc_html__( 'Event:', 'eventkoi-lite' ) . '</strong> [event_name]</p>',
 				'<p><strong>' . esc_html__( 'Date:', 'eventkoi-lite' ) . '</strong> [event_datetime]</p>',

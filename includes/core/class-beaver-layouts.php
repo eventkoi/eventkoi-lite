@@ -202,7 +202,7 @@ class Beaver_Layouts {
 			'bg_color'                 => 'f3f3f3',
 			'border'                   => array(
 				'style'  => 'solid',
-				'color'  => 'eeeeee',
+				'color'  => 'dcdcdc',
 				'width'  => $this->sides( 1 ),
 				'radius' => array(
 					'top_left'     => '10',
