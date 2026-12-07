@@ -139,6 +139,29 @@ class Settings {
 			}
 		}
 
+		return rest_ensure_response( self::client_settings( $settings ) );
+	}
+
+	/**
+	 * Settings as they may be sent to the browser.
+	 *
+	 * Used by both the read and the save response, so a save never hands back
+	 * more than a read would.
+	 *
+	 * @param array $settings Stored settings.
+	 * @return array
+	 */
+	private static function client_settings( array $settings ) {
+		// A site that ran Pro can still hold Stripe secrets; never send them.
+		if ( isset( $settings['stripe'] ) && is_array( $settings['stripe'] ) ) {
+			unset(
+				$settings['stripe']['secret_key'],
+				$settings['stripe']['test_secret_key'],
+				$settings['stripe']['live_secret_key']
+			);
+		}
+		unset( $settings['stripe_webhook'] );
+
 		// The private REST api_key signs write requests, so reading it requires
 		// the same capability that governs writing it. Holding an unrelated
 		// EventKoi capability must not hand out the site-wide signing secret.
@@ -146,7 +169,7 @@ class Settings {
 			unset( $settings['api_key'] );
 		}
 
-		return rest_ensure_response( $settings );
+		return $settings;
 	}
 
 	/**
@@ -269,7 +292,7 @@ class Settings {
 			array(
 				'success'  => true,
 				'message'  => __( 'Settings updated successfully.', 'eventkoi-lite' ),
-				'settings' => $settings,
+				'settings' => self::client_settings( $settings ),
 			)
 		);
 	}
