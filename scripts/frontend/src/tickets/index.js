@@ -34,6 +34,7 @@ import {
 } from "@/lib/date-utils";
 import publicApi, { resolvePublicRestUrl } from "@/lib/public-api";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 function getSiteTimezone() {
   const params = typeof eventkoi_params !== "undefined" ? window.eventkoi_params : {};
@@ -88,7 +89,7 @@ function parseUtcDateTime(value) {
 
 function formatTicketSaleDateTime(value) {
   const params = typeof eventkoi_params !== "undefined" ? window.eventkoi_params : {};
-  const locale = (params.locale || "en").replace("_", "-");
+  const locale = toLocaleTag(params.locale);
   const timePreference = params.time_format || "12";
   const wpDateFormat = params.date_format || "F j, Y";
   const wpTimeFormat =

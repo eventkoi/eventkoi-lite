@@ -10,6 +10,7 @@ import { memo, useMemo } from "react";
 import { useNavigation } from "react-day-picker";
 import { __ } from "@wordpress/i18n";
 import { MemoCalendar as Calendar } from "./memo-calendar";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 /**
  * Locale-aware caption using Luxon (no date-fns)
@@ -22,7 +23,7 @@ function CustomCaption({ displayMonth }) {
   // Normalize WP locale (e.g., de_DE → de-DE)
   const normalizeLocale = (loc) => {
     if (!loc) return "en";
-    return loc.replace("_", "-");
+    return toLocaleTag(loc);
   };
 
   const wpLocale =
@@ -123,7 +124,7 @@ export const CalendarPicker = memo(function CalendarPicker({
   // Normalize WP locale (de_DE → de-DE)
   const normalizeLocale = (loc) => {
     if (!loc) return "en";
-    return loc.replace("_", "-");
+    return toLocaleTag(loc);
   };
 
   const wpLocale =

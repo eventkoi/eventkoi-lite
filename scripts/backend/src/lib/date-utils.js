@@ -1,5 +1,6 @@
 import { getSettings } from "@/hooks/SettingsContext";
 import { DateTime } from "luxon";
+import { toLocaleTag } from "./locale-tag";
 
 const monthMap = {
   january: 1,
@@ -152,7 +153,7 @@ export function buildTimelineFromApi(event, wpTz) {
     if (!loc) {
       return "en";
     }
-    return loc.replace("_", "-");
+    return toLocaleTag(loc);
   };
 
   // Detect global locale from eventkoi_params.
@@ -385,7 +386,7 @@ export function buildTimeline(event, wpTz, timeFormat = "12") {
     if (!loc) {
       return "en";
     }
-    return loc.replace("_", "-");
+    return toLocaleTag(loc);
   };
 
   // Detect and normalize global locale from eventkoi_params.
@@ -684,7 +685,7 @@ export function formatWPtime(isoString, options = {}) {
 
   const params = typeof eventkoi_params !== "undefined" ? eventkoi_params : {};
   const settings = options.settings || getSettings?.() || params.settings || {};
-  const wpLocale = (settings.locale || params.locale || "en").replace("_", "-");
+  const wpLocale = toLocaleTag(settings.locale || params.locale);
   const tz = options.timezone || params.timezone_string || "UTC";
   const fmtType = options.format || "date-time";
 
@@ -757,7 +758,7 @@ export function formatShortDate(isoString, options = {}) {
   const params =
     typeof eventkoi_params !== "undefined" ? eventkoi_params : {};
   const settings = options.settings || getSettings?.() || params.settings || {};
-  const wpLocale = (settings.locale || params.locale || "en").replace("_", "-");
+  const wpLocale = toLocaleTag(settings.locale || params.locale);
   const tz = options.timezone || params.timezone_string || "UTC";
   const dateFormat = wpToLuxonFormat(
     settings.date_format || params.date_format || "F j, Y"
@@ -1146,7 +1147,7 @@ export function formatWallTimeRange(start, end, timezone = "UTC") {
   const settings = getSettings?.() || params.settings || {};
   const formatParams = { ...params, ...settings };
   const safeZone = normalizeTimeZone(timezone);
-  const locale = (formatParams.locale || params.locale || "en").replace("_", "-");
+  const locale = toLocaleTag(formatParams.locale || params.locale);
   const timePreference = formatParams.time_format || "12";
   const wpDateFormat = formatParams.date_format || "F j, Y";
   const wpTimeFormat =

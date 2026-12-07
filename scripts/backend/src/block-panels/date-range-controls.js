@@ -11,6 +11,7 @@ import { Button, DatePicker, Popover } from "@wordpress/components";
 import { __ } from "@wordpress/i18n";
 
 import { formatWpDateTime } from "@/lib/date-utils";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 function getFormatParams() {
   return typeof eventkoi_params !== "undefined" ? eventkoi_params : {};
@@ -44,7 +45,7 @@ function formatDateValue(value) {
   }
 
   const params = getFormatParams();
-  const locale = (params.locale || "en").replace("_", "-");
+  const locale = toLocaleTag(params.locale);
   const dt = DateTime.fromISO(date, { zone: "utc" }).setLocale(locale);
 
   return formatWpDateTime(dt, params.date_format || "F j, Y");
