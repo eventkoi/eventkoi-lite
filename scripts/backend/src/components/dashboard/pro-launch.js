@@ -37,7 +37,7 @@ const features = [
     "eventkoi-lite"
   ),
   __("Priority support", "eventkoi-lite"),
-  __("30 day money-back guarantee", "eventkoi-lite"),
+  __("15 day money-back guarantee", "eventkoi-lite"),
 ];
 
 export function ProLaunch({

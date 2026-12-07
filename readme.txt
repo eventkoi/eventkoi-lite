@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.5.0
+Stable tag: 1.5.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,7 +113,7 @@ https://youtu.be/7D2M6G9-q9w
 - **Multiple event calendars:** Lite includes one calendar. Pro unlocks unlimited calendars for event types, departments, locations or audiences
 - **Advanced Elementor and Beaver Builder features:** Custom templates and loop features for queryable event lists
 - **Priority support**
-- **30-day money-back guarantee**
+- **15-day money-back guarantee**
 
 **[Get EventKoi Pro](https://eventkoi.com/pricing?utm_source=wordpress-org&utm_medium=listing&utm_campaign=readme-pro-list)**
 
@@ -230,6 +230,9 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.5.1 – Minor text updates – 2026-12-07 =
+* Improvement: Minor text updates.
+
 = 1.5.5.0 – Block editor for event descriptions, email tags and fixes – 2026-12-06 =
 * New: An Edit in block editor button in the event description toolbar. Build the description with WordPress blocks and switch back to the simple editor at any time.
 * Improvement: Email tags. The attendee name is always the full name and prints nothing when there is no name, the event location lists every location, and three tags have clearer names: additional_guests, ticket_details and main_checkin_code. The old names keep working, and every available tag is listed in the email settings.
@@ -282,11 +285,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: Event titles stay visible in the events list on narrow screens.
 * Fix: The events list counts seats from orders that were added by hand.
 
-= 1.5.1.1 – Event Data date options on the Date and Time field – 2026-11-19 =
-* Improvement: The Date and Time field of the Event Data block has the Show start and end time switch too, so an event on Consecutive Days shows its dates, then its start and end time.
-* Improvement: Show all dates lists the dates of an event on Selected Days on one line, separated by commas.
-
 == Upgrade Notice ==
 
-= 1.5.5.0 =
-Edit event descriptions in the block editor, clearer email tags, and fixes for empty drafts, all-day dates on older iPhones and Beaver Builder. Recommended for all sites.
+= 1.5.5.1 =
+Minor text updates.
