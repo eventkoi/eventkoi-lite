@@ -2356,6 +2356,11 @@ class Tickets {
 			return new WP_Error( 'event_ended', __( 'This event has ended and is no longer accepting ticket purchases.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
+		$instance_ts = self::checkout_date_of_event( $event_id, $instance_ts );
+		if ( is_wp_error( $instance_ts ) ) {
+			return $instance_ts;
+		}
+
 		// For recurring events, use the instance timestamp if provided.
 		if ( $instance_ts > 0 ) {
 			$event_bound_ts = $instance_ts;
@@ -2415,6 +2420,10 @@ class Tickets {
 
 		if ( $instance_ts <= 0 ) {
 			$instance_ts = self::extract_instance_ts_from_url( $return_url );
+		}
+		$instance_ts = self::checkout_date_of_event( $event_id, $instance_ts );
+		if ( is_wp_error( $instance_ts ) ) {
+			return $instance_ts;
 		}
 
 		$event_title          = eventkoi_event_title_text( $event_id );
@@ -3147,6 +3156,48 @@ class Tickets {
 				'sent'    => (bool) ( $result['sent'] ?? false ),
 			)
 		);
+	}
+
+	/**
+	 * Check that the date a checkout is for is one of the event's own.
+	 *
+	 * Event capacity and the "has ended" check go by this date, so a made-up
+	 * one would start from an empty count or reopen a finished event. Selected
+	 * dates must be one of the listed days (a second off is read as that day);
+	 * single and continuous events always sell for the whole event.
+	 *
+	 * @param int $event_id    Event ID.
+	 * @param int $instance_ts Requested date, or 0.
+	 * @return int|WP_Error The date to sell for, or an error.
+	 */
+	private static function checkout_date_of_event( $event_id, $instance_ts ) {
+		$instance_ts = (int) $instance_ts;
+		if ( $instance_ts <= 0 ) {
+			return 0;
+		}
+
+		new Event( (int) $event_id );
+		if ( 'standard' !== Event::get_date_type() || 'selected' !== Event::get_standard_type() ) {
+			return 0;
+		}
+
+		$days = Event::get_event_days();
+		foreach ( is_array( $days ) ? $days : array() as $day ) {
+			if ( ! is_array( $day ) || empty( $day['start_date'] ) ) {
+				continue;
+			}
+
+			$raw   = trim( (string) $day['start_date'] );
+			$start = is_numeric( $raw )
+				? (int) $raw
+				: (int) strtotime( preg_match( '/(?:Z|[+-]\d{2}:?\d{2})$/', $raw ) ? $raw : $raw . ' UTC' );
+
+			if ( $start > 0 && abs( $start - $instance_ts ) <= 1 ) {
+				return $start;
+			}
+		}
+
+		return new WP_Error( 'eventkoi_invalid_instance', __( 'The selected event date does not exist.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 	}
 
 	/**
