@@ -113,7 +113,7 @@ https://youtu.be/7D2M6G9-q9w
 - **Multiple event calendars:** Lite includes one calendar. Pro unlocks unlimited calendars for event types, departments, locations or audiences
 - **Advanced Elementor and Beaver Builder features:** Custom templates and loop features for queryable event lists
 - **Priority support**
-- **30-day money-back guarantee**
+- **15-day money-back guarantee**
 
 **[Get EventKoi Pro](https://eventkoi.com/pricing?utm_source=wordpress-org&utm_medium=listing&utm_campaign=readme-pro-list)**
 
