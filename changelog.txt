@@ -2,6 +2,9 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.5.1 – Minor text updates – 2026-12-07 =
+* Improvement: Minor text updates.
+
 = 1.5.5.0 – Block editor for event descriptions, email tags and fixes – 2026-12-06 =
 * New: An Edit in block editor button in the event description toolbar. Build the description with WordPress blocks and switch back to the simple editor at any time.
 * Improvement: Email tags. The attendee name is always the full name and prints nothing when there is no name, the event location lists every location, and three tags have clearer names: additional_guests, ticket_details and main_checkin_code. The old names keep working, and every available tag is listed in the email settings.
