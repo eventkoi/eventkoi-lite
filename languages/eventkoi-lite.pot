@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T09:44:42+00:00\n"
+"POT-Creation-Date: 2026-12-07T21:45:59+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -114,7 +114,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:1798
+#: includes/core/class-rsvps.php:1887
 msgid "Going"
 msgstr ""
 
@@ -497,7 +497,7 @@ msgstr ""
 #. translators: %s: name of the person who RSVPd.
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:1781
+#: includes/core/class-rsvps.php:1870
 #, js-format,php-format
 msgid "Guest of %s"
 msgstr ""
@@ -985,7 +985,7 @@ msgstr ""
 
 #. translators: %d: number of events permanently removed.
 #: scripts/backend/build/index.js:1
-#: includes/core/class-events.php:629
+#: includes/core/class-events.php:654
 #, js-format,php-format
 msgid "%d event permanently removed."
 msgid_plural "%d events permanently removed."
@@ -1372,7 +1372,7 @@ msgid "Sent to the site admin when someone RSVPs to an event."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-rsvps.php:2214
+#: includes/core/class-rsvps.php:2303
 msgid "New RSVP: [event_name]"
 msgstr ""
 
@@ -3491,7 +3491,7 @@ msgstr ""
 #: includes/core/class-divi5-modules.php:347
 #: includes/core/class-divi5-modules.php:360
 #: includes/core/class-post-types.php:116
-#: includes/core/class-rsvps.php:2106
+#: includes/core/class-rsvps.php:2195
 #: includes/core/class-template.php:159
 #: includes/core/class-ticket-emails.php:1346
 #: includes/core/class-woocommerce-checkout.php:489
@@ -4615,7 +4615,7 @@ msgid "Edit SEO in the WordPress editor"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/api/class-settings.php:200
+#: includes/api/class-settings.php:223
 msgid "API key regenerated successfully."
 msgstr ""
 
@@ -5457,7 +5457,7 @@ msgstr ""
 #. translators: %d: guest count
 #. translators: %d: Number of guests attached to the RSVP.
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:1775
+#: includes/core/class-rsvps.php:1864
 #, js-format,php-format
 msgid "Guests: %d"
 msgstr ""
@@ -5777,12 +5777,12 @@ msgid "Your RSVP: %s"
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:577
+#: includes/core/class-rsvps.php:666
 msgid "Please enter a name for each guest."
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:558
+#: includes/core/class-rsvps.php:647
 msgid "Please enter a valid email address for each guest."
 msgstr ""
 
@@ -5791,7 +5791,7 @@ msgid "Add an email address for each guest to send them their own confirmation."
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:291
+#: includes/core/class-rsvps.php:313
 msgid "Each guest needs their own email address to get their own confirmation."
 msgstr ""
 
@@ -5876,7 +5876,7 @@ msgstr ""
 #: includes/api/class-onboarding.php:329
 #: includes/api/class-tickets.php:880
 #: includes/core/class-order-customer.php:51
-#: includes/core/class-rsvps.php:862
+#: includes/core/class-rsvps.php:951
 msgid "Please enter a valid email address."
 msgstr ""
 
@@ -6422,7 +6422,7 @@ msgid "Invalid action."
 msgstr ""
 
 #: includes/api/class-rsvps.php:389
-#: includes/core/class-rsvps.php:1346
+#: includes/core/class-rsvps.php:1435
 msgid "Invalid RSVP status."
 msgstr ""
 
@@ -6438,19 +6438,19 @@ msgstr ""
 msgid "Invalid check-in code."
 msgstr ""
 
-#: includes/api/class-settings.php:165
+#: includes/api/class-settings.php:188
 msgid "Request body is empty."
 msgstr ""
 
-#: includes/api/class-settings.php:177
+#: includes/api/class-settings.php:200
 msgid "Invalid data format. Expected a JSON object."
 msgstr ""
 
-#: includes/api/class-settings.php:233
+#: includes/api/class-settings.php:256
 msgid "Invalid currency code."
 msgstr ""
 
-#: includes/api/class-settings.php:271
+#: includes/api/class-settings.php:294
 msgid "Settings updated successfully."
 msgstr ""
 
@@ -7400,7 +7400,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/core/class-event.php:4027
-#: includes/core/class-events.php:651
+#: includes/core/class-events.php:677
 msgid "Event restored successfully."
 msgid_plural "Events restored successfully."
 msgstr[0] ""
@@ -7544,19 +7544,19 @@ msgid_plural ", %1$d of %2$d events left"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-events.php:563
+#: includes/core/class-events.php:587
 msgid "Event moved to trash."
 msgid_plural "Events moved to trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-events.php:582
+#: includes/core/class-events.php:607
 msgid "Event removed permanently."
 msgid_plural "Events removed permanently."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-events.php:766
+#: includes/core/class-events.php:792
 msgid "Event duplicated successfully."
 msgid_plural "Events duplicated successfully."
 msgstr[0] ""
@@ -7872,90 +7872,94 @@ msgstr ""
 msgid "Missing RSVP fields."
 msgstr ""
 
-#: includes/core/class-rsvps.php:235
-msgid "RSVP is disabled for this event."
-msgstr ""
-
-#: includes/core/class-rsvps.php:246
-msgid "This event has ended and is no longer accepting RSVPs."
+#: includes/core/class-rsvps.php:245
+msgid "The selected event date does not exist."
 msgstr ""
 
 #: includes/core/class-rsvps.php:257
+msgid "RSVP is disabled for this event."
+msgstr ""
+
+#: includes/core/class-rsvps.php:268
+msgid "This event has ended and is no longer accepting RSVPs."
+msgstr ""
+
+#: includes/core/class-rsvps.php:279
 msgid "RSVP is not open yet."
 msgstr ""
 
-#: includes/core/class-rsvps.php:260
+#: includes/core/class-rsvps.php:282
 msgid "RSVP is closed."
 msgstr ""
 
-#: includes/core/class-rsvps.php:340
+#: includes/core/class-rsvps.php:362
 msgid "There is already an RSVP for this email. To change it, use the link in your confirmation email."
 msgstr ""
 
-#: includes/core/class-rsvps.php:358
+#: includes/core/class-rsvps.php:384
 msgid "RSVP capacity reached."
 msgstr ""
 
-#: includes/core/class-rsvps.php:368
+#: includes/core/class-rsvps.php:394
 msgid "RSVP already exists."
 msgstr ""
 
-#: includes/core/class-rsvps.php:474
+#: includes/core/class-rsvps.php:500
 msgid "Failed to create RSVP."
 msgstr ""
 
-#: includes/core/class-rsvps.php:856
+#: includes/core/class-rsvps.php:945
 msgid "Guest not found."
 msgstr ""
 
-#: includes/core/class-rsvps.php:875
+#: includes/core/class-rsvps.php:964
 msgid "Someone on this RSVP already uses that email address."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1389
+#: includes/core/class-rsvps.php:1478
 msgid "Failed to update RSVP status."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1413
+#: includes/core/class-rsvps.php:1502
 msgid "Invalid check-in status."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1471
+#: includes/core/class-rsvps.php:1560
 msgid "Failed to update check-in status."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1534
+#: includes/core/class-rsvps.php:1623
 msgid "Failed to update check-in count."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1644
+#: includes/core/class-rsvps.php:1733
 msgid "Failed to delete RSVPs."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1719
+#: includes/core/class-rsvps.php:1808
 #, php-format
 msgid "Your RSVP for %s"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1811
+#: includes/core/class-rsvps.php:1900
 #, php-format
 msgid "Schedule (%s):"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1812
+#: includes/core/class-rsvps.php:1901
 msgid "Schedule:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1819
+#: includes/core/class-rsvps.php:1908
 msgid "View / manage your RSVP:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1820
+#: includes/core/class-rsvps.php:1909
 msgid "View event page:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1829
-#: includes/core/class-rsvps.php:1840
+#: includes/core/class-rsvps.php:1918
+#: includes/core/class-rsvps.php:1929
 #: includes/core/class-ticket-emails.php:255
 #: includes/core/class-ticket-emails.php:334
 #: includes/core/class-ticket-emails.php:502
@@ -7963,25 +7967,25 @@ msgid "Location:"
 msgstr ""
 
 #. translators: %d: Number of guests.
-#: includes/core/class-rsvps.php:2201
+#: includes/core/class-rsvps.php:2290
 msgid "Guests:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2218
+#: includes/core/class-rsvps.php:2307
 msgid "A new RSVP has been submitted."
 msgstr ""
 
-#: includes/core/class-rsvps.php:2219
+#: includes/core/class-rsvps.php:2308
 msgid "Attendee:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2221
+#: includes/core/class-rsvps.php:2310
 #: includes/core/class-ticket-emails.php:868
 #: includes/core/class-ticket-emails.php:1828
 msgid "Event:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2222
+#: includes/core/class-rsvps.php:2311
 #: includes/core/class-ticket-emails.php:869
 #: includes/core/class-ticket-emails.php:1829
 msgid "Date:"
