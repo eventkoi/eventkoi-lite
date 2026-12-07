@@ -232,19 +232,19 @@ class Rsvps {
 		// Events on selected dates count capacity per date, so the date must be
 		// one of the event's own. A time a second off is read as that date.
 		// Someone whose RSVP was stored on a date that has since changed can
-		// still edit it from their confirmation link.
+		// still edit that same RSVP from their confirmation link.
+		$stale_rsvp = null;
 		if ( 'standard' === $date_type && 'selected' === $standard_type ) {
 			$instance_ts = (int) $instance_ts;
 			$day_start   = self::selected_date_start( $instance_ts );
-			if (
-				$day_start !== $instance_ts
-				&& absint( get_post_meta( $event_id, 'start_timestamp', true ) ) !== $instance_ts
-				&& ! self::request_has_rsvp_on( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ), $user_id )
-			) {
-				if ( ! $day_start ) {
-					return new \WP_Error( 'eventkoi_rsvp_invalid_instance', __( 'The selected event date does not exist.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+			if ( $day_start !== $instance_ts && absint( get_post_meta( $event_id, 'start_timestamp', true ) ) !== $instance_ts ) {
+				$stale_rsvp = self::owned_rsvp_on( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ), $user_id, $email );
+				if ( ! $stale_rsvp ) {
+					if ( ! $day_start ) {
+						return new \WP_Error( 'eventkoi_rsvp_invalid_instance', __( 'The selected event date does not exist.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+					}
+					$instance_ts = $day_start;
 				}
-				$instance_ts = $day_start;
 			}
 		}
 
@@ -292,6 +292,15 @@ class Rsvps {
 		}
 		// Every guest is a row now, so an "unlimited" event still gets a ceiling.
 		$guests = min( $guests, self::MAX_GUEST_ROWS );
+
+		// On a date that no longer exists an RSVP can be changed or given up,
+		// but it can never take more seats than it already holds.
+		if ( $stale_rsvp ) {
+			$held_seats = 'going' === ( $stale_rsvp->status ?? '' ) ? 1 + absint( $stale_rsvp->guests ?? 0 ) : 0;
+			if ( 'going' === $status && ( 1 + $guests ) > $held_seats ) {
+				return new \WP_Error( 'eventkoi_rsvp_invalid_instance', __( 'The selected event date does not exist.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+			}
+		}
 
 		// Who the guests are. Only the dialog sends this list; older clients
 		// just send a number and get unnamed guest rows.
@@ -567,17 +576,21 @@ class Rsvps {
 	}
 
 	/**
-	 * Whether the request already owns an RSVP stored on this exact date.
+	 * The RSVP on this exact date that the request owns and is updating.
+	 *
+	 * Owning one RSVP on a date is not enough: the request must be for that
+	 * same RSVP (same email or same account), so it can never add a new one.
 	 *
 	 * @param int    $event_id    Event ID.
 	 * @param int    $instance_ts Stored date.
 	 * @param string $token       Check-in code sent with the request.
 	 * @param int    $user_id     Signed-in user, or 0.
-	 * @return bool
+	 * @param string $email       Email the request is for.
+	 * @return object|null
 	 */
-	private static function request_has_rsvp_on( $event_id, $instance_ts, $token, $user_id ) {
+	private static function owned_rsvp_on( $event_id, $instance_ts, $token, $user_id, $email ) {
 		if ( '' === $token && ! $user_id ) {
-			return false;
+			return null;
 		}
 
 		$rows = DB::table( 'eventkoi_rsvps' )
@@ -587,12 +600,14 @@ class Rsvps {
 			->getAll();
 
 		foreach ( (array) $rows as $row ) {
-			if ( self::request_owns_rsvp( $row, $token, $user_id ) ) {
-				return true;
+			$same_rsvp = ( $user_id && absint( $row->user_id ?? 0 ) === (int) $user_id )
+				|| ( '' !== (string) $email && 0 === strcasecmp( (string) ( $row->email ?? '' ), (string) $email ) );
+			if ( $same_rsvp && self::request_owns_rsvp( $row, $token, $user_id ) ) {
+				return $row;
 			}
 		}
 
-		return false;
+		return null;
 	}
 
 	/**
