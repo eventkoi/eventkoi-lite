@@ -9,6 +9,7 @@ import { __ } from "@wordpress/i18n";
 import { DateTime } from "luxon";
 import { useRef, useState } from "react";
 import { useClickAway } from "react-use";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 export function FloatingDatePicker({
   value,
@@ -29,7 +30,7 @@ export function FloatingDatePicker({
   // Normalize WP locale (e.g. de_DE → de-DE)
   const normalizeLocale = (loc) => {
     if (!loc) return "en";
-    return loc.replace("_", "-");
+    return toLocaleTag(loc);
   };
 
   const wpLocale =

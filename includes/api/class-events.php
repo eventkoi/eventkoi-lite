@@ -203,7 +203,7 @@ class Events {
 		 *
 		 * @param array|null $ids The deleted event IDs.
 		 */
-		do_action( 'eventkoi_after_events_deleted', $ids );
+		do_action( 'eventkoi_after_events_deleted', $response['ids'] ?? array() );
 
 		return rest_ensure_response( $response );
 	}
@@ -225,7 +225,7 @@ class Events {
 		 *
 		 * @param array|null $ids The removed event IDs.
 		 */
-		do_action( 'eventkoi_after_events_removed', $ids );
+		do_action( 'eventkoi_after_events_removed', $response['ids'] ?? array() );
 
 		return rest_ensure_response( $response );
 	}
@@ -268,7 +268,7 @@ class Events {
 		 *
 		 * @param array|null $ids The restored event IDs.
 		 */
-		do_action( 'eventkoi_after_events_restored', $ids );
+		do_action( 'eventkoi_after_events_restored', $response['ids'] ?? array() );
 
 		return rest_ensure_response( $response );
 	}

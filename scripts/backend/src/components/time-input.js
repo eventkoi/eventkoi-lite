@@ -5,6 +5,7 @@ import { wpToLuxonFormat } from "@/lib/date-utils";
 import { isValid } from "date-fns";
 import { DateTime } from "luxon";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 /**
  * TimeInput: renders and parses wall times in a given timezone (wpTz),
@@ -46,7 +47,7 @@ export function TimeInput({
   const wpTimeFormatRaw =
     formatParams?.time_format_string || (is24h ? "H:i" : "g:i a");
   const luxonTimeFormat = wpToLuxonFormat(wpTimeFormatRaw);
-  const wpLocale = (formatParams?.locale || params?.locale || "en").replace("_", "-");
+  const wpLocale = toLocaleTag(formatParams?.locale || params?.locale);
   const prefers24h =
     is24h ||
     (!hasUnescapedToken(wpTimeFormatRaw, "a") &&

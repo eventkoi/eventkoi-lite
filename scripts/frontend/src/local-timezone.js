@@ -4,6 +4,7 @@ import {
   normalizeTimeZone,
   wpToLuxonFormat,
 } from "@/lib/date-utils";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 const shouldAutoDetect =
   typeof window !== "undefined" &&
@@ -27,7 +28,7 @@ const wpTimeFormat = wpToLuxonFormat(wpTimeFormatRaw);
 
 const localeToUse =
   typeof window !== "undefined" && window.eventkoi_params?.locale
-    ? window.eventkoi_params.locale.replace("_", "-")
+    ? toLocaleTag(window.eventkoi_params.locale)
     : "en";
 
 function applyMeridiemCasing(value) {

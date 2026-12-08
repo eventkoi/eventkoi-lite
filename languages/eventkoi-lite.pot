@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EventKoi Lite 1.5.5.1\n"
+"Project-Id-Version: EventKoi Lite 1.5.5.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eventkoi-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T09:44:42+00:00\n"
+"POT-Creation-Date: 2026-12-08T21:40:18+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -114,7 +114,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:1798
+#: includes/core/class-rsvps.php:1902
 msgid "Going"
 msgstr ""
 
@@ -497,7 +497,7 @@ msgstr ""
 #. translators: %s: name of the person who RSVPd.
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:1781
+#: includes/core/class-rsvps.php:1885
 #, js-format,php-format
 msgid "Guest of %s"
 msgstr ""
@@ -695,7 +695,7 @@ msgid "Failed to load tickets."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/api/class-tickets.php:3229
+#: includes/api/class-tickets.php:3280
 msgid "Ticket name is required."
 msgstr ""
 
@@ -985,7 +985,7 @@ msgstr ""
 
 #. translators: %d: number of events permanently removed.
 #: scripts/backend/build/index.js:1
-#: includes/core/class-events.php:629
+#: includes/core/class-events.php:654
 #, js-format,php-format
 msgid "%d event permanently removed."
 msgid_plural "%d events permanently removed."
@@ -1372,7 +1372,7 @@ msgid "Sent to the site admin when someone RSVPs to an event."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-rsvps.php:2214
+#: includes/core/class-rsvps.php:2318
 msgid "New RSVP: [event_name]"
 msgstr ""
 
@@ -3491,7 +3491,7 @@ msgstr ""
 #: includes/core/class-divi5-modules.php:347
 #: includes/core/class-divi5-modules.php:360
 #: includes/core/class-post-types.php:116
-#: includes/core/class-rsvps.php:2106
+#: includes/core/class-rsvps.php:2210
 #: includes/core/class-template.php:159
 #: includes/core/class-ticket-emails.php:1346
 #: includes/core/class-woocommerce-checkout.php:489
@@ -4615,7 +4615,7 @@ msgid "Edit SEO in the WordPress editor"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/api/class-settings.php:200
+#: includes/api/class-settings.php:223
 msgid "API key regenerated successfully."
 msgstr ""
 
@@ -5457,7 +5457,7 @@ msgstr ""
 #. translators: %d: guest count
 #. translators: %d: Number of guests attached to the RSVP.
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:1775
+#: includes/core/class-rsvps.php:1879
 #, js-format,php-format
 msgid "Guests: %d"
 msgstr ""
@@ -5777,12 +5777,12 @@ msgid "Your RSVP: %s"
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:577
+#: includes/core/class-rsvps.php:681
 msgid "Please enter a name for each guest."
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:558
+#: includes/core/class-rsvps.php:662
 msgid "Please enter a valid email address for each guest."
 msgstr ""
 
@@ -5791,7 +5791,7 @@ msgid "Add an email address for each guest to send them their own confirmation."
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-rsvps.php:291
+#: includes/core/class-rsvps.php:322
 msgid "Each guest needs their own email address to get their own confirmation."
 msgstr ""
 
@@ -5859,7 +5859,7 @@ msgstr ""
 
 #: scripts/frontend/build/index.js:1
 #: includes/api/class-tickets.php:2356
-#: includes/api/class-tickets.php:2368
+#: includes/api/class-tickets.php:2373
 msgid "This event has ended and is no longer accepting ticket purchases."
 msgstr ""
 
@@ -5876,7 +5876,7 @@ msgstr ""
 #: includes/api/class-onboarding.php:329
 #: includes/api/class-tickets.php:880
 #: includes/core/class-order-customer.php:51
-#: includes/core/class-rsvps.php:862
+#: includes/core/class-rsvps.php:966
 msgid "Please enter a valid email address."
 msgstr ""
 
@@ -5896,12 +5896,12 @@ msgid "Add an email address for each attendee to send them their own ticket."
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/api/class-tickets.php:2391
+#: includes/api/class-tickets.php:2396
 msgid "Please agree to the terms & conditions to continue."
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/api/class-tickets.php:2399
+#: includes/api/class-tickets.php:2404
 msgid "Please agree to all required terms to continue."
 msgstr ""
 
@@ -6266,7 +6266,7 @@ msgstr ""
 #: includes/api/class-tickets.php:1694
 #: includes/api/class-tickets.php:2132
 #: includes/api/class-tickets.php:2343
-#: includes/api/class-tickets.php:3212
+#: includes/api/class-tickets.php:3263
 #: includes/core/class-ical.php:213
 #: includes/core/class-ical.php:220
 #: includes/core/core-functions.php:126
@@ -6356,7 +6356,7 @@ msgid "Invalid order ID."
 msgstr ""
 
 #: includes/api/class-order.php:67
-#: includes/api/class-tickets.php:3043
+#: includes/api/class-tickets.php:3052
 #: includes/core/class-order-customer.php:59
 #: includes/core/class-ticket-emails.php:1257
 msgid "Order not found."
@@ -6422,7 +6422,7 @@ msgid "Invalid action."
 msgstr ""
 
 #: includes/api/class-rsvps.php:389
-#: includes/core/class-rsvps.php:1346
+#: includes/core/class-rsvps.php:1450
 msgid "Invalid RSVP status."
 msgstr ""
 
@@ -6438,19 +6438,19 @@ msgstr ""
 msgid "Invalid check-in code."
 msgstr ""
 
-#: includes/api/class-settings.php:165
+#: includes/api/class-settings.php:188
 msgid "Request body is empty."
 msgstr ""
 
-#: includes/api/class-settings.php:177
+#: includes/api/class-settings.php:200
 msgid "Invalid data format. Expected a JSON object."
 msgstr ""
 
-#: includes/api/class-settings.php:233
+#: includes/api/class-settings.php:256
 msgid "Invalid currency code."
 msgstr ""
 
-#: includes/api/class-settings.php:271
+#: includes/api/class-settings.php:294
 msgid "Settings updated successfully."
 msgstr ""
 
@@ -6495,7 +6495,7 @@ msgid "Date"
 msgstr ""
 
 #: includes/api/class-tickets.php:1827
-#: includes/api/class-tickets.php:2574
+#: includes/api/class-tickets.php:2583
 msgid "Invalid checkout total."
 msgstr ""
 
@@ -6537,99 +6537,105 @@ msgstr ""
 msgid "Tickets are not enabled."
 msgstr ""
 
-#: includes/api/class-tickets.php:2378
+#: includes/api/class-tickets.php:2383
 msgid "Too many requests. Please try again later."
 msgstr ""
 
-#: includes/api/class-tickets.php:2445
+#: includes/api/class-tickets.php:2454
 msgid "A valid email address is required."
 msgstr ""
 
-#: includes/api/class-tickets.php:2461
-#: includes/api/class-tickets.php:2489
+#: includes/api/class-tickets.php:2470
+#: includes/api/class-tickets.php:2498
 msgid "Invalid ticket selection."
 msgstr ""
 
-#: includes/api/class-tickets.php:2484
+#: includes/api/class-tickets.php:2493
 msgid "Select at least one ticket."
 msgstr ""
 
-#: includes/api/class-tickets.php:2503
+#: includes/api/class-tickets.php:2512
 msgid "Unable to validate tickets."
 msgstr ""
 
-#: includes/api/class-tickets.php:2524
+#: includes/api/class-tickets.php:2533
 msgid "One or more selected tickets are unavailable."
 msgstr ""
 
-#: includes/api/class-tickets.php:2531
+#: includes/api/class-tickets.php:2540
 msgid "One or more selected tickets are not on sale yet."
 msgstr ""
 
-#: includes/api/class-tickets.php:2535
+#: includes/api/class-tickets.php:2544
 msgid "One or more selected tickets are no longer on sale."
 msgstr ""
 
-#: includes/api/class-tickets.php:2540
+#: includes/api/class-tickets.php:2549
 msgid "Selected quantity exceeds ticket limits."
 msgstr ""
 
-#: includes/api/class-tickets.php:2550
-#: includes/api/class-tickets.php:3740
+#: includes/api/class-tickets.php:2559
+#: includes/api/class-tickets.php:3791
 msgid "Not enough tickets remaining for one or more selections."
 msgstr ""
 
-#: includes/api/class-tickets.php:2599
+#: includes/api/class-tickets.php:2608
 msgid "Not enough tickets remaining for this event."
 msgstr ""
 
-#: includes/api/class-tickets.php:2709
+#: includes/api/class-tickets.php:2718
 msgid "WooCommerce must be installed and activated to process ticket payments."
 msgstr ""
 
-#: includes/api/class-tickets.php:2764
-#: includes/api/class-tickets.php:2826
-#: includes/api/class-tickets.php:2855
-#: includes/api/class-tickets.php:3024
+#: includes/api/class-tickets.php:2773
+#: includes/api/class-tickets.php:2835
+#: includes/api/class-tickets.php:2864
+#: includes/api/class-tickets.php:3033
 #: includes/core/class-order-customer.php:48
 msgid "Missing order ID."
 msgstr ""
 
-#: includes/api/class-tickets.php:2985
+#: includes/api/class-tickets.php:2994
 msgid "Order archived via EventKoi."
 msgstr ""
 
-#: includes/api/class-tickets.php:3005
+#: includes/api/class-tickets.php:3014
 msgid "Order unarchived via EventKoi."
 msgstr ""
 
-#: includes/api/class-tickets.php:3136
+#: includes/api/class-tickets.php:3145
 #: includes/core/class-ticket-emails.php:192
 msgid "Missing checkout session ID."
 msgstr ""
 
-#: includes/api/class-tickets.php:3260
+#: includes/api/class-tickets.php:3200
+#: includes/core/class-rsvps.php:244
+#: includes/core/class-rsvps.php:301
+msgid "The selected event date does not exist."
+msgstr ""
+
+#: includes/api/class-tickets.php:3311
 msgid "Failed to create ticket."
 msgstr ""
 
-#: includes/api/class-tickets.php:3308
-#: includes/api/class-tickets.php:3439
+#: includes/api/class-tickets.php:3359
+#: includes/api/class-tickets.php:3490
 msgid "Invalid ticket ID."
 msgstr ""
 
-#: includes/api/class-tickets.php:3377
+#: includes/api/class-tickets.php:3428
 msgid "No data to update."
 msgstr ""
 
-#: includes/api/class-tickets.php:3393
+#: includes/api/class-tickets.php:3444
 msgid "Failed to update ticket."
 msgstr ""
 
-#: includes/api/class-tickets.php:3452
+#: includes/api/class-tickets.php:3503
 msgid "Failed to delete ticket."
 msgstr ""
 
-#: includes/api/class-tickets.php:3460
+#: includes/api/class-tickets.php:3511
 msgid "Ticket deleted successfully."
 msgstr ""
 
@@ -7400,7 +7406,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/core/class-event.php:4027
-#: includes/core/class-events.php:651
+#: includes/core/class-events.php:677
 msgid "Event restored successfully."
 msgid_plural "Events restored successfully."
 msgstr[0] ""
@@ -7544,19 +7550,19 @@ msgid_plural ", %1$d of %2$d events left"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-events.php:563
+#: includes/core/class-events.php:587
 msgid "Event moved to trash."
 msgid_plural "Events moved to trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-events.php:582
+#: includes/core/class-events.php:607
 msgid "Event removed permanently."
 msgid_plural "Events removed permanently."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-events.php:766
+#: includes/core/class-events.php:792
 msgid "Event duplicated successfully."
 msgid_plural "Events duplicated successfully."
 msgstr[0] ""
@@ -7872,90 +7878,90 @@ msgstr ""
 msgid "Missing RSVP fields."
 msgstr ""
 
-#: includes/core/class-rsvps.php:235
+#: includes/core/class-rsvps.php:257
 msgid "RSVP is disabled for this event."
 msgstr ""
 
-#: includes/core/class-rsvps.php:246
+#: includes/core/class-rsvps.php:268
 msgid "This event has ended and is no longer accepting RSVPs."
 msgstr ""
 
-#: includes/core/class-rsvps.php:257
+#: includes/core/class-rsvps.php:279
 msgid "RSVP is not open yet."
 msgstr ""
 
-#: includes/core/class-rsvps.php:260
+#: includes/core/class-rsvps.php:282
 msgid "RSVP is closed."
 msgstr ""
 
-#: includes/core/class-rsvps.php:340
+#: includes/core/class-rsvps.php:371
 msgid "There is already an RSVP for this email. To change it, use the link in your confirmation email."
 msgstr ""
 
-#: includes/core/class-rsvps.php:358
+#: includes/core/class-rsvps.php:393
 msgid "RSVP capacity reached."
 msgstr ""
 
-#: includes/core/class-rsvps.php:368
+#: includes/core/class-rsvps.php:403
 msgid "RSVP already exists."
 msgstr ""
 
-#: includes/core/class-rsvps.php:474
+#: includes/core/class-rsvps.php:509
 msgid "Failed to create RSVP."
 msgstr ""
 
-#: includes/core/class-rsvps.php:856
+#: includes/core/class-rsvps.php:960
 msgid "Guest not found."
 msgstr ""
 
-#: includes/core/class-rsvps.php:875
+#: includes/core/class-rsvps.php:979
 msgid "Someone on this RSVP already uses that email address."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1389
+#: includes/core/class-rsvps.php:1493
 msgid "Failed to update RSVP status."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1413
+#: includes/core/class-rsvps.php:1517
 msgid "Invalid check-in status."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1471
+#: includes/core/class-rsvps.php:1575
 msgid "Failed to update check-in status."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1534
+#: includes/core/class-rsvps.php:1638
 msgid "Failed to update check-in count."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1644
+#: includes/core/class-rsvps.php:1748
 msgid "Failed to delete RSVPs."
 msgstr ""
 
-#: includes/core/class-rsvps.php:1719
+#: includes/core/class-rsvps.php:1823
 #, php-format
 msgid "Your RSVP for %s"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1811
+#: includes/core/class-rsvps.php:1915
 #, php-format
 msgid "Schedule (%s):"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1812
+#: includes/core/class-rsvps.php:1916
 msgid "Schedule:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1819
+#: includes/core/class-rsvps.php:1923
 msgid "View / manage your RSVP:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1820
+#: includes/core/class-rsvps.php:1924
 msgid "View event page:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:1829
-#: includes/core/class-rsvps.php:1840
+#: includes/core/class-rsvps.php:1933
+#: includes/core/class-rsvps.php:1944
 #: includes/core/class-ticket-emails.php:255
 #: includes/core/class-ticket-emails.php:334
 #: includes/core/class-ticket-emails.php:502
@@ -7963,25 +7969,25 @@ msgid "Location:"
 msgstr ""
 
 #. translators: %d: Number of guests.
-#: includes/core/class-rsvps.php:2201
+#: includes/core/class-rsvps.php:2305
 msgid "Guests:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2218
+#: includes/core/class-rsvps.php:2322
 msgid "A new RSVP has been submitted."
 msgstr ""
 
-#: includes/core/class-rsvps.php:2219
+#: includes/core/class-rsvps.php:2323
 msgid "Attendee:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2221
+#: includes/core/class-rsvps.php:2325
 #: includes/core/class-ticket-emails.php:868
 #: includes/core/class-ticket-emails.php:1828
 msgid "Event:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2222
+#: includes/core/class-rsvps.php:2326
 #: includes/core/class-ticket-emails.php:869
 #: includes/core/class-ticket-emails.php:1829
 msgid "Date:"

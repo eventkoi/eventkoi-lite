@@ -1,5 +1,6 @@
 import { __, sprintf } from "@wordpress/i18n";
 import { DateTime } from "luxon";
+import { toLocaleTag } from "./locale-tag";
 
 /**
  * Safely convert a WordPress/PHP date/time format to Luxon.
@@ -108,7 +109,7 @@ export function buildTimeline(event, wpTz, timeFormat = "12") {
       "UTC"
   );
 
-  const normalizeLocale = (loc) => (loc ? loc.replace("_", "-") : "en");
+  const normalizeLocale = (loc) => toLocaleTag(loc);
 
   const lang =
     typeof eventkoi_params !== "undefined" && params.locale

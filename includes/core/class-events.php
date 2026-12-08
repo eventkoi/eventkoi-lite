@@ -548,11 +548,35 @@ class Events {
 	}
 
 	/**
+	 * Keep only the IDs that belong to events.
+	 *
+	 * The bulk endpoints are guarded by EventKoi's event capabilities, which
+	 * say nothing about other content, so a page, order or post ID must never
+	 * get through to a trash, delete or restore call.
+	 *
+	 * @param mixed $ids Requested IDs.
+	 * @return int[]
+	 */
+	private static function only_event_ids( $ids ) {
+		$event_ids = array();
+
+		foreach ( is_array( $ids ) ? $ids : array() as $id ) {
+			$id = absint( $id );
+			if ( $id && 'eventkoi_event' === get_post_type( $id ) ) {
+				$event_ids[] = $id;
+			}
+		}
+
+		return array_values( array_unique( $event_ids ) );
+	}
+
+	/**
 	 * Delete events.
 	 *
 	 * @param array $ids An array of events IDs to delete.
 	 */
 	public static function delete_events( $ids = array() ) {
+		$ids = self::only_event_ids( $ids );
 
 		foreach ( $ids as $id ) {
 			wp_trash_post( $id );
@@ -572,6 +596,7 @@ class Events {
 	 * @param array $ids An array of events IDs to delete.
 	 */
 	public static function remove_events( $ids = array() ) {
+		$ids = self::only_event_ids( $ids );
 
 		foreach ( $ids as $id ) {
 			wp_delete_post( $id, true );
@@ -638,6 +663,7 @@ class Events {
 	 * @param array $ids An array of events IDs to restore.
 	 */
 	public static function restore_events( $ids = array() ) {
+		$ids = self::only_event_ids( $ids );
 
 		foreach ( $ids as $id ) {
 			delete_post_meta( $id, 'start_date' );

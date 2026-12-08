@@ -12,6 +12,7 @@ import { __, _n, sprintf } from "@wordpress/i18n";
 import { Loader2, Search } from "lucide-react";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 function isTruthy(value) {
   return value === true || value === 1 || value === "1" || value === "true";
@@ -101,7 +102,7 @@ function getAllDayDisplayEnd(start, rawEnd, realEnd, options = {}) {
 
 function formatSearchDate(event, timezone, timeFormat) {
   const params = typeof eventkoi_params !== "undefined" ? window.eventkoi_params : {};
-  const locale = (params.locale || "en").replace("_", "-");
+  const locale = toLocaleTag(params.locale);
   const dateFormat = wpToLuxonFormat(params.date_format || "F j, Y");
   const timePreference = timeFormat || params.time_format || "12";
   const wpTimeFormat =

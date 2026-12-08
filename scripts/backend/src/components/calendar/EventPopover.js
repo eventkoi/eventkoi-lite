@@ -41,10 +41,11 @@ import {
 import { DateTime } from "luxon";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 function formatTime(iso, tz = "utc", locale, timeFormatPref) {
   const effectiveLocale =
-    locale || eventkoi_params?.locale?.replace("_", "-") || "en";
+    locale || toLocaleTag(eventkoi_params?.locale) || "en";
 
   const pref = timeFormatPref || eventkoi_params?.time_format || "12";
   const wpTimeFormatRaw =
@@ -72,7 +73,7 @@ function formatTime(iso, tz = "utc", locale, timeFormatPref) {
 
 function formatDate(iso, tz = "utc", locale) {
   const effectiveLocale =
-    locale || eventkoi_params?.locale?.replace("_", "-") || "en";
+    locale || toLocaleTag(eventkoi_params?.locale) || "en";
   const dateFormat = wpToLuxonFormat(eventkoi_params?.date_format || "F j, Y");
 
   const dt = DateTime.fromISO(iso, {
@@ -84,7 +85,7 @@ function formatDate(iso, tz = "utc", locale) {
 
 function formatDateTime(dt, locale) {
   const effectiveLocale =
-    locale || eventkoi_params?.locale?.replace("_", "-") || "en";
+    locale || toLocaleTag(eventkoi_params?.locale) || "en";
   const dateFormat = wpToLuxonFormat(eventkoi_params?.date_format || "F j, Y");
 
   return dt?.isValid ? dt.setLocale(effectiveLocale).toFormat(dateFormat) : "";
@@ -116,7 +117,7 @@ function parsePopoverDate(iso, tz = "utc", locale) {
   }
 
   const effectiveLocale =
-    locale || eventkoi_params?.locale?.replace("_", "-") || "en";
+    locale || toLocaleTag(eventkoi_params?.locale) || "en";
   const dt = DateTime.fromISO(iso, {
     zone: tz === "utc" ? "UTC" : normalizeTimeZone(tz),
   }).setLocale(effectiveLocale);
@@ -350,7 +351,7 @@ export function EventPopover({
 
   const formattedDate = (() => {
     const tz = normalizeTimeZone(timezone);
-    const locale = eventkoi_params?.locale?.replace("_", "-") || "en";
+    const locale = toLocaleTag(eventkoi_params?.locale) || "en";
     const timeFormat = eventkoi_params?.time_format || "12";
 
     const isContinuous =

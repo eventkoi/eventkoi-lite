@@ -1,6 +1,7 @@
 import { endOfWeek, setMonth, startOfWeek } from "date-fns";
 import { useEffect, useState } from "react";
 import { Calendar } from "../ui/calendar";
+import { toLocaleTag } from "@/lib/locale-tag";
 
 const dayLabels = {
   0: "sunday",
@@ -19,7 +20,7 @@ function getWeekStartDayByName(data, value) {
 
 const wpLocale =
   typeof window !== "undefined" && window.eventkoi_params?.locale
-    ? window.eventkoi_params.locale.replace("_", "-")
+    ? toLocaleTag(window.eventkoi_params.locale)
     : "en";
 
 const weekPickerFormatters = {

@@ -226,6 +226,28 @@ class Rsvps {
 			}
 		}
 
+		$standard_type       = Event::get_standard_type();
+		$standard_event_wide = ( 'standard' === $date_type && 'selected' !== $standard_type );
+
+		// Events on selected dates count capacity per date, so the date must be
+		// one of the event's own. A time a second off is read as that date.
+		// Someone whose RSVP was stored on a date that has since changed can
+		// still edit that same RSVP from their confirmation link.
+		$stale_rsvp = null;
+		if ( 'standard' === $date_type && 'selected' === $standard_type ) {
+			$instance_ts = (int) $instance_ts;
+			$day_start   = self::selected_date_start( $instance_ts );
+			if ( $day_start !== $instance_ts && absint( get_post_meta( $event_id, 'start_timestamp', true ) ) !== $instance_ts ) {
+				$stale_rsvp = self::owned_rsvp_on( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ), $user_id, $email );
+				if ( ! $stale_rsvp ) {
+					if ( ! $day_start ) {
+						return new \WP_Error( 'eventkoi_rsvp_invalid_instance', __( 'The selected event date does not exist.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+					}
+					$instance_ts = $day_start;
+				}
+			}
+		}
+
 		if ( ! in_array( $status, self::$allowed_statuses, true ) ) {
 			$status = 'going';
 		}
@@ -270,6 +292,15 @@ class Rsvps {
 		}
 		// Every guest is a row now, so an "unlimited" event still gets a ceiling.
 		$guests = min( $guests, self::MAX_GUEST_ROWS );
+
+		// On a date that no longer exists an RSVP can be changed or given up,
+		// but it can never take more seats than it already holds.
+		if ( $stale_rsvp ) {
+			$held_seats = 'going' === ( $stale_rsvp->status ?? '' ) ? 1 + absint( $stale_rsvp->guests ?? 0 ) : 0;
+			if ( 'going' === $status && ( 1 + $guests ) > $held_seats ) {
+				return new \WP_Error( 'eventkoi_rsvp_invalid_instance', __( 'The selected event date does not exist.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+			}
+		}
 
 		// Who the guests are. Only the dialog sends this list; older clients
 		// just send a number and get unnamed guest rows.
@@ -349,7 +380,11 @@ class Rsvps {
 		if ( 'going' === $status ) {
 			$capacity = Event::get_rsvp_capacity();
 			if ( $capacity > 0 ) {
-				$used   = self::count_used_capacity( $event_id, $instance_ts );
+				// Single and continuous events share one capacity, the same count
+				// the RSVP box shows; only selected dates count per date.
+				$used   = $standard_event_wide
+					? absint( self::get_summary_for_event( $event_id )['used'] ?? 0 )
+					: self::count_used_capacity( $event_id, $instance_ts );
 				$needed = 1 + $guests;
 				if ( ! empty( $existing ) && 'going' === ( $existing->status ?? '' ) ) {
 					$used -= 1 + absint( $existing->guests ?? 0 );
@@ -504,6 +539,75 @@ class Rsvps {
 			'checkin_token' => $checkin_token,
 			'created'       => true,
 		);
+	}
+
+	/**
+	 * Start of the selected event date a submitted time points at.
+	 *
+	 * Uses the same one-second tolerance as the rest of the plugin when it
+	 * matches a stored time to a day. Reads the current Event.
+	 *
+	 * @param int $instance_ts Submitted time.
+	 * @return int Start of the matching date, or 0 when none matches.
+	 */
+	private static function selected_date_start( $instance_ts ) {
+		$instance_ts = (int) $instance_ts;
+		if ( $instance_ts <= 0 ) {
+			return 0;
+		}
+
+		$days = Event::get_event_days();
+		foreach ( is_array( $days ) ? $days : array() as $day ) {
+			if ( ! is_array( $day ) || empty( $day['start_date'] ) ) {
+				continue;
+			}
+
+			$raw   = trim( (string) $day['start_date'] );
+			$start = is_numeric( $raw )
+				? (int) $raw
+				: (int) strtotime( preg_match( '/(?:Z|[+-]\d{2}:?\d{2})$/', $raw ) ? $raw : $raw . ' UTC' );
+
+			if ( $start > 0 && abs( $start - $instance_ts ) <= 1 ) {
+				return $start;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * The RSVP on this exact date that the request owns and is updating.
+	 *
+	 * Owning one RSVP on a date is not enough: the request must be for that
+	 * same RSVP (same email or same account), so it can never add a new one.
+	 *
+	 * @param int    $event_id    Event ID.
+	 * @param int    $instance_ts Stored date.
+	 * @param string $token       Check-in code sent with the request.
+	 * @param int    $user_id     Signed-in user, or 0.
+	 * @param string $email       Email the request is for.
+	 * @return object|null
+	 */
+	private static function owned_rsvp_on( $event_id, $instance_ts, $token, $user_id, $email ) {
+		if ( '' === $token && ! $user_id ) {
+			return null;
+		}
+
+		$rows = DB::table( 'eventkoi_rsvps' )
+			->where( 'event_id', absint( $event_id ) )
+			->where( 'instance_ts', absint( $instance_ts ) )
+			->where( 'parent_id', 0 )
+			->getAll();
+
+		foreach ( (array) $rows as $row ) {
+			$same_rsvp = ( $user_id && absint( $row->user_id ?? 0 ) === (int) $user_id )
+				|| ( '' !== (string) $email && 0 === strcasecmp( (string) ( $row->email ?? '' ), (string) $email ) );
+			if ( $same_rsvp && self::request_owns_rsvp( $row, $token, $user_id ) ) {
+				return $row;
+			}
+		}
+
+		return null;
 	}
 
 	/**
