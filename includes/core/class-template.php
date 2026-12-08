@@ -806,18 +806,10 @@ class Template {
 					return $series_template_slug;
 				}
 			}
-		}
 
-		// An event or date left on "Default template" follows the site's
-		// default event template, so changing that setting moves them along.
-		// A site default of "Default template" keeps the built-in one.
-		if ( empty( $selected_template_slug ) || 'default' === $selected_template_slug ) {
-			$default_template_slug = sanitize_key( (string) ( Settings::get()['default_event_template'] ?? '' ) );
-
-			if ( '' !== $default_template_slug && 'default' !== $default_template_slug ) {
-				$selected_template_slug = $default_template_slug;
-			} elseif ( empty( $selected_template_slug ) ) {
-				$selected_template_slug = $default_template_slug;
+			$default_template_slug = $settings['default_event_template'] ?? '';
+			if ( ! empty( $default_template_slug ) ) {
+				$selected_template_slug = sanitize_key( $default_template_slug );
 			}
 		}
 
