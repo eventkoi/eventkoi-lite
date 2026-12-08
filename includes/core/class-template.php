@@ -55,6 +55,7 @@ class Template {
 		add_filter( 'divi_frontend_assets_dynamic_assets_utils_use_dynamic_assets', array( __CLASS__, 'maybe_load_full_divi_styles' ) );
 		add_filter( 'et_use_dynamic_css', array( __CLASS__, 'maybe_load_full_divi_styles' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'match_divi_header_footer_spacing' ), 99999999 );
+		add_action( 'wp', array( __CLASS__, 'keep_divi_page_analysis_in_step' ), -1 );
 		add_filter( 'et_builder_should_load_framework', array( Divi_Templates::class, 'load_builder_on_eventkoi_screen' ) );
 		add_filter( 'template_include', array( __CLASS__, 'enforce_explicit_default_template' ), 9999 );
 		add_filter( 'template_include', array( __CLASS__, 'maybe_force_elementor_preview_template' ), 10000 );
@@ -805,10 +806,18 @@ class Template {
 					return $series_template_slug;
 				}
 			}
+		}
 
-			$default_template_slug = $settings['default_event_template'] ?? '';
-			if ( ! empty( $default_template_slug ) ) {
-				$selected_template_slug = sanitize_key( $default_template_slug );
+		// An event or date left on "Default template" follows the site's
+		// default event template, so changing that setting moves them along.
+		// A site default of "Default template" keeps the built-in one.
+		if ( empty( $selected_template_slug ) || 'default' === $selected_template_slug ) {
+			$default_template_slug = sanitize_key( (string) ( Settings::get()['default_event_template'] ?? '' ) );
+
+			if ( '' !== $default_template_slug && 'default' !== $default_template_slug ) {
+				$selected_template_slug = $default_template_slug;
+			} elseif ( empty( $selected_template_slug ) ) {
+				$selected_template_slug = $default_template_slug;
 			}
 		}
 
@@ -870,14 +879,9 @@ class Template {
 		}
 
 		if ( 0 === strpos( $slug, 'divi__' ) ) {
-			$divi_slug = substr( $slug, 6 );
+			$template_obj = defined( 'ET_BUILDER_VERSION' ) ? self::get_divi_library_layout( $slug ) : null;
 
-			if ( '' === $divi_slug || ! defined( 'ET_BUILDER_VERSION' ) ) {
-				return false;
-			}
-
-			$template_obj = get_page_by_path( $divi_slug, OBJECT, 'et_pb_layout' );
-			if ( ! $template_obj instanceof \WP_Post || 'publish' !== $template_obj->post_status ) {
+			if ( ! $template_obj ) {
 				return false;
 			}
 
@@ -980,39 +984,94 @@ class Template {
 	}
 
 	/**
-	 * Whether the page being viewed opens on a Divi Library layout.
+	 * Start Divi's saved analysis of an event page over when the page moves
+	 * from Divi's full stylesheet to its per-page one.
+	 *
+	 * Divi saves what a page uses on its first view and builds the per-page
+	 * stylesheet from that afterwards. Saved while the full stylesheet was
+	 * loaded, it leaves out what that stylesheet already covered, such as
+	 * the column grid of the site's header and footer. A series page on a
+	 * Divi layout shares it with its date pages, and a change of template
+	 * settings moves pages between the two.
+	 *
+	 * @return void
+	 */
+	public static function keep_divi_page_analysis_in_step() {
+		if ( ! is_singular( 'eventkoi_event' )
+			|| ! class_exists( '\ET_Core_PageResource' )
+			|| ! method_exists( '\ET_Core_PageResource', 'startup' )
+			|| ! method_exists( '\ET_Core_PageResource', 'do_remove_static_resources' ) ) {
+			return;
+		}
+
+		$event_id = (int) get_queried_object_id();
+		if ( $event_id <= 0 ) {
+			return;
+		}
+
+		$styles   = self::divi_layout_in_use() ? 'full' : 'per-page';
+		$saved_as = (string) get_post_meta( $event_id, '_eventkoi_divi_styles', true );
+		$saved    = metadata_exists( 'post', $event_id, '_divi_dynamic_assets_cached_feature_used' );
+
+		// Divi's own clear for a post, kept to the analysis and the per-page
+		// stylesheets built from it. Module styles and page caches stay.
+		if ( $saved && 'per-page' === $styles && 'per-page' !== $saved_as ) {
+			\ET_Core_PageResource::startup();
+			\ET_Core_PageResource::do_remove_static_resources( $event_id, 'divi', false, 'dynamic', false, false, true );
+			$saved = false;
+		}
+
+		if ( ! $saved && $saved_as !== $styles ) {
+			update_post_meta( $event_id, '_eventkoi_divi_styles', $styles );
+		}
+	}
+
+	/**
+	 * Whether the page being viewed renders a Divi Library layout.
+	 *
+	 * Reads the template the page renders with, so a series page on a Divi
+	 * layout counts while its date pages and other events on the built-in
+	 * template do not.
 	 *
 	 * @return bool
 	 */
 	private static function divi_layout_in_use() {
-		$settings = Settings::get();
-		$slugs    = array();
-
 		if ( is_tax( 'event_cal' ) ) {
-			$slugs[] = (string) ( $settings['default_calendar_template'] ?? '' );
-		} elseif ( is_singular( 'eventkoi_event' ) ) {
-			$slugs[] = (string) ( $settings['default_event_template'] ?? '' );
-			$slugs[] = (string) ( $settings['default_series_template'] ?? '' );
-			$slugs[] = (string) get_post_meta( (int) get_queried_object_id(), 'eventkoi_template', true );
-
-			// The template the page itself renders with, including the older
-			// template fields and a date's own override. A layout missed here
-			// keeps Divi's per-page stylesheet, which has no grid for it.
-			$event_id = (int) get_queried_object_id();
-			if ( $event_id ) {
-				$event       = new Event( $event_id );
-				$instance_ts = function_exists( 'eventkoi_get_instance_id' ) ? eventkoi_get_instance_id() : null;
-				$slugs[]     = (string) self::get_effective_template_slug( $event, $instance_ts, $event->get_recurrence_overrides() );
-			}
+			return null !== self::get_divi_library_layout( Settings::get()['default_calendar_template'] ?? '' );
 		}
 
-		foreach ( $slugs as $slug ) {
-			if ( 0 === strpos( $slug, 'divi__' ) ) {
-				return true;
-			}
+		if ( ! is_singular( 'eventkoi_event' ) || self::is_elementor_preview_request() ) {
+			return false;
 		}
 
-		return false;
+		$event_id = (int) get_queried_object_id();
+		if ( $event_id <= 0 ) {
+			return false;
+		}
+
+		$event       = new Event( $event_id );
+		$instance_ts = function_exists( 'eventkoi_get_instance_id' ) ? eventkoi_get_instance_id() : null;
+		$slug        = self::get_effective_template_slug( $event, $instance_ts, $event->get_recurrence_overrides() );
+
+		return null !== self::get_divi_library_layout( $slug );
+	}
+
+	/**
+	 * The published Divi Library layout a template slug names.
+	 *
+	 * @param string $slug Template slug, divi__ followed by the layout slug.
+	 * @return \WP_Post|null
+	 */
+	private static function get_divi_library_layout( $slug ) {
+		$slug = sanitize_key( (string) $slug );
+
+		if ( 0 !== strpos( $slug, 'divi__' ) || 6 === strlen( $slug ) ) {
+			return null;
+		}
+
+		$layout = get_page_by_path( substr( $slug, 6 ), OBJECT, 'et_pb_layout' );
+
+		return $layout instanceof \WP_Post && 'publish' === $layout->post_status ? $layout : null;
 	}
 
 	/**
