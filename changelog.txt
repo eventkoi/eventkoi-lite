@@ -2,6 +2,11 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.5.2 – Security, RSVP and language fixes – 2026-12-08 =
+* Fix: Security hardening for event bulk actions and the settings screen.
+* Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.
+* Fix: Calendars and the admin load on sites set to German (formal) and other language variants.
+
 = 1.5.5.1 – Minor text updates – 2026-12-07 =
 * Improvement: Minor text updates.
 

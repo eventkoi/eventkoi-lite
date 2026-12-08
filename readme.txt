@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.5.1
+Stable tag: 1.5.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,11 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.5.2 – Security, RSVP and language fixes – 2026-12-08 =
+* Fix: Security hardening for event bulk actions and the settings screen.
+* Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.
+* Fix: Calendars and the admin load on sites set to German (formal) and other language variants.
+
 = 1.5.5.1 – Minor text updates – 2026-12-07 =
 * Improvement: Minor text updates.
 
@@ -270,22 +275,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 = 1.5.2.1 – Plugin tour text weight on Divi sites – 2026-11-24 =
 * Fix: The plugin tour text is no longer too heavy on sites running Divi, which loads its own font in the WordPress admin.
 
-= 1.5.2.0 – Plugin tour, page builder notice and import improvements – 2026-11-24 =
-* New: A guided plugin tour for new installs. It walks you through your events, the event editor, your calendar and the settings on your own site, with a help box on every step. Start it again any time from the Plugins page or the EventKoi Dashboard. It replaces the onboarding wizard.
-* New: Settings shows a notice under Single event pages when Elementor, Beaver Builder or Divi is active, with a button to switch to that builder's event templates.
-* New: The EventKoi shortcode has a start_date key with a format attribute that takes any PHP date format, so one shortcode can show the start date the way you want it.
-* Improvement: The Events Calendar import runs in batches with a progress count, so large sites no longer time out. An event that cannot be imported is skipped and named in the result instead of stopping the import.
-* Improvement: Settings > Emails shows the on and off switch next to each template, names the trigger, and keeps Cc and Bcc behind a link.
-* Improvement: The EventKoi Dashboard lists Getting started and Quick links before the Pro features.
-* Improvement: Custom data and User permissions are shown as Pro previews in Settings. User permissions can no longer be changed in Lite, and permissions you saved earlier keep applying.
-* Improvement: The event series template option is removed from Settings, because event series are a Pro feature.
-* Fix: The date and time of an event follow the timezone set for that event, in shortcodes and data fields too.
-* Fix: Recurring all-day events no longer cause an error where their date is shown through a shortcode or data field.
-* Fix: Removing the image of an event also removes the featured image it had set.
-* Fix: Event titles stay visible in the events list on narrow screens.
-* Fix: The events list counts seats from orders that were added by hand.
-
 == Upgrade Notice ==
 
-= 1.5.5.1 =
-Minor text updates.
+= 1.5.5.2 =
+Security fixes. Update recommended.
