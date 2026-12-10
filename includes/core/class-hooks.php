@@ -71,7 +71,7 @@ class Hooks {
 		// `_eventkoi_has_image` answers whether the event image shows, so page
 		// builders can show or hide a banner with "custom field is set". It is
 		// read live rather than stored, so it matches the Event Image wherever
-		// that image came from (picker, import, URL or a single occurrence).
+		// that image came from (picker, import or URL).
 		add_filter( 'get_post_metadata', array( __CLASS__, 'has_image_flag' ), 10, 4 );
 
 		add_action( 'eventkoi_after_events_deleted', array( __CLASS__, 'clear_recurring_cache_bulk' ) );
@@ -549,9 +549,8 @@ class Hooks {
 	 * Answer the `_eventkoi_has_image` flag for events.
 	 *
 	 * Returns '1' when the event shows an image (what the Event Image dynamic
-	 * tag renders, including a single occurrence's own image) and '' when it
-	 * does not, so builder conditional logic can show or hide a banner on
-	 * "is set" / "is not set". Nothing is stored, so events saved or imported
+	 * tag renders) and '' when it does not, so builder conditional logic can
+	 * show or hide a banner on "is set" / "is not set". Nothing is stored, so events saved or imported
 	 * before this flag existed answer correctly too.
 	 *
 	 * @param mixed  $value     Short-circuit value, null to read the stored meta.

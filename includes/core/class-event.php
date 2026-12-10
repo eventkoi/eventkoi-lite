@@ -4351,9 +4351,9 @@ class Event {
 	 * Whether an event shows an image, asked about any event.
 	 *
 	 * Answers from rendered_image_url(), so it agrees with the Event Image the
-	 * page shows, including the current occurrence's own image. The event the
-	 * static renderers point at is put back afterwards, so this is safe to call
-	 * mid-render, for example from a meta filter.
+	 * page shows. The event the static renderers point at is put back
+	 * afterwards, so this is safe to call mid-render, for example from a meta
+	 * filter.
 	 *
 	 * @param int $event_id Event post ID.
 	 * @return bool True when the event has an image to show.
