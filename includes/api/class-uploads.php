@@ -83,7 +83,7 @@ class Uploads {
 		// Reuse existing attachment directly.
 		if ( $attachment_id && 'attachment' === get_post_type( $attachment_id ) ) {
 			if ( true === $set_thumbnail ) {
-				set_post_thumbnail( $post_id, $attachment_id );
+				self::set_picked_thumbnail( $post_id, $attachment_id );
 			}
 
 			return rest_ensure_response(
@@ -103,7 +103,7 @@ class Uploads {
 			}
 
 			if ( true === $set_thumbnail ) {
-				set_post_thumbnail( $post_id, $media_id );
+				self::set_picked_thumbnail( $post_id, $media_id );
 			}
 
 			return rest_ensure_response(
@@ -170,7 +170,7 @@ class Uploads {
 		wp_update_attachment_metadata( $attach_id, $attach_data );
 
 		if ( true === $set_thumbnail ) {
-			set_post_thumbnail( $post_id, $attach_id );
+			self::set_picked_thumbnail( $post_id, $attach_id );
 		}
 
 		return rest_ensure_response(
@@ -179,6 +179,23 @@ class Uploads {
 				'url' => wp_get_attachment_url( $attach_id ),
 			)
 		);
+	}
+
+	/**
+	 * Set the featured image for an image picked in the event editor.
+	 *
+	 * The picker sets the featured image before the event is saved. Remember
+	 * which one it set, so removing the image and saving takes this featured
+	 * image off too, even though it was never the saved event image.
+	 *
+	 * @param int $post_id       Event post ID.
+	 * @param int $attachment_id Attachment ID.
+	 * @return void
+	 */
+	private static function set_picked_thumbnail( $post_id, $attachment_id ) {
+		if ( set_post_thumbnail( $post_id, $attachment_id ) || (int) get_post_thumbnail_id( $post_id ) === (int) $attachment_id ) {
+			update_post_meta( $post_id, '_eventkoi_picked_thumbnail_id', (int) $attachment_id );
+		}
 	}
 
 	/**
