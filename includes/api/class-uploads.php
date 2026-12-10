@@ -31,12 +31,7 @@ class Uploads {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( __CLASS__, 'upload_image' ),
-				'permission_callback' => function () {
-					return current_user_can( 'eventkoi_events_edit' )
-						|| current_user_can( 'eventkoi_events_add' )
-						|| current_user_can( 'eventkoi_calendars_edit' )
-						|| current_user_can( 'eventkoi_calendars_add' );
-				},
+				'permission_callback' => array( __CLASS__, 'can_change_event_image' ),
 			)
 		);
 
@@ -46,14 +41,53 @@ class Uploads {
 			array(
 				'methods'             => 'DELETE',
 				'callback'            => array( __CLASS__, 'delete_image' ),
-				'permission_callback' => function () {
-					return current_user_can( 'eventkoi_events_edit' )
-						|| current_user_can( 'eventkoi_events_add' )
-						|| current_user_can( 'eventkoi_calendars_edit' )
-						|| current_user_can( 'eventkoi_calendars_add' );
-				},
+				'permission_callback' => array( __CLASS__, 'can_change_event_image' ),
 			)
 		);
+	}
+
+	/**
+	 * Permission check for setting or removing an event's image.
+	 *
+	 * The broad EventKoi caps only say the user may work with events at all.
+	 * Saving an event is limited to its author or a user who can edit others'
+	 * posts, so changing its featured image is limited the same way. Without
+	 * this, a role granted any EventKoi permission (even "Edit calendars")
+	 * could change or remove the image on someone else's event.
+	 *
+	 * @param WP_REST_Request $request The REST request.
+	 * @return bool|WP_Error
+	 */
+	public static function can_change_event_image( $request ) {
+		$has_cap = current_user_can( 'eventkoi_events_edit' )
+			|| current_user_can( 'eventkoi_events_add' )
+			|| current_user_can( 'eventkoi_calendars_edit' )
+			|| current_user_can( 'eventkoi_calendars_add' );
+
+		if ( ! $has_cap ) {
+			return false;
+		}
+
+		$params  = $request->get_json_params();
+		$post_id = absint(
+			$request->get_param( 'post_id' ) ??
+			( is_array( $params ) ? ( $params['post_id'] ?? 0 ) : 0 )
+		);
+
+		// A missing or non-event ID is answered by the callback with a 400.
+		if ( ! $post_id || 'eventkoi_event' !== get_post_type( $post_id ) ) {
+			return true;
+		}
+
+		if ( ! Event::user_can_edit_event( $post_id ) ) {
+			return new WP_Error(
+				'eventkoi_forbidden',
+				__( 'You are not allowed to change the image of this event.', 'eventkoi-lite' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return true;
 	}
 
 	/**

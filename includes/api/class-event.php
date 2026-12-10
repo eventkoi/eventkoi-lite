@@ -632,10 +632,12 @@ class Event {
 	 * their own events; users with WP's edit_others_posts or manage_options
 	 * can edit anything (preserves admin/editor flows).
 	 *
+	 * Public so the image upload endpoint can apply the same rule.
+	 *
 	 * @param int $event_id Event ID.
 	 * @return bool
 	 */
-	private static function user_can_edit_event( $event_id ) {
+	public static function user_can_edit_event( $event_id ) {
 		$event_id = absint( $event_id );
 		if ( ! $event_id ) {
 			return false;
