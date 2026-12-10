@@ -84,21 +84,81 @@ class Divi {
 		}
 
 		// The event module falls back to "the current event", which is the
-		// post being edited in the builder.
+		// post being edited in the builder. A Divi Library layout or a Theme
+		// Builder template is not an event, so it previews a real one instead
+		// of showing nothing while it is being designed.
+		$preview_id = 0;
 		if ( $post_id && 'eventkoi_event' === get_post_type( $post_id ) && current_user_can( 'edit_post', $post_id ) ) {
-			$event_post = get_post( $post_id );
+			$preview_id = $post_id;
+		} elseif ( 'event' === $module && is_array( $attrs ) && self::uses_current_event( $attrs ) ) {
+			$preview_id = self::sample_event_id( (string) Divi5_Modules::attr_value( $attrs, 'data', 'full' ) );
+		}
+
+		if ( $preview_id ) {
+			$event_post = get_post( $preview_id );
 			if ( $event_post ) {
-				$GLOBALS['post'] = $event_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Scope the preview to the edited event.
+				$GLOBALS['post'] = $event_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Scope the preview to one event.
 				setup_postdata( $event_post );
 			}
 		}
 
 		$html = Divi5_Modules::render( $module, is_array( $attrs ) ? $attrs : array() );
 
-		if ( $post_id ) {
+		if ( $preview_id ) {
 			wp_reset_postdata();
 		}
 
 		return rest_ensure_response( array( 'html' => $html ) );
+	}
+
+	/**
+	 * Whether an event module shows "the current event" rather than a chosen one.
+	 *
+	 * @param array $attrs Module attributes.
+	 * @return bool
+	 */
+	private static function uses_current_event( array $attrs ) {
+		$selected = (string) Divi5_Modules::attr_value( $attrs, 'event', 'current' );
+		return '' === $selected || 'current' === $selected || 'default' === $selected;
+	}
+
+	/**
+	 * A published event to preview a template with: a repeating one when the
+	 * module shows series data, otherwise the most recently updated one.
+	 *
+	 * @param string $data The data the module shows.
+	 * @return int Event ID, or 0 when the site has no published event.
+	 */
+	private static function sample_event_id( $data ) {
+		$base = array(
+			'post_type'      => 'eventkoi_event',
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'orderby'        => 'modified',
+			'order'          => 'DESC',
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+		);
+
+		if ( in_array( sanitize_key( $data ), array( 'event_series_dates', 'event_rulesummary', 'event_datetime_with_summary' ), true ) ) {
+			$recurring = get_posts(
+				$base + array(
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One row for a builder preview.
+					'meta_query' => array(
+						array(
+							'key'   => 'date_type',
+							'value' => 'recurring',
+						),
+					),
+				)
+			);
+			if ( ! empty( $recurring ) ) {
+				return (int) $recurring[0];
+			}
+		}
+
+		$any = get_posts( $base );
+
+		return empty( $any ) ? 0 : (int) $any[0];
 	}
 }
