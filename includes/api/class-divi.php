@@ -91,7 +91,7 @@ class Divi {
 		if ( $post_id && 'eventkoi_event' === get_post_type( $post_id ) && current_user_can( 'edit_post', $post_id ) ) {
 			$preview_id = $post_id;
 		} elseif ( 'event' === $module && is_array( $attrs ) && self::uses_current_event( $attrs ) ) {
-			$preview_id = self::sample_event_id( (string) Divi5_Modules::attr_value( $attrs, 'data', 'full' ) );
+			$preview_id = self::sample_event_id( self::wants_series_event( (string) Divi5_Modules::attr_value( $attrs, 'data', 'full' ), $post_id ) );
 		}
 
 		if ( $preview_id ) {
@@ -123,13 +123,43 @@ class Divi {
 	}
 
 	/**
-	 * A published event to preview a template with: a repeating one when the
-	 * module shows series data, otherwise the most recently updated one.
+	 * Whether the preview needs a repeating event: the module shows series
+	 * data, or the layout being edited does somewhere. Deciding per layout
+	 * keeps every module on it previewing the same event.
 	 *
-	 * @param string $data The data the module shows.
+	 * @param string $data    The data the module shows.
+	 * @param int    $post_id The layout being edited.
+	 * @return bool
+	 */
+	private static function wants_series_event( $data, $post_id ) {
+		$series_data = array( 'event_series_dates', 'event_rulesummary', 'event_datetime_with_summary' );
+
+		if ( in_array( sanitize_key( $data ), $series_data, true ) ) {
+			return true;
+		}
+
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+			return false;
+		}
+
+		$content = (string) get_post_field( 'post_content', $post_id );
+		foreach ( $series_data as $key ) {
+			if ( false !== strpos( $content, '"' . $key . '"' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * A published event to preview a template with: a repeating one when the
+	 * layout shows series data, otherwise the most recently updated one.
+	 *
+	 * @param bool $series Whether a repeating event is wanted.
 	 * @return int Event ID, or 0 when the site has no published event.
 	 */
-	private static function sample_event_id( $data ) {
+	private static function sample_event_id( $series ) {
 		$base = array(
 			'post_type'      => 'eventkoi_event',
 			'post_status'    => 'publish',
@@ -140,7 +170,7 @@ class Divi {
 			'no_found_rows'  => true,
 		);
 
-		if ( in_array( sanitize_key( $data ), array( 'event_series_dates', 'event_rulesummary', 'event_datetime_with_summary' ), true ) ) {
+		if ( $series ) {
 			$recurring = get_posts(
 				$base + array(
 					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One row for a builder preview.
