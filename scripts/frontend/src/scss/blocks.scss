@@ -6,6 +6,15 @@
 /* Consistent image sizing inside grid templates */
 .eventkoi-query-loop {
   .wp-block-post-template {
+    // Core resets this list, but theme rules such as Divi's
+    // `.entry-content ul` put bullets and an indent back on it.
+    list-style: none;
+    padding: 0;
+
+    > li {
+      list-style: none;
+    }
+
     &.is-layout-grid {
       .eventkoi-event-image-default img {
         width: 100%;
