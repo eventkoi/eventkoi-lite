@@ -99,7 +99,7 @@ class Uploads {
 		$params        = $request->get_json_params();
 		$post_id       = absint( $request->get_param( 'post_id' ) );
 		$attachment_id = absint( $request->get_param( 'attachment_id' ) );
-		$url           = esc_url_raw( $request->get_param( 'url' ) );
+		$url           = esc_url_raw( (string) $request->get_param( 'url' ) );
 		$file_obj      = $request->get_file_params();
 
 		$raw_value     = $request->get_param( 'set_thumbnail' );
