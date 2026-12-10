@@ -49,30 +49,25 @@ class Uploads {
 	/**
 	 * Permission check for setting or removing an event's image.
 	 *
-	 * The broad EventKoi caps only say the user may work with events at all.
-	 * Saving an event is limited to its author or a user who can edit others'
-	 * posts, so changing its featured image is limited the same way. Without
-	 * this, a role granted any EventKoi permission (even "Edit calendars")
-	 * could change or remove the image on someone else's event.
+	 * The image belongs to the event, so the user needs the same rights as
+	 * for saving it: an event permission (add or edit; calendar permissions
+	 * don't count), and the event must be theirs unless they can edit others'
+	 * posts. Before, any EventKoi permission (even "Edit calendars") let a
+	 * user change or remove the image on someone else's event.
 	 *
 	 * @param WP_REST_Request $request The REST request.
 	 * @return bool|WP_Error
 	 */
 	public static function can_change_event_image( $request ) {
 		$has_cap = current_user_can( 'eventkoi_events_edit' )
-			|| current_user_can( 'eventkoi_events_add' )
-			|| current_user_can( 'eventkoi_calendars_edit' )
-			|| current_user_can( 'eventkoi_calendars_add' );
+			|| current_user_can( 'eventkoi_events_add' );
 
 		if ( ! $has_cap ) {
 			return false;
 		}
 
-		$params  = $request->get_json_params();
-		$post_id = absint(
-			$request->get_param( 'post_id' ) ??
-			( is_array( $params ) ? ( $params['post_id'] ?? 0 ) : 0 )
-		);
+		// get_param() also reads a JSON body.
+		$post_id = absint( $request->get_param( 'post_id' ) );
 
 		// A missing or non-event ID is answered by the callback with a 400.
 		if ( ! $post_id || 'eventkoi_event' !== get_post_type( $post_id ) ) {
