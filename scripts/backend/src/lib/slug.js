@@ -36,3 +36,34 @@ export function foldAccents(value) {
       NON_DECOMPOSING[ch.toLowerCase()] ?? ch
     );
 }
+
+/**
+ * Turn typed text into slug characters while the person is still typing.
+ *
+ * Runs on every keystroke, so it must not trim the ends: a hyphen or space
+ * typed at the end of the field is only there until the next letter arrives.
+ * Trimming here deleted it at once, so "-madison" typed at the end came out
+ * as "madison". Spaces and other separators become a single hyphen.
+ *
+ * @param {string} value Raw input value.
+ * @return {string} Slug text that may still start or end with a hyphen.
+ */
+export function slugifyWhileTyping(value) {
+  return foldAccents(value)
+    .toLowerCase()
+    .replace(/['"]/g, "")
+    .replace(/[^a-z0-9]+/g, "-");
+}
+
+/**
+ * Finished slug: the typing form with leading and trailing hyphens removed.
+ *
+ * Use when the field loses focus and for slugs built from a title. The server
+ * runs sanitize_title() on save as well, which trims the same way.
+ *
+ * @param {string} value Raw input value.
+ * @return {string} Clean slug.
+ */
+export function cleanSlug(value) {
+  return slugifyWhileTyping(String(value || "").trim()).replace(/^-+|-+$/g, "");
+}
