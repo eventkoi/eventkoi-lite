@@ -14,11 +14,19 @@ function makeWindow( {
 	innerHeight = 667,
 	readyState = 'complete',
 	reducedMotion = false,
+	oldSafari = false,
 } = {} ) {
 	const listeners = {};
 	return {
 		innerHeight,
-		document: { readyState },
+		pageYOffset: 0,
+		scrollTo: vi.fn(),
+		document: {
+			readyState,
+			documentElement: {
+				style: oldSafari ? {} : { scrollBehavior: '' },
+			},
+		},
 		matchMedia: vi.fn( () => ( { matches: reducedMotion } ) ),
 		addEventListener: vi.fn( ( type, fn ) => {
 			( listeners[ type ] ||= [] ).push( fn );
@@ -34,11 +42,12 @@ function makeWindow( {
 	};
 }
 
-function makeNotice( top, height = 60 ) {
+function makeNotice( top, height = 60, { hidden = false } = {} ) {
 	const box = { top };
 	return {
 		box,
 		isConnected: true,
+		getClientRects: () => ( hidden ? [] : [ {} ] ),
 		getBoundingClientRect: () => ( {
 			top: box.top,
 			bottom: box.top + height,
@@ -139,6 +148,29 @@ describe( 'revealCheckoutNotice', () => {
 		notice.box.top = 300;
 		win.fire( 'load' );
 		expect( notice.scrollIntoView ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'skips a ticket box that is hidden, so a visible one can still scroll', () => {
+		// Page builders often keep a desktop copy hidden on phones.
+		const win = makeWindow();
+		const hiddenCopy = makeNotice( 0, 0, { hidden: true } );
+		const visible = makeNotice( 1100 );
+
+		expect( revealCheckoutNotice( hiddenCopy, win ) ).toBe( false );
+		expect( hiddenCopy.scrollIntoView ).not.toHaveBeenCalled();
+		expect( revealCheckoutNotice( visible, win ) ).toBe( true );
+		expect( visible.scrollIntoView ).toHaveBeenCalled();
+	} );
+
+	it( 'on older Safari it centres the notice by scrolling the page itself', () => {
+		const win = makeWindow( { oldSafari: true } );
+		win.pageYOffset = 100;
+		const notice = makeNotice( 1100, 60 );
+
+		revealCheckoutNotice( notice, win );
+		expect( notice.scrollIntoView ).not.toHaveBeenCalled();
+		// 100 + 1100 - (667 - 60) / 2 = 896.5, rounded.
+		expect( win.scrollTo ).toHaveBeenCalledWith( 0, 897 );
 	} );
 
 	it( 'does nothing outside a browser', () => {

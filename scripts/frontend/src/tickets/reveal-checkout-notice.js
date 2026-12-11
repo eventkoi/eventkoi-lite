@@ -37,14 +37,53 @@ function isFullyInView(el, win) {
   return rect.top >= 0 && rect.bottom <= viewportHeight;
 }
 
+// A box hidden with display:none (a closed tab, or the copy a page builder
+// hides on phones) has no layout, so there is nothing to scroll to.
+function hasLayout(el) {
+  try {
+    return !el.getClientRects || el.getClientRects().length > 0;
+  } catch (e) {
+    return true;
+  }
+}
+
+// Browsers that know scroll-behavior (all current ones) also honour
+// block: "center". Older Safari (before iOS 15.4) reads the options object as
+// "align to top", which can tuck the notice under a sticky header, so there
+// the page is scrolled by hand instead.
+function supportsScrollOptions(win) {
+  try {
+    const style = win?.document?.documentElement?.style;
+    return !!style && "scrollBehavior" in style;
+  } catch (e) {
+    return false;
+  }
+}
+
 function scrollToNotice(el, win, smooth) {
+  if (!supportsScrollOptions(win) && typeof win.scrollTo === "function") {
+    try {
+      const rect = el.getBoundingClientRect();
+      const viewportHeight = Number(win.innerHeight) || 0;
+      const current =
+        Number(win.pageYOffset) ||
+        Number(win.document?.documentElement?.scrollTop) ||
+        0;
+      const height = Number(rect.height) || rect.bottom - rect.top || 0;
+      const target =
+        current + rect.top - Math.max(0, (viewportHeight - height) / 2);
+      win.scrollTo(0, Math.max(0, Math.round(target)));
+      return;
+    } catch (e) {
+      // Fall through to scrollIntoView.
+    }
+  }
   try {
     el.scrollIntoView({
       behavior: smooth ? "smooth" : "auto",
       block: "center",
     });
   } catch (e) {
-    // Older browsers take only a boolean.
     try {
       el.scrollIntoView(true);
     } catch (err) {
@@ -62,7 +101,7 @@ export function revealCheckoutNotice(
   el,
   win = typeof window !== "undefined" ? window : undefined,
 ) {
-  if (revealed || !el || !win) {
+  if (revealed || !el || !win || !hasLayout(el)) {
     return false;
   }
   revealed = true;
