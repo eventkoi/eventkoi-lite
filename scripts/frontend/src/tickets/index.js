@@ -35,6 +35,7 @@ import {
 import publicApi, { resolvePublicRestUrl } from "@/lib/public-api";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { revealCheckoutNotice } from "./reveal-checkout-notice";
 
 function getSiteTimezone() {
   const params = typeof eventkoi_params !== "undefined" ? window.eventkoi_params : {};
@@ -501,6 +502,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     () => readCheckoutSuccessFromUrl(),
   );
   const checkoutConfirmationSentRef = useRef(false);
+  const checkoutNoticeRef = useRef(null);
   const checkoutSuccessFromUrl = readCheckoutSuccessFromUrl();
   const checkoutSuccessValue = checkoutSuccessSessionId || checkoutSuccessFromUrl;
   const [checkoutWasFree] = useState(() => readCheckoutFreeFromUrl());
@@ -681,6 +683,16 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     setCheckoutSuccessSessionId(successFromUrl);
     clearCheckoutSuccessFromUrl();
   }, []);
+
+  // Coming back from checkout: the result notice is inside the ticket box,
+  // which on phones is often below the fold. Bring it into view once the box
+  // has rendered.
+  useEffect(() => {
+    if (loading || !checkoutSuccessValue) {
+      return;
+    }
+    revealCheckoutNotice(checkoutNoticeRef.current);
+  }, [loading, checkoutSuccessValue]);
 
   useEffect(() => {
     const sessionId = String(checkoutSuccessValue || "").trim();
@@ -1330,7 +1342,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     <div className="eventkoi-tickets__widget w-full max-w-[450px] rounded-[10px] border p-6" style={{ backgroundColor: '#f3f3f3', borderColor: '#dcdcdc' }}>
       <div className="flex flex-col gap-6">
         {checkoutSuccessValue && checkoutSuccessValue !== "pending" ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <div
+            ref={checkoutNoticeRef}
+            tabIndex={-1}
+            role="status"
+            className="eventkoi-tickets__checkout-notice rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 outline-none"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-2">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
@@ -1363,7 +1380,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           </div>
         ) : null}
         {checkoutSuccessValue === "pending" ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+          <div
+            ref={checkoutNoticeRef}
+            tabIndex={-1}
+            role="status"
+            className="eventkoi-tickets__checkout-notice rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 outline-none"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-2">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-600" />
