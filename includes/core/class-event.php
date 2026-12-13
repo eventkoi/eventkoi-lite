@@ -603,8 +603,9 @@ class Event {
 
 		do_action( 'eventkoi_before_update_event_meta', $meta, self::$event_id, self::$event );
 
-		$previous_image_id = (int) get_post_meta( self::$event_id, 'image_id', true );
-		$previous_image    = (string) get_post_meta( self::$event_id, 'image', true );
+		$previous_image_id   = (int) get_post_meta( self::$event_id, 'image_id', true );
+		$previous_image      = (string) get_post_meta( self::$event_id, 'image', true );
+		$picked_thumbnail_id = (int) get_post_meta( self::$event_id, '_eventkoi_picked_thumbnail_id', true );
 
 		// Default ON for new events to match the editor's default toggle.
 		$timezone_display = array_key_exists( 'timezone_display', $meta ) ? self::normalize_boolean_meta( $meta['timezone_display'] ) : true;
@@ -793,11 +794,23 @@ class Event {
 			// too, so templates that show the featured image stop showing it.
 			// An event with no image of its own shows its featured image in the
 			// editor, so removing that one takes the featured image off as well.
-			// A featured image that differs from the event image stays.
+			// So does removing an image picked in the editor before saving, even
+			// when it replaced a saved image (the picker sets the featured image
+			// straight away). A featured image set some other way stays.
 			$thumbnail_id = (int) get_post_thumbnail_id( self::$event_id );
-			if ( $thumbnail_id && ( '' === $previous_image || $thumbnail_id === $previous_image_id || $thumbnail_id === (int) attachment_url_to_postid( $previous_image ) ) ) {
+			$set_by_event = '' === $previous_image
+				|| $thumbnail_id === $previous_image_id
+				|| $thumbnail_id === $picked_thumbnail_id
+				|| $thumbnail_id === (int) attachment_url_to_postid( $previous_image );
+			if ( $thumbnail_id && $set_by_event ) {
 				delete_post_thumbnail( self::$event_id );
 			}
+		}
+
+		if ( array_key_exists( 'image', $meta ) || array_key_exists( 'image_id', $meta ) ) {
+			// The featured image now follows the saved event image, so the
+			// editor's record of what it picked is no longer needed.
+			delete_post_meta( self::$event_id, '_eventkoi_picked_thumbnail_id' );
 		}
 
 		if ( $start_date ) {
@@ -4332,6 +4345,37 @@ class Event {
 		$alt = esc_attr( self::get_title() );
 
 		return '<img src="' . esc_url( $url ) . '" alt="' . $alt . '" class="eventkoi-image" style="max-width:100%;height:auto;" />';
+	}
+
+	/**
+	 * Whether an event shows an image, asked about any event.
+	 *
+	 * Answers from rendered_image_url(), so it agrees with the Event Image the
+	 * page shows. The event the static renderers point at is put back
+	 * afterwards, so this is safe to call mid-render, for example from a meta
+	 * filter.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return bool True when the event has an image to show.
+	 */
+	public static function event_has_image( $event_id ) {
+		$event_id = absint( $event_id );
+
+		if ( ! $event_id || 'eventkoi_event' !== get_post_type( $event_id ) ) {
+			return false;
+		}
+
+		$previous_event    = self::$event;
+		$previous_event_id = self::$event_id;
+
+		new self( $event_id );
+
+		$has = '' !== trim( (string) self::rendered_image_url() );
+
+		self::$event    = $previous_event;
+		self::$event_id = $previous_event_id;
+
+		return (bool) apply_filters( 'eventkoi_event_has_image', $has, $event_id );
 	}
 
 	/**

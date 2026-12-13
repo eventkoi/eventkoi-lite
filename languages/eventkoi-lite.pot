@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EventKoi Lite 1.5.5.2\n"
+"Project-Id-Version: EventKoi Lite 1.5.5.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eventkoi-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T21:40:18+00:00\n"
+"POT-Creation-Date: 2026-12-13T07:57:41+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -24,7 +24,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-post-types.php:124
+#: includes/core/class-post-types.php:129
 msgid "View event"
 msgstr ""
 
@@ -61,7 +61,7 @@ msgstr ""
 #: includes/admin/class-menus.php:156
 #: includes/core/class-beaver-modules.php:102
 #: includes/core/class-permissions.php:75
-#: includes/core/class-post-types.php:58
+#: includes/core/class-post-types.php:63
 msgid "Calendars"
 msgstr ""
 
@@ -1026,7 +1026,7 @@ msgstr ""
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:333
 #: includes/core/class-divi5-modules.php:335
-#: includes/core/class-post-types.php:61
+#: includes/core/class-post-types.php:66
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:27
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:41
 msgid "Calendar"
@@ -1061,7 +1061,7 @@ msgstr ""
 #: includes/admin/class-menus.php:143
 #: includes/admin/class-menus.php:155
 #: includes/core/class-permissions.php:68
-#: includes/core/class-post-types.php:115
+#: includes/core/class-post-types.php:120
 msgid "Events"
 msgstr ""
 
@@ -1122,7 +1122,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-post-types.php:122
+#: includes/core/class-post-types.php:127
 msgid "Edit event"
 msgstr ""
 
@@ -1131,7 +1131,7 @@ msgid "Event templates"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-post-types.php:67
+#: includes/core/class-post-types.php:72
 msgid "Edit calendar"
 msgstr ""
 
@@ -1689,7 +1689,7 @@ msgid "All events already imported"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-post-types.php:127
+#: includes/core/class-post-types.php:132
 msgid "No events found"
 msgstr ""
 
@@ -1740,7 +1740,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-post-types.php:125
+#: includes/core/class-post-types.php:130
 msgid "View events"
 msgstr ""
 
@@ -2289,7 +2289,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-event.php:4872
+#: includes/core/class-event.php:4916
 #: includes/core/class-ticket-emails.php:499
 #: includes/core/class-ticket-fallback.php:141
 msgid "Tickets"
@@ -2395,84 +2395,84 @@ msgid "Current month"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6616
+#: includes/core/class-event.php:6660
 #: includes/core/elementor-widgets/class-widget-calendar.php:1236
 #: includes/helpers/instance.php:134
 msgid "January"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6617
+#: includes/core/class-event.php:6661
 #: includes/core/elementor-widgets/class-widget-calendar.php:1237
 #: includes/helpers/instance.php:135
 msgid "February"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6618
+#: includes/core/class-event.php:6662
 #: includes/core/elementor-widgets/class-widget-calendar.php:1238
 #: includes/helpers/instance.php:136
 msgid "March"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6619
+#: includes/core/class-event.php:6663
 #: includes/core/elementor-widgets/class-widget-calendar.php:1239
 #: includes/helpers/instance.php:137
 msgid "April"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6620
+#: includes/core/class-event.php:6664
 #: includes/core/elementor-widgets/class-widget-calendar.php:1240
 #: includes/helpers/instance.php:138
 msgid "May"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6621
+#: includes/core/class-event.php:6665
 #: includes/core/elementor-widgets/class-widget-calendar.php:1241
 #: includes/helpers/instance.php:139
 msgid "June"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6622
+#: includes/core/class-event.php:6666
 #: includes/core/elementor-widgets/class-widget-calendar.php:1242
 #: includes/helpers/instance.php:140
 msgid "July"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6623
+#: includes/core/class-event.php:6667
 #: includes/core/elementor-widgets/class-widget-calendar.php:1243
 #: includes/helpers/instance.php:141
 msgid "August"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6624
+#: includes/core/class-event.php:6668
 #: includes/core/elementor-widgets/class-widget-calendar.php:1244
 #: includes/helpers/instance.php:142
 msgid "September"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6625
+#: includes/core/class-event.php:6669
 #: includes/core/elementor-widgets/class-widget-calendar.php:1245
 #: includes/helpers/instance.php:143
 msgid "October"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6626
+#: includes/core/class-event.php:6670
 #: includes/core/elementor-widgets/class-widget-calendar.php:1246
 #: includes/helpers/instance.php:144
 msgid "November"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6627
+#: includes/core/class-event.php:6671
 #: includes/core/elementor-widgets/class-widget-calendar.php:1247
 #: includes/helpers/instance.php:145
 msgid "December"
@@ -2856,7 +2856,7 @@ msgid "RSVP going"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6412
+#: includes/core/class-event.php:6456
 msgid "RSVP full"
 msgstr ""
 
@@ -3160,7 +3160,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:392
-#: includes/core/class-event.php:6534
+#: includes/core/class-event.php:6578
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:110
 #: includes/core/elementor-widgets/class-widget-calendar.php:1258
 #: includes/helpers/instance.php:158
@@ -3169,7 +3169,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:393
-#: includes/core/class-event.php:6535
+#: includes/core/class-event.php:6579
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:111
 #: includes/core/elementor-widgets/class-widget-calendar.php:1259
 #: includes/helpers/instance.php:159
@@ -3178,7 +3178,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:394
-#: includes/core/class-event.php:6536
+#: includes/core/class-event.php:6580
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:112
 #: includes/core/elementor-widgets/class-widget-calendar.php:1260
 #: includes/helpers/instance.php:160
@@ -3187,7 +3187,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:395
-#: includes/core/class-event.php:6537
+#: includes/core/class-event.php:6581
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:113
 #: includes/core/elementor-widgets/class-widget-calendar.php:1261
 #: includes/helpers/instance.php:161
@@ -3196,7 +3196,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:396
-#: includes/core/class-event.php:6538
+#: includes/core/class-event.php:6582
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:114
 #: includes/core/elementor-widgets/class-widget-calendar.php:1262
 #: includes/helpers/instance.php:162
@@ -3205,7 +3205,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:397
-#: includes/core/class-event.php:6539
+#: includes/core/class-event.php:6583
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:115
 #: includes/core/elementor-widgets/class-widget-calendar.php:1263
 #: includes/helpers/instance.php:163
@@ -3214,7 +3214,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-divi5-modules.php:391
-#: includes/core/class-event.php:6533
+#: includes/core/class-event.php:6577
 #: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php:109
 #: includes/core/elementor-widgets/class-widget-calendar.php:1264
 #: includes/helpers/instance.php:164
@@ -3253,7 +3253,7 @@ msgstr ""
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
 #: includes/core/class-bindings.php:182
-#: includes/core/class-post-types.php:130
+#: includes/core/class-post-types.php:135
 msgid "Event image"
 msgstr ""
 
@@ -3318,7 +3318,7 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-post-types.php:126
+#: includes/core/class-post-types.php:131
 msgid "Search events"
 msgstr ""
 
@@ -3445,7 +3445,7 @@ msgid "There are no upcoming events."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-post-types.php:120
+#: includes/core/class-post-types.php:125
 msgid "Add new event"
 msgstr ""
 
@@ -3490,7 +3490,7 @@ msgstr ""
 #: includes/api/class-tickets.php:1161
 #: includes/core/class-divi5-modules.php:347
 #: includes/core/class-divi5-modules.php:360
-#: includes/core/class-post-types.php:116
+#: includes/core/class-post-types.php:121
 #: includes/core/class-rsvps.php:2210
 #: includes/core/class-template.php:159
 #: includes/core/class-ticket-emails.php:1346
@@ -3569,7 +3569,7 @@ msgid "Select which calendars your event will show up in."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-post-types.php:63
+#: includes/core/class-post-types.php:68
 msgid "Search calendars"
 msgstr ""
 
@@ -3598,27 +3598,27 @@ msgid "Attendees purchase one ticket that covers the whole event, instead of one
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6543
+#: includes/core/class-event.php:6587
 msgid "first"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6544
+#: includes/core/class-event.php:6588
 msgid "second"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6545
+#: includes/core/class-event.php:6589
 msgid "third"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6546
+#: includes/core/class-event.php:6590
 msgid "fourth"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:6547
+#: includes/core/class-event.php:6591
 msgid "fifth"
 msgstr ""
 
@@ -3704,9 +3704,9 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: includes/core/class-event.php:256
-#: includes/core/class-event.php:968
-#: includes/core/class-event.php:2380
-#: includes/core/class-event.php:2633
+#: includes/core/class-event.php:981
+#: includes/core/class-event.php:2393
+#: includes/core/class-event.php:2646
 msgid "Date and time to be confirmed"
 msgstr ""
 
@@ -4393,7 +4393,7 @@ msgid "Customer"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-post-types.php:121
+#: includes/core/class-post-types.php:126
 msgid "Edit"
 msgstr ""
 
@@ -4984,7 +4984,7 @@ msgid "More pages"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-event.php:1771
+#: includes/core/class-event.php:1784
 msgid "YouTube video"
 msgstr ""
 
@@ -5849,7 +5849,7 @@ msgid "Check-in code:"
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-event.php:5936
+#: includes/core/class-event.php:5980
 msgid "Sold out"
 msgstr ""
 
@@ -5989,7 +5989,7 @@ msgid "Not on sale"
 msgstr ""
 
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-event.php:4886
+#: includes/core/class-event.php:4930
 msgid "Get tickets"
 msgstr ""
 
@@ -6409,7 +6409,7 @@ msgstr ""
 
 #: includes/api/class-rsvps.php:296
 #: includes/api/class-stats.php:55
-#: includes/api/class-uploads.php:194
+#: includes/api/class-uploads.php:240
 msgid "Invalid request."
 msgstr ""
 
@@ -6640,20 +6640,24 @@ msgid "Ticket deleted successfully."
 msgstr ""
 
 #: includes/api/class-uploads.php:80
-#: includes/api/class-uploads.php:208
+msgid "You are not allowed to change the image of this event."
+msgstr ""
+
+#: includes/api/class-uploads.php:109
+#: includes/api/class-uploads.php:254
 msgid "Invalid or missing event ID."
 msgstr ""
 
-#: includes/api/class-uploads.php:119
+#: includes/api/class-uploads.php:148
 msgid "No image file uploaded."
 msgstr ""
 
-#: includes/api/class-uploads.php:125
+#: includes/api/class-uploads.php:154
 msgid "Uploaded file is not a valid image."
 msgstr ""
 
 #. translators: %s is the maximum file size allowed in megabytes.
-#: includes/api/class-uploads.php:136
+#: includes/api/class-uploads.php:165
 #, php-format
 msgid "File exceeds maximum upload size of %s MB."
 msgstr ""
@@ -6759,7 +6763,7 @@ msgid "Current calendar"
 msgstr ""
 
 #: includes/core/class-beaver-modules.php:107
-#: includes/core/class-post-types.php:64
+#: includes/core/class-post-types.php:69
 msgid "All calendars"
 msgstr ""
 
@@ -7385,7 +7389,7 @@ msgid "Elementor is not active."
 msgstr ""
 
 #: includes/core/class-event.php:497
-#: includes/core/class-event.php:4604
+#: includes/core/class-event.php:4648
 msgid "Attend online"
 msgstr ""
 
@@ -7398,143 +7402,143 @@ msgid "Event updated."
 msgstr ""
 
 #. translators: %d is the number of extra recurrence rules.
-#: includes/core/class-event.php:2415
+#: includes/core/class-event.php:2428
 #, php-format
 msgid "%d more rule"
 msgid_plural "%d more rules"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-event.php:4027
+#: includes/core/class-event.php:4040
 #: includes/core/class-events.php:677
 msgid "Event restored successfully."
 msgid_plural "Events restored successfully."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-event.php:4043
+#: includes/core/class-event.php:4056
 msgid "Event moved to Trash."
 msgstr ""
 
 #. translators: %s event title
-#: includes/core/class-event.php:4057
+#: includes/core/class-event.php:4070
 #, php-format
 msgid "[Duplicate]: %s"
 msgstr ""
 
-#: includes/core/class-event.php:4086
+#: includes/core/class-event.php:4099
 msgid "Event duplicated."
 msgstr ""
 
-#: includes/core/class-event.php:4193
+#: includes/core/class-event.php:4206
 #: includes/core/class-schema.php:435
 msgid "Untitled event"
 msgstr ""
 
-#: includes/core/class-event.php:4274
+#: includes/core/class-event.php:4287
 msgid "No event details."
 msgstr ""
 
 #. translators: %s: linked event title.
-#: includes/core/class-event.php:4480
+#: includes/core/class-event.php:4524
 #, php-format
 msgid "← See all events in the %s series"
 msgstr ""
 
-#: includes/core/class-event.php:4534
+#: includes/core/class-event.php:4578
 msgid "Enter the password to see the location."
 msgstr ""
 
-#: includes/core/class-event.php:4540
-#: includes/core/class-event.php:4629
+#: includes/core/class-event.php:4584
+#: includes/core/class-event.php:4673
 msgid "No location available."
 msgstr ""
 
 #. translators: %s: formatted starting price.
-#: includes/core/class-event.php:4819
+#: includes/core/class-event.php:4863
 #, php-format
 msgid "From %s"
 msgstr ""
 
-#: includes/core/class-event.php:5185
-#: includes/core/class-event.php:5499
+#: includes/core/class-event.php:5229
+#: includes/core/class-event.php:5543
 msgid "Date and time to be confirmed."
 msgstr ""
 
-#: includes/core/class-event.php:5965
+#: includes/core/class-event.php:6009
 msgid "Low stock"
 msgstr ""
 
-#: includes/core/class-event.php:6559
+#: includes/core/class-event.php:6603
 msgid "days"
 msgstr ""
 
-#: includes/core/class-event.php:6560
+#: includes/core/class-event.php:6604
 msgid "weeks"
 msgstr ""
 
-#: includes/core/class-event.php:6561
+#: includes/core/class-event.php:6605
 msgid "months"
 msgstr ""
 
-#: includes/core/class-event.php:6562
+#: includes/core/class-event.php:6606
 msgid "years"
 msgstr ""
 
 #. translators: %1$d: interval number (e.g., 2). %2$s: period plural (e.g., "months").
-#: includes/core/class-event.php:6566
+#: includes/core/class-event.php:6610
 #, php-format
 msgid "Every %1$d %2$s"
 msgstr ""
 
-#: includes/core/class-event.php:6568
+#: includes/core/class-event.php:6612
 msgid "Daily"
 msgstr ""
 
-#: includes/core/class-event.php:6570
+#: includes/core/class-event.php:6614
 msgid "Weekly"
 msgstr ""
 
-#: includes/core/class-event.php:6572
+#: includes/core/class-event.php:6616
 msgid "Monthly"
 msgstr ""
 
-#: includes/core/class-event.php:6574
+#: includes/core/class-event.php:6618
 msgid "Yearly"
 msgstr ""
 
 #. translators: 1: ordinal week in the month, 2: weekday name.
-#: includes/core/class-event.php:6591
+#: includes/core/class-event.php:6635
 #, php-format
 msgid ", on the %1$s %2$s"
 msgstr ""
 
 #. translators: %d: day number in the month.
-#: includes/core/class-event.php:6607
+#: includes/core/class-event.php:6651
 #, php-format
 msgid ", on day %d"
 msgstr ""
 
 #. translators: %s: comma-separated month names.
-#: includes/core/class-event.php:6641
+#: includes/core/class-event.php:6685
 #, php-format
 msgid ", in %s"
 msgstr ""
 
 #. translators: %s: comma-separated weekday names.
-#: includes/core/class-event.php:6672
+#: includes/core/class-event.php:6716
 #, php-format
 msgid ", on %s"
 msgstr ""
 
-#: includes/core/class-event.php:6772
-#: includes/core/class-event.php:6805
+#: includes/core/class-event.php:6816
+#: includes/core/class-event.php:6849
 msgid ", forever"
 msgstr ""
 
 #. translators: %d: total completed events.
-#: includes/core/class-event.php:6778
-#: includes/core/class-event.php:6793
+#: includes/core/class-event.php:6822
+#: includes/core/class-event.php:6837
 #, php-format
 msgid ", all %d event completed"
 msgid_plural ", all %d events completed"
@@ -7542,8 +7546,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: remaining events, 2: total events.
-#: includes/core/class-event.php:6784
-#: includes/core/class-event.php:6799
+#: includes/core/class-event.php:6828
+#: includes/core/class-event.php:6843
 #, php-format
 msgid ", %1$d of %2$d event left"
 msgid_plural ", %1$d of %2$d events left"
@@ -7568,27 +7572,27 @@ msgid_plural "Events duplicated successfully."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-hooks.php:524
+#: includes/core/class-hooks.php:530
 msgid "Card"
 msgstr ""
 
-#: includes/core/class-hooks.php:525
+#: includes/core/class-hooks.php:531
 msgid "Invoice"
 msgstr ""
 
-#: includes/core/class-hooks.php:526
+#: includes/core/class-hooks.php:532
 msgid "SEPA Direct Debit"
 msgstr ""
 
-#: includes/core/class-hooks.php:527
+#: includes/core/class-hooks.php:533
 msgid "PayPal"
 msgstr ""
 
-#: includes/core/class-hooks.php:528
+#: includes/core/class-hooks.php:534
 msgid "Cash"
 msgstr ""
 
-#: includes/core/class-hooks.php:529
+#: includes/core/class-hooks.php:535
 msgid "Link"
 msgstr ""
 
@@ -7754,119 +7758,119 @@ msgstr ""
 msgid "View & manage license activation"
 msgstr ""
 
-#: includes/core/class-post-types.php:60
+#: includes/core/class-post-types.php:65
 msgid "Event calendars"
 msgstr ""
 
-#: includes/core/class-post-types.php:62
+#: includes/core/class-post-types.php:67
 msgctxt "Admin menu name"
 msgid "Calendars"
 msgstr ""
 
-#: includes/core/class-post-types.php:65
+#: includes/core/class-post-types.php:70
 msgid "Parent calendar"
 msgstr ""
 
-#: includes/core/class-post-types.php:66
+#: includes/core/class-post-types.php:71
 msgid "Parent calendar:"
 msgstr ""
 
-#: includes/core/class-post-types.php:68
+#: includes/core/class-post-types.php:73
 msgid "Update calendar"
 msgstr ""
 
-#: includes/core/class-post-types.php:69
+#: includes/core/class-post-types.php:74
 msgid "Add new calendar"
 msgstr ""
 
-#: includes/core/class-post-types.php:70
+#: includes/core/class-post-types.php:75
 msgid "New calendar name"
 msgstr ""
 
-#: includes/core/class-post-types.php:71
+#: includes/core/class-post-types.php:76
 msgid "No calendars found"
 msgstr ""
 
-#: includes/core/class-post-types.php:72
+#: includes/core/class-post-types.php:77
 #: includes/helpers/instance.php:326
 msgid "Event Calendar Link"
 msgstr ""
 
-#: includes/core/class-post-types.php:73
+#: includes/core/class-post-types.php:78
 msgid "A link to a event calendar."
 msgstr ""
 
-#: includes/core/class-post-types.php:74
+#: includes/core/class-post-types.php:79
 msgctxt "Template name"
 msgid "Events by Calendar"
 msgstr ""
 
-#: includes/core/class-post-types.php:117
+#: includes/core/class-post-types.php:122
 msgid "All Events"
 msgstr ""
 
-#: includes/core/class-post-types.php:118
+#: includes/core/class-post-types.php:123
 msgctxt "Admin menu name"
 msgid "Events"
 msgstr ""
 
-#: includes/core/class-post-types.php:119
+#: includes/core/class-post-types.php:124
 msgid "Add New"
 msgstr ""
 
-#: includes/core/class-post-types.php:123
+#: includes/core/class-post-types.php:128
 msgid "New event"
 msgstr ""
 
-#: includes/core/class-post-types.php:128
+#: includes/core/class-post-types.php:133
 msgid "No events found in trash"
 msgstr ""
 
-#: includes/core/class-post-types.php:129
+#: includes/core/class-post-types.php:134
 msgid "Parent event"
 msgstr ""
 
-#: includes/core/class-post-types.php:131
+#: includes/core/class-post-types.php:136
 msgid "Set event image"
 msgstr ""
 
-#: includes/core/class-post-types.php:132
+#: includes/core/class-post-types.php:137
 msgid "Remove event image"
 msgstr ""
 
-#: includes/core/class-post-types.php:133
+#: includes/core/class-post-types.php:138
 msgid "Use as event image"
 msgstr ""
 
-#: includes/core/class-post-types.php:134
+#: includes/core/class-post-types.php:139
 msgid "Insert into event"
 msgstr ""
 
-#: includes/core/class-post-types.php:135
+#: includes/core/class-post-types.php:140
 msgid "Uploaded to this event"
 msgstr ""
 
-#: includes/core/class-post-types.php:136
+#: includes/core/class-post-types.php:141
 msgid "Filter events"
 msgstr ""
 
-#: includes/core/class-post-types.php:137
+#: includes/core/class-post-types.php:142
 msgid "Events navigation"
 msgstr ""
 
-#: includes/core/class-post-types.php:138
+#: includes/core/class-post-types.php:143
 msgid "Events list"
 msgstr ""
 
-#: includes/core/class-post-types.php:139
+#: includes/core/class-post-types.php:144
 msgid "Event Link"
 msgstr ""
 
-#: includes/core/class-post-types.php:140
+#: includes/core/class-post-types.php:145
 msgid "A link to an event."
 msgstr ""
 
-#: includes/core/class-post-types.php:142
+#: includes/core/class-post-types.php:147
 msgid "This is where you can browse events in this site."
 msgstr ""
 

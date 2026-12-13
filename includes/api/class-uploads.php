@@ -31,12 +31,7 @@ class Uploads {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( __CLASS__, 'upload_image' ),
-				'permission_callback' => function () {
-					return current_user_can( 'eventkoi_events_edit' )
-						|| current_user_can( 'eventkoi_events_add' )
-						|| current_user_can( 'eventkoi_calendars_edit' )
-						|| current_user_can( 'eventkoi_calendars_add' );
-				},
+				'permission_callback' => array( __CLASS__, 'can_change_event_image' ),
 			)
 		);
 
@@ -46,14 +41,48 @@ class Uploads {
 			array(
 				'methods'             => 'DELETE',
 				'callback'            => array( __CLASS__, 'delete_image' ),
-				'permission_callback' => function () {
-					return current_user_can( 'eventkoi_events_edit' )
-						|| current_user_can( 'eventkoi_events_add' )
-						|| current_user_can( 'eventkoi_calendars_edit' )
-						|| current_user_can( 'eventkoi_calendars_add' );
-				},
+				'permission_callback' => array( __CLASS__, 'can_change_event_image' ),
 			)
 		);
+	}
+
+	/**
+	 * Permission check for setting or removing an event's image.
+	 *
+	 * The image belongs to the event, so the user needs the same rights as
+	 * for saving it: an event permission (add or edit; calendar permissions
+	 * don't count), and the event must be theirs unless they can edit others'
+	 * posts. Before, any EventKoi permission (even "Edit calendars") let a
+	 * user change or remove the image on someone else's event.
+	 *
+	 * @param WP_REST_Request $request The REST request.
+	 * @return bool|WP_Error
+	 */
+	public static function can_change_event_image( $request ) {
+		$has_cap = current_user_can( 'eventkoi_events_edit' )
+			|| current_user_can( 'eventkoi_events_add' );
+
+		if ( ! $has_cap ) {
+			return false;
+		}
+
+		// get_param() also reads a JSON body.
+		$post_id = absint( $request->get_param( 'post_id' ) );
+
+		// A missing or non-event ID is answered by the callback with a 400.
+		if ( ! $post_id || 'eventkoi_event' !== get_post_type( $post_id ) ) {
+			return true;
+		}
+
+		if ( ! Event::user_can_edit_event( $post_id ) ) {
+			return new WP_Error(
+				'eventkoi_forbidden',
+				__( 'You are not allowed to change the image of this event.', 'eventkoi-lite' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return true;
 	}
 
 	/**
@@ -70,7 +99,7 @@ class Uploads {
 		$params        = $request->get_json_params();
 		$post_id       = absint( $request->get_param( 'post_id' ) );
 		$attachment_id = absint( $request->get_param( 'attachment_id' ) );
-		$url           = esc_url_raw( $request->get_param( 'url' ) );
+		$url           = esc_url_raw( (string) $request->get_param( 'url' ) );
 		$file_obj      = $request->get_file_params();
 
 		$raw_value     = $request->get_param( 'set_thumbnail' );
@@ -83,7 +112,7 @@ class Uploads {
 		// Reuse existing attachment directly.
 		if ( $attachment_id && 'attachment' === get_post_type( $attachment_id ) ) {
 			if ( true === $set_thumbnail ) {
-				set_post_thumbnail( $post_id, $attachment_id );
+				self::set_picked_thumbnail( $post_id, $attachment_id );
 			}
 
 			return rest_ensure_response(
@@ -103,7 +132,7 @@ class Uploads {
 			}
 
 			if ( true === $set_thumbnail ) {
-				set_post_thumbnail( $post_id, $media_id );
+				self::set_picked_thumbnail( $post_id, $media_id );
 			}
 
 			return rest_ensure_response(
@@ -170,7 +199,7 @@ class Uploads {
 		wp_update_attachment_metadata( $attach_id, $attach_data );
 
 		if ( true === $set_thumbnail ) {
-			set_post_thumbnail( $post_id, $attach_id );
+			self::set_picked_thumbnail( $post_id, $attach_id );
 		}
 
 		return rest_ensure_response(
@@ -179,6 +208,23 @@ class Uploads {
 				'url' => wp_get_attachment_url( $attach_id ),
 			)
 		);
+	}
+
+	/**
+	 * Set the featured image for an image picked in the event editor.
+	 *
+	 * The picker sets the featured image before the event is saved. Remember
+	 * which one it set, so removing the image and saving takes this featured
+	 * image off too, even though it was never the saved event image.
+	 *
+	 * @param int $post_id       Event post ID.
+	 * @param int $attachment_id Attachment ID.
+	 * @return void
+	 */
+	private static function set_picked_thumbnail( $post_id, $attachment_id ) {
+		if ( set_post_thumbnail( $post_id, $attachment_id ) || (int) get_post_thumbnail_id( $post_id ) === (int) $attachment_id ) {
+			update_post_meta( $post_id, '_eventkoi_picked_thumbnail_id', (int) $attachment_id );
+		}
 	}
 
 	/**

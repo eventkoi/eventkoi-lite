@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.5.2
+Stable tag: 1.5.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,15 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.5.3 – Event address, checkout and page builder fixes – 2026-12-13 =
+* Improvement: Page builders can show or hide a section depending on whether an event has an image.
+* Fix: A draft with the same address as a published event no longer takes the published event offline.
+* Fix: The event slug field keeps a hyphen typed at the end.
+* Fix: Buyers returning from checkout on a phone see their order confirmation.
+* Fix: Only people who can edit an event can change its image.
+* Fix: The Divi builder shows a real event while you edit an event template.
+* Fix: Event lists inside Divi pages no longer show stray bullets.
+
 = 1.5.5.2 – Security, RSVP and language fixes – 2026-12-08 =
 * Fix: Security hardening for event bulk actions and the settings screen.
 * Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.
@@ -272,10 +281,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Improvement: Accessibility of the calendar time zone control and of page numbers. They look the same.
 * Fix: The Divi Event module shows the event image in the Full event layout.
 
-= 1.5.2.1 – Plugin tour text weight on Divi sites – 2026-11-24 =
-* Fix: The plugin tour text is no longer too heavy on sites running Divi, which loads its own font in the WordPress admin.
-
 == Upgrade Notice ==
 
-= 1.5.5.2 =
-Security fixes. Update recommended.
+= 1.5.5.3 =
+Fixes for event addresses, checkout on phones and page builders.

@@ -2,6 +2,15 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.5.3 – Event address, checkout and page builder fixes – 2026-12-13 =
+* Improvement: Page builders can show or hide a section depending on whether an event has an image.
+* Fix: A draft with the same address as a published event no longer takes the published event offline.
+* Fix: The event slug field keeps a hyphen typed at the end.
+* Fix: Buyers returning from checkout on a phone see their order confirmation.
+* Fix: Only people who can edit an event can change its image.
+* Fix: The Divi builder shows a real event while you edit an event template.
+* Fix: Event lists inside Divi pages no longer show stray bullets.
+
 = 1.5.5.2 – Security, RSVP and language fixes – 2026-12-08 =
 * Fix: Security hardening for event bulk actions and the settings screen.
 * Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.

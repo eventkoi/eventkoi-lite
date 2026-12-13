@@ -2,16 +2,8 @@ import { Panel } from "@/components/panel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useEventEditContext } from "@/hooks/EventEditContext";
-import { foldAccents } from "@/lib/slug";
+import { cleanSlug, slugifyWhileTyping } from "@/lib/slug";
 import { __ } from "@wordpress/i18n";
-
-const cleanSlug = (value) =>
-  foldAccents(value)
-    .trim()
-    .toLowerCase()
-    .replace(/['"]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 
 const trimSlash = (value) => String(value || "").replace(/^\/+|\/+$/g, "");
 
@@ -37,10 +29,20 @@ export function EventSlug() {
         placeholder={__("event-name", "eventkoi-lite")}
         className="w-full"
         onChange={(e) => {
+          // Keep a hyphen typed at the end; it is trimmed on blur instead.
           setEvent((prevState) => ({
             ...prevState,
-            slug: cleanSlug(e.target.value),
+            slug: slugifyWhileTyping(e.target.value),
           }));
+        }}
+        onBlur={() => {
+          setEvent((prevState) => {
+            const slug = prevState?.slug;
+            if (!slug || cleanSlug(slug) === slug) {
+              return prevState;
+            }
+            return { ...prevState, slug: cleanSlug(slug) };
+          });
         }}
       />
       <div className="text-muted-foreground break-words">
