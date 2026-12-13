@@ -2,6 +2,12 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.5.4 – Event editor typing fix and security updates – 2026-12-14 =
+* Improvement: Tested with WordPress 7.2.
+* Fix: A title typed right after opening Add event is no longer cut off or cleared.
+* Fix: Typing in the event editor no longer stops when fields from other plugins load.
+* Fix: Security updates for bundled libraries.
+
 = 1.5.5.3 – Event address, checkout and page builder fixes – 2026-12-13 =
 * Improvement: Page builders can show or hide a section depending on whether an event has an image.
 * Fix: A draft with the same address as a published event no longer takes the published event offline.

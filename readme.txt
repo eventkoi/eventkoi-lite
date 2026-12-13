@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.5.3
+Stable tag: 1.5.5.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,12 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.5.4 – Event editor typing fix and security updates – 2026-12-14 =
+* Improvement: Tested with WordPress 7.2.
+* Fix: A title typed right after opening Add event is no longer cut off or cleared.
+* Fix: Typing in the event editor no longer stops when fields from other plugins load.
+* Fix: Security updates for bundled libraries.
+
 = 1.5.5.3 – Event address, checkout and page builder fixes – 2026-12-13 =
 * Improvement: Page builders can show or hide a section depending on whether an event has an image.
 * Fix: A draft with the same address as a published event no longer takes the published event offline.
@@ -275,13 +281,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: The ticket dialog fits phone screens when the event has a long online location link.
 * Fix: Boxes of fields from other plugins keep their spacing in the event editor.
 
-= 1.5.3.0 – RSVP, ticket cart and accessibility improvements – 2026-11-25 =
-* Improvement: Attendees change their RSVP from the link in their confirmation email, or while signed in to their account.
-* Improvement: Ticket quantities in the WooCommerce cart stay as picked on the event page.
-* Improvement: Accessibility of the calendar time zone control and of page numbers. They look the same.
-* Fix: The Divi Event module shows the event image in the Full event layout.
-
 == Upgrade Notice ==
 
-= 1.5.5.3 =
-Fixes for event addresses, checkout on phones and page builders.
+= 1.5.5.4 =
+Fixes typing in the event editor and updates bundled libraries.
