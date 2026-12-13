@@ -142,6 +142,12 @@ class Metabox_Embed {
 		// fields were in the DOM at zero height (helpdesk GRJIWBGX).
 		add_filter( 'use_block_editor_for_post', '__return_false', PHP_INT_MAX );
 
+		// The content editor is hidden in here, but core's expanding-editor
+		// script still focuses it while the form loads. That pulled the
+		// keyboard out of the event's own fields, so a title being typed
+		// stopped mid-word.
+		add_filter( 'wp_editor_expand', '__return_false', PHP_INT_MAX );
+
 		// Nothing stays hidden in here. A box unticked once under Screen
 		// Options on the native edit screen is rendered display:none, and the
 		// embed hides Screen Options, so there was no way to get it back: the
