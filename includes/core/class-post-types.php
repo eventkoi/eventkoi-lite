@@ -352,21 +352,15 @@ class Post_Types {
 			return $posts;
 		}
 
-		$status = get_post_status_object( get_post_status( $first ) );
-
-		if ( ! $status || $status->public ) {
-			return $posts;
-		}
-
-		foreach ( $posts as $index => $post ) {
+		// A slug opens one event. Any other event sharing it would be looped
+		// over too and show its title and content on the page, draft or not,
+		// so keep the published one, or the first when none is published.
+		foreach ( $posts as $post ) {
 			if ( $post instanceof \WP_Post && 'eventkoi_event' === $post->post_type && 'publish' === $post->post_status ) {
-				unset( $posts[ $index ] );
-				array_unshift( $posts, $post );
-
-				return array_values( $posts );
+				return array( $post );
 			}
 		}
 
-		return $posts;
+		return array( $first );
 	}
 }
