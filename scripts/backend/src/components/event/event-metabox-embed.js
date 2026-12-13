@@ -102,6 +102,44 @@ export function EventMetaboxEmbed() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
+  // The embedded form loads WordPress's own content editor, hidden, and that
+  // editor takes the keyboard when it starts. Typing in the event's fields
+  // would stop mid-word, so hand the focus back unless the person went into
+  // the panel themselves, by pointer or with Tab.
+  useEffect(() => {
+    let last =
+      document.activeElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null;
+    let tabAt = 0;
+
+    const onFocusIn = (e) => {
+      if (e.target !== iframeRef.current) last = e.target;
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Tab") tabAt = Date.now();
+    };
+    const onBlur = () => {
+      setTimeout(() => {
+        const frame = iframeRef.current;
+        if (!frame || document.activeElement !== frame) return;
+        if (frame.matches(":hover") || Date.now() - tabAt < 500) return;
+        if (last && document.contains(last)) {
+          last.focus({ preventScroll: true });
+        }
+      }, 0);
+    };
+
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
   // Moving to another tab unmounts the panel, taking the embedded form with
   // it, and that never reaches beforeunload. Catch the click before the
   // router acts on it.
