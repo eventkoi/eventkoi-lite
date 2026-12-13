@@ -84,12 +84,15 @@
     "react-day-picker": "^8.10.1",
     "react-hook-form": "^7.51.4",
     "react-resizable-panels": "^2.0.19",
-    "react-router-dom": "^6.16.0",
+    "react-router-dom": "^7.18.7",
     "recharts": "^2.12.6",
     "sonner": "^1.4.41",
     "tailwind-merge": "^2.2.2",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^0.9.0",
-    "zod": "^3.23.6"
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "@babel/runtime": "^7.29.2"
   }
 }

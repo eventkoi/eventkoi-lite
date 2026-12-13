@@ -132,7 +132,17 @@ export function EventEdit() {
           });
 
           if (draft?.id) {
-            setEvent({ ...draft, wp_status: "draft" });
+            // Keep whatever was typed while the placeholder was being made.
+            const blank = { ...eventkoi_params.new_event, recurrence_rules: [] };
+            setEvent((prev) => {
+              const next = { ...draft, wp_status: "draft" };
+              Object.keys(prev || {}).forEach((key) => {
+                if (JSON.stringify(prev[key]) !== JSON.stringify(blank[key])) {
+                  next[key] = prev[key];
+                }
+              });
+              return next;
+            });
             window.location.hash = window.location.hash.replace(
               "/events/add/",
               `/events/${draft.id}/`

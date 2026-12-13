@@ -1,0 +1,46 @@
+name: Update eventkoi.com changelog
+
+# When changelog.txt changes on main, tell eventkoi.com to re-read it.
+# The site stores a copy and serves that, so visitors never wait on GitHub.
+# Needs the repository secret EK_CHANGELOG_SECRET (same value as on the site).
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - changelog.txt
+  workflow_dispatch:
+
+concurrency:
+  group: changelog-ping
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping eventkoi.com
+        env:
+          EK_CHANGELOG_SECRET: ${{ secrets.EK_CHANGELOG_SECRET }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EK_CHANGELOG_SECRET:-}" ]; then
+            echo "::warning::EK_CHANGELOG_SECRET is not set, so eventkoi.com was not told. The site still checks daily."
+            exit 0
+          fi
+          ts=$(date +%s)
+          body=$(printf '{"product":"lite","ref":"%s"}' "$SHA")
+          sig=$(printf '%s.%s' "$ts" "$body" | openssl dgst -sha256 -hmac "$EK_CHANGELOG_SECRET" | sed 's/^.* //')
+          curl --fail-with-body --silent --show-error --max-time 60 --retry 2 --retry-delay 5 \
+            -X POST "https://eventkoi.com/wp-json/eventkoi-changelog/v1/refresh" \
+            -H "Content-Type: application/json" \
+            -H "X-EK-Timestamp: $ts" \
+            -H "X-EK-Signature: sha256=$sig" \
+            -d "$body"
+          echo

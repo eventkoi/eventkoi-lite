@@ -112,6 +112,10 @@ export function useEventEdit() {
       };
       setEvent(newEvent);
       setLoading(false);
+    } else if (event?.id === eventId) {
+      // Already open, e.g. a new event that just got its ID. Loading it again
+      // would replace what is being typed.
+      fetchSettings().finally(() => setLoading(false));
     } else {
       Promise.all([fetchEvent(), fetchSettings()]).finally(() =>
         setLoading(false)
