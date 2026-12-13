@@ -84,7 +84,7 @@
     "react-day-picker": "^8.10.1",
     "react-hook-form": "^7.51.4",
     "react-resizable-panels": "^2.0.19",
-    "react-router-dom": "^6.16.0",
+    "react-router-dom": "^7.18.7",
     "recharts": "^2.12.6",
     "sonner": "^1.4.41",
     "tailwind-merge": "^2.2.2",
