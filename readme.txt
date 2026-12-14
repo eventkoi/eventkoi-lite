@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.5.4
+Stable tag: 1.5.5.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,9 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.5.5 – Maintenance – 2026-12-14 =
+* Maintenance: Version alignment with EventKoi Pro. No changes to EventKoi Lite in this release.
+
 = 1.5.5.4 – Event editor typing fix and security updates – 2026-12-14 =
 * Improvement: Tested with WordPress 7.2.
 * Fix: A title typed right after opening Add event is no longer cut off or cleared.
@@ -273,15 +276,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: Month and week calendar views load much faster on calendars with many events.
 * Fix: On pages using a Divi Library template, the site header and footer keep the same height as on the rest of the site.
 
-= 1.5.4.0 – Divi 5 design settings and Theme Builder templates – 2026-11-29 =
-* New: The Divi 5 Event module has Design tab settings for each part, such as the title, date, location, details and image. Divi presets work on them.
-* New: A Divi Theme Builder choice in the event template setting, so Theme Builder templates assigned to events show on event pages.
-* Fix: Event and calendar pages built with Divi templates keep the header and footer from the Divi Theme Builder.
-* Fix: EventKoi admin styles no longer hide fields from other plugins on edit screens, such as WooCommerce product data.
-* Fix: The ticket dialog fits phone screens when the event has a long online location link.
-* Fix: Boxes of fields from other plugins keep their spacing in the event editor.
-
 == Upgrade Notice ==
 
-= 1.5.5.4 =
-Fixes typing in the event editor and updates bundled libraries.
+= 1.5.5.5 =
+Maintenance release. No changes to EventKoi Lite.
