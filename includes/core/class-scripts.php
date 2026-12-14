@@ -18,10 +18,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Scripts {
 
 	/**
+	 * True while the page-wide loader runs, so calls from a calendar, event or
+	 * form can be told apart from it.
+	 *
+	 * @var bool
+	 */
+	private static $loading_for_every_page = false;
+
+	/**
+	 * Set once something on the page asked for the frontend script.
+	 *
+	 * @var bool
+	 */
+	private static $script_in_use = false;
+
+	/**
+	 * Output buffer level opened to read the page before the footer scripts.
+	 *
+	 * @var int
+	 */
+	private static $page_buffer_level = 0;
+
+	/**
 	 * Constructor: Hooks into front-end actions.
 	 */
 	public function __construct() {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ), 999 );
+		add_action( 'template_redirect', array( __CLASS__, 'start_reading_page' ), PHP_INT_MAX );
+		add_action( 'wp_print_footer_scripts', array( __CLASS__, 'skip_script_on_pages_without_events' ), 0 );
 
 		// SiteGround Optimizer (and similar) re-minify the already-minified Vite
 		// bundle, mangling its template literals into a syntax error that breaks
@@ -49,13 +73,161 @@ class Scripts {
 	 * Enqueue frontend assets.
 	 */
 	public function enqueue_scripts() {
+		self::$loading_for_every_page = true;
 		self::enqueue_frontend_assets();
+		self::$loading_for_every_page = false;
+	}
+
+	/**
+	 * Whether the frontend script is left off pages that do not use it.
+	 *
+	 * Off by default: the script loads on every page. Turn it on with
+	 * add_filter( 'eventkoi_load_script_only_when_used', '__return_true' );
+	 *
+	 * @return bool
+	 */
+	public static function loads_script_only_when_used() {
+		/**
+		 * Filter whether the frontend script loads only on pages that use it.
+		 *
+		 * @param bool $enabled Default false.
+		 */
+		return (bool) apply_filters( 'eventkoi_load_script_only_when_used', false );
+	}
+
+	/**
+	 * Start reading the page, so its markup can be checked before the footer.
+	 */
+	public static function start_reading_page() {
+		if ( ! self::loads_script_only_when_used() || is_feed() || is_robots() || is_embed() ) {
+			return;
+		}
+
+		if ( ob_start() ) {
+			self::$page_buffer_level = ob_get_level();
+		}
+	}
+
+	/**
+	 * Leave the frontend script out when nothing on the page uses it.
+	 *
+	 * Runs right before the footer scripts print. Any doubt keeps the script.
+	 */
+	public static function skip_script_on_pages_without_events() {
+		if ( ! self::loads_script_only_when_used() ) {
+			return;
+		}
+
+		$needed = self::$script_in_use || self::request_uses_script() || self::page_has_event_markup();
+
+		if ( self::$page_buffer_level && ob_get_level() === self::$page_buffer_level ) {
+			ob_end_flush();
+		}
+		self::$page_buffer_level = 0;
+
+		/**
+		 * Filter whether this page needs the frontend script.
+		 *
+		 * @param bool $needed Whether EventKoi found a use for the script.
+		 */
+		if ( ! apply_filters( 'eventkoi_page_needs_frontend_script', $needed ) ) {
+			wp_dequeue_script( 'eventkoi-frontend' );
+		}
+	}
+
+	/**
+	 * Requests that always get the script: event and calendar pages, previews,
+	 * and any URL with a query string (checkout returns, timezone links, the
+	 * setup tour, page builder editors).
+	 *
+	 * @return bool
+	 */
+	private static function request_uses_script() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only checks whether the URL has a query string.
+		if ( ! empty( $_GET ) ) {
+			return true;
+		}
+
+		return is_singular( 'eventkoi_event' ) || is_post_type_archive( 'eventkoi_event' ) || is_tax( 'event_cal' ) || is_preview() || is_customize_preview();
+	}
+
+	/**
+	 * Whether the page printed so far holds markup the frontend script works on.
+	 *
+	 * Returns true when the page cannot be read in full.
+	 *
+	 * @return bool
+	 */
+	private static function page_has_event_markup() {
+		if ( ! self::$page_buffer_level || ob_get_level() !== self::$page_buffer_level ) {
+			return true;
+		}
+
+		$html = (string) ob_get_contents();
+		$body = stripos( $html, '<body' );
+
+		if ( false === $body ) {
+			return true;
+		}
+
+		$html = substr( $html, $body );
+
+		foreach ( self::event_markup_markers() as $marker ) {
+			if ( false !== strpos( $html, $marker ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Pieces of markup the frontend script attaches to.
+	 *
+	 * @return array
+	 */
+	private static function event_markup_markers() {
+		$markers = array(
+			'eventkoi-calendar-',
+			'eventkoi-front',
+			'eventkoi-tickets',
+			'eventkoi-rsvp',
+			'eventkoi-checkin',
+			'eventkoi-qr-checkin',
+			'eventkoi-gmap',
+			'eventkoi-location',
+			'eventkoi-rule-summary',
+			'eventkoi-onboarding-widget',
+			'eventkoi-portal-host',
+			'ek-datetime',
+			'ek-timezone',
+			'ek-location',
+			'ek-compact',
+			'data-ek-timezone-select',
+			'data-ek-location-line',
+			'data-eventkoi-rich-description',
+			'data-event-popover',
+			'#buy-tickets',
+			'#add-to-cal',
+			'#event-share',
+		);
+
+		/**
+		 * Filter the markup that makes a page load the frontend script.
+		 *
+		 * @param array $markers Text looked for in the page body.
+		 */
+		return (array) apply_filters( 'eventkoi_frontend_script_markers', $markers );
 	}
 
 	/**
 	 * Register and enqueue frontend assets, so they can also be reused elsewhere (Elementor).
 	 */
 	public static function enqueue_frontend_assets() {
+		if ( ! self::$loading_for_every_page ) {
+			self::$script_in_use = true;
+		}
+
 		static $registered = false;
 
 		$build_dir  = EVENTKOI_PLUGIN_DIR . 'scripts/frontend/build/';
