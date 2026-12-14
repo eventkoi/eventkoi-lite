@@ -13,6 +13,7 @@ import "@/scss/pagination.scss";
  */
 import "@/add-to-cal";
 import "@/calendar";
+import "@/list-bar";
 import "@/googlemap";
 import "@/share";
 import "@/tour";
