@@ -37,12 +37,21 @@ const displayTimezone = () => {
 };
 
 // Every control lands on page one: a page number belongs to the result set
-// it was counted in.
+// it was counted in. Page builder loops keep their page number in their own
+// address parts, so those are cleared too.
+const PAGE_PARAMS = ["ek_page", "paged", "page"];
+const PAGE_PARAM_PREFIXES = ["e-page-", "paged-", "loop-"];
+const PAGE_PATH = /\/(?:page|paged-\d+)\/\d+\/?$/;
+
 const goTo = (change) => {
   const url = new URL(window.location.href);
 
   change(url.searchParams);
-  url.searchParams.delete("ek_page");
+  PAGE_PARAMS.forEach((name) => url.searchParams.delete(name));
+  [...url.searchParams.keys()]
+    .filter((name) => PAGE_PARAM_PREFIXES.some((prefix) => name.startsWith(prefix)))
+    .forEach((name) => url.searchParams.delete(name));
+  url.pathname = url.pathname.replace(PAGE_PATH, "/");
   window.location.assign(url.toString());
 };
 
@@ -114,6 +123,8 @@ function ListBar({
     goTo((params) => params.set("ek_month", next.toFormat("yyyy-LL")));
   };
 
+  // A bar standing on its own does not know how many events the list found.
+  const hasCount = total !== null && total !== "";
   const count = Number(total) || 0;
   const countLabel = sprintf(
     /* translators: %s: number of events */
@@ -144,14 +155,16 @@ function ListBar({
         feedWebcal={feedWebcal}
       />
 
-      <div className="flex items-center justify-between gap-3 py-4 text-sm">
-        <span
-          className="eventkoi-calendar-count text-muted-foreground"
-          aria-live="polite"
-        >
-          {countLabel}
-        </span>
-      </div>
+      {hasCount && (
+        <div className="flex items-center justify-between gap-3 py-4 text-sm">
+          <span
+            className="eventkoi-calendar-count text-muted-foreground"
+            aria-live="polite"
+          >
+            {countLabel}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

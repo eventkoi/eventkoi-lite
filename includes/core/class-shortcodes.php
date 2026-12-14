@@ -27,6 +27,7 @@ class Shortcodes {
 		add_shortcode( 'eventkoi_rsvp', array( __CLASS__, 'render_rsvp' ) );
 		add_shortcode( 'eventkoi_tickets', array( __CLASS__, 'render_tickets' ) );
 		add_shortcode( 'eventkoi_checkin', array( __CLASS__, 'render_checkin' ) );
+		add_shortcode( 'eventkoi_event_bar', array( __CLASS__, 'render_event_bar' ) );
 
 		// After do_shortcode resolves [eventkoi …] inside an href attribute,
 		// strip a leading bogus protocol that the WP/TinyMCE link inserter
@@ -174,6 +175,39 @@ class Shortcodes {
 		);
 
 		return ! empty( $events[0] ) ? absint( $events[0] ) : 0;
+	}
+
+	/**
+	 * Render the event bar on its own, to sit above a custom event list.
+	 *
+	 * Prints nothing unless the eventkoi_enable_list_bar filter is on.
+	 *
+	 * @param array $user_attributes Shortcode attributes.
+	 * @return string
+	 */
+	public static function render_event_bar( $user_attributes ) {
+		if ( ! List_Bar::is_enabled() ) {
+			return '';
+		}
+
+		$attributes = shortcode_atts(
+			array(
+				'calendars' => '',
+			),
+			$user_attributes,
+			'eventkoi_event_bar'
+		);
+
+		$raw = strtolower( trim( (string) $attributes['calendars'] ) );
+		$ids = 'all' === $raw ? array() : array_values( array_unique( array_filter( array_map( 'absint', explode( ',', $raw ) ) ) ) );
+
+		return List_Bar::render(
+			array(
+				'month'            => List_Bar::requested_month(),
+				'search_calendars' => $ids,
+				'feed_calendars'   => $ids,
+			)
+		);
 	}
 
 	/**

@@ -111,7 +111,7 @@ class List_Bar {
 	 *
 	 *     @type string $month            Month in view as YYYY-MM, or empty.
 	 *     @type array  $search_calendars Calendar IDs the search looks in.
-	 *     @type int    $total            Number of events the list found.
+	 *     @type int    $total            Number of events the list found. Leave out when the bar stands on its own.
 	 *     @type array  $feed_calendars   Calendar IDs the Subscribe button covers; empty means all.
 	 * }
 	 * @return string
@@ -128,10 +128,10 @@ class List_Bar {
 		Scripts::enqueue_frontend_assets();
 
 		return sprintf(
-			'<div class="eventkoi-front"><div class="eventkoi-list-bar" data-month="%1$s" data-search-calendars="%2$s" data-total="%3$d" data-feed-url="%4$s" data-feed-webcal="%5$s"></div></div>',
+			'<div class="eventkoi-front"><div class="eventkoi-list-bar" data-month="%1$s" data-search-calendars="%2$s" data-total="%3$s" data-feed-url="%4$s" data-feed-webcal="%5$s"></div></div>',
 			esc_attr( (string) ( $args['month'] ?? '' ) ),
 			esc_attr( implode( ',', $search_calendars ) ),
-			absint( $args['total'] ?? 0 ),
+			isset( $args['total'] ) ? (string) absint( $args['total'] ) : '',
 			esc_url( \eventkoi_get_calendar_feed_url( $feed_calendars ) ),
 			esc_url( \eventkoi_get_calendar_feed_url( $feed_calendars, 'webcal' ), array( 'webcal', 'http', 'https' ) )
 		);
