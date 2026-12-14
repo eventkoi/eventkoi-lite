@@ -43,6 +43,32 @@ const PAGE_PARAMS = ["ek_page", "paged", "page"];
 const PAGE_PARAM_PREFIXES = ["e-page-", "paged-", "loop-"];
 const PAGE_PATH = /\/(?:page|paged-\d+)\/\d+\/?$/;
 
+// Some loops page as /my-list/2/. The page's own pagination links say where
+// page one lives, so only an address they point back to is trimmed.
+const firstPagePath = () => {
+  const here = window.location.pathname;
+
+  for (const link of document.querySelectorAll("a.page-numbers")) {
+    let path;
+
+    try {
+      path = new URL(link.href, window.location.href).pathname;
+    } catch {
+      continue;
+    }
+
+    if (
+      path !== here &&
+      here.startsWith(path) &&
+      /^\d+\/?$/.test(here.slice(path.length))
+    ) {
+      return path;
+    }
+  }
+
+  return null;
+};
+
 const goTo = (change) => {
   const url = new URL(window.location.href);
 
@@ -51,7 +77,7 @@ const goTo = (change) => {
   [...url.searchParams.keys()]
     .filter((name) => PAGE_PARAM_PREFIXES.some((prefix) => name.startsWith(prefix)))
     .forEach((name) => url.searchParams.delete(name));
-  url.pathname = url.pathname.replace(PAGE_PATH, "/");
+  url.pathname = firstPagePath() || url.pathname.replace(PAGE_PATH, "/");
   window.location.assign(url.toString());
 };
 
