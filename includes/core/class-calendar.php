@@ -173,21 +173,23 @@ class Calendar {
 	public static function get_meta() {
 
 		$meta = array(
-			'id'              => self::get_id(),
-			'name'            => self::get_name(),
-			'slug'            => self::get_slug(),
-			'url'             => self::get_url(),
-			'native_edit_url' => self::get_native_edit_url(),
-			'count'           => self::get_count(),
-			'display'         => self::get_display(),
-			'timeframe'       => self::get_timeframe(),
-			'show_timezone'   => self::get_show_timezone(),
-			'startday'        => self::get_startday(),
-			'day_start_time'  => self::get_day_start_time(),
-			'shortcode'       => self::get_shortcode(),
-			'color'           => self::get_color(),
-			'default_month'   => self::get_default_month(),
-			'default_year'    => self::get_default_year(),
+			'id'                => self::get_id(),
+			'name'              => self::get_name(),
+			'slug'              => self::get_slug(),
+			'description'       => self::get_description(),
+			'url'               => self::get_url(),
+			'native_edit_url'   => self::get_native_edit_url(),
+			'has_plugin_fields' => self::has_embeddable_plugin_fields(),
+			'count'             => self::get_count(),
+			'display'           => self::get_display(),
+			'timeframe'         => self::get_timeframe(),
+			'show_timezone'     => self::get_show_timezone(),
+			'startday'          => self::get_startday(),
+			'day_start_time'    => self::get_day_start_time(),
+			'shortcode'         => self::get_shortcode(),
+			'color'             => self::get_color(),
+			'default_month'     => self::get_default_month(),
+			'default_year'      => self::get_default_year(),
 		);
 
 		return apply_filters( 'eventkoi_get_calendar_meta', $meta, self::$calendar_id, self::$calendar );
@@ -218,6 +220,47 @@ class Calendar {
 		$slug = ! empty( self::$calendar->slug ) ? self::$calendar->slug : '';
 
 		return apply_filters( 'eventkoi_get_calendar_slug', $slug, self::$calendar_id, self::$calendar );
+	}
+
+	/**
+	 * Get the calendar's WordPress description.
+	 *
+	 * @return string
+	 */
+	public static function get_description() {
+		$description = isset( self::$calendar->description ) ? (string) self::$calendar->description : '';
+
+		// Core stores "&" as "&amp;" and shows the decoded text on its own
+		// screen, so the editor shows the same text a person typed.
+		$description = html_entity_decode( $description, ENT_QUOTES, 'UTF-8' );
+
+		return apply_filters( 'eventkoi_get_calendar_description', $description, self::$calendar_id, self::$calendar );
+	}
+
+	/**
+	 * Whether a plugin that may add fields to the calendar screen is active.
+	 *
+	 * Gates the embedded "Fields from other plugins" panel, which then shows
+	 * itself only when the embedded screen actually renders some.
+	 *
+	 * @return bool
+	 */
+	public static function has_embeddable_plugin_fields() {
+		$plugins = (array) get_option( 'active_plugins', array() );
+
+		if ( is_multisite() ) {
+			$plugins = array_merge( $plugins, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+
+		$active = false;
+		foreach ( $plugins as $plugin_file ) {
+			if ( 0 !== strpos( (string) $plugin_file, 'eventkoi' ) ) {
+				$active = true;
+				break;
+			}
+		}
+
+		return (bool) apply_filters( 'eventkoi_calendar_has_plugin_fields', $active, self::$calendar_id );
 	}
 
 	/**
@@ -419,10 +462,20 @@ class Calendar {
 
 		$slug = ! empty( $meta['slug'] ) ? sanitize_text_field( $meta['slug'] ) : '';
 
+		// Only callers that send a description change it, so an older editor or
+		// another integration saving a calendar never blanks it. Term functions
+		// expect slashed input, so a backslash in the text survives.
+		$has_description = array_key_exists( 'description', $meta );
+		$description     = $has_description ? wp_slash( (string) $meta['description'] ) : '';
+
 		if ( 0 === $id ) {
 			$args = array(
 				'slug' => ! empty( $slug ) ? $slug : '',
 			);
+
+			if ( $has_description ) {
+				$args['description'] = $description;
+			}
 
 			$last_id           = wp_insert_term( $name, 'event_cal', $args );
 			$calendar          = get_term_by( 'id', $last_id['term_id'], 'event_cal' );
@@ -446,6 +499,10 @@ class Calendar {
 			'name' => $name,
 			'slug' => $slug,
 		);
+
+		if ( $has_description ) {
+			$args['description'] = $description;
+		}
 
 		$last_id = wp_update_term( $id, 'event_cal', $args );
 

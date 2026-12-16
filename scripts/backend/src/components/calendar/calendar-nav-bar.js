@@ -16,7 +16,13 @@ import { ChevronDown } from "lucide-react";
 
 import { showToast, showToastError } from "@/lib/toast";
 
-export function CalendarNavBar({ loading, setLoading, calendar, setCalendar }) {
+export function CalendarNavBar({
+  loading,
+  setLoading,
+  calendar,
+  setCalendar,
+  runBeforeSave,
+}) {
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState(false);
 
@@ -30,6 +36,9 @@ export function CalendarNavBar({ loading, setLoading, calendar, setCalendar }) {
       return;
     }
     setSaving(true);
+    if (typeof runBeforeSave === "function") {
+      await runBeforeSave();
+    }
     await apiRequest({
       path: `${eventkoi_params.api}/update_calendar`,
       method: "post",

@@ -143,6 +143,7 @@ class Init {
 			\EventKoi\Admin\Redirects::class,
 			\EventKoi\Admin\Scripts::class,
 			\EventKoi\Admin\Metabox_Embed::class,
+			\EventKoi\Admin\Calendar_Fields_Embed::class,
 		);
 	}
 

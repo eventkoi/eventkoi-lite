@@ -4,7 +4,13 @@ import { CalendarNavBack } from "@/components/calendar/calendar-nav-back";
 import { CalendarNavBar } from "@/components/calendar/calendar-nav-bar";
 import { Logo } from "@/components/logo";
 
-export function CalendarHeader({ loading, setLoading, calendar, setCalendar }) {
+export function CalendarHeader({
+  loading,
+  setLoading,
+  calendar,
+  setCalendar,
+  runBeforeSave,
+}) {
   return (
     <header
       style={{ top: "var(--wp-admin--admin-bar--height, 32px)" }}
@@ -21,6 +27,7 @@ export function CalendarHeader({ loading, setLoading, calendar, setCalendar }) {
           setLoading={setLoading}
           calendar={calendar}
           setCalendar={setCalendar}
+          runBeforeSave={runBeforeSave}
         />
       </div>
     </header>
