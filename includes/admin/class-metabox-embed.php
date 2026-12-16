@@ -393,7 +393,23 @@ class Metabox_Embed {
 					window.parent.postMessage( msg, '<?php echo $origin; // phpcs:ignore ?>' );
 				} catch ( err ) {}
 			}
+			// The media library, link dialog and SEO pop-ups are fixed to this
+			// frame, which is as tall as all the boxes. The parent shrinks the
+			// frame to the screen while one is open, so it is fully in view.
+			var lastModal = false;
+			function modalOpen() {
+				var b = document.body;
+				return !! ( b && ( b.classList.contains( 'modal-open' ) || document.querySelector( '.mce-fullscreen' ) ) );
+			}
+			function checkModal() {
+				var open = modalOpen();
+				if ( open === lastModal ) { return; }
+				lastModal = open;
+				post( { type: 'modal', open: open } );
+			}
 			function report() {
+				checkModal();
+				if ( lastModal ) { return; }
 				var h = measure();
 				if ( Math.abs( h - lastHeight ) < 2 ) { return; }
 				lastHeight = h;
@@ -411,16 +427,95 @@ class Metabox_Embed {
 					if ( ps ) { ro.observe( ps ); }
 				} catch ( err ) {}
 			}
+			if ( window.MutationObserver ) {
+				try {
+					new MutationObserver( checkModal ).observe( document.body, { attributes: true, attributeFilter: [ 'class' ] } );
+				} catch ( err ) {}
+			}
 			// Editing anything here marks the panel unsaved, so the parent can
 			// badge it and warn before the page is left.
+			// Plugins set values from script while they start up, so a change
+			// only counts once the person has pressed or typed something here.
+			var touched = false;
+			function touch() { touched = true; }
+			document.addEventListener( 'pointerdown', touch, true );
+			document.addEventListener( 'keydown', touch, true );
+
 			var dirty = false;
 			function markDirty() {
-				if ( dirty ) { return; }
+				if ( dirty || ! touched ) { return; }
 				dirty = true;
 				post( { type: 'dirty' } );
 			}
-			document.addEventListener( 'input', markDirty, true );
-			document.addEventListener( 'change', markDirty, true );
+			// The event's own fields never save from here (the server restores
+			// them), and plugins sync them from script, so they never count.
+			var CORE = { post_title: 1, content: 1, excerpt: 1, post_name: 1, post_status: 1, post_password: 1, visibility: 1, menu_order: 1, parent_id: 1, comment_status: 1, ping_status: 1, aa: 1, mm: 1, jj: 1, hh: 1, mn: 1, ss: 1 };
+			function isCore( target ) {
+				return !! ( target && target.name && CORE[ target.name ] );
+			}
+			// A rich text field's hidden text area is synced from the editor,
+			// which is watched on its own below.
+			function isEditorCopy( target ) {
+				return !! ( target && target.id && window.tinymce && window.tinymce.get && window.tinymce.get( target.id ) );
+			}
+			function inForm( target ) {
+				var f = document.getElementById( 'post' );
+				return !! ( f && target && target.nodeType && f.contains( target ) );
+			}
+			function scriptChangeCounts( target ) {
+				return inForm( target ) && ! isCore( target ) && ! isEditorCopy( target );
+			}
+			// Typing counts anywhere, which covers pop-ups such as the SEO
+			// snippet editors. A change made from script only counts inside the
+			// form, so the media library's own filters do not.
+			function onNativeChange( e ) {
+				if ( e.isTrusted ? ! isCore( e.target ) : scriptChangeCounts( e.target ) ) { markDirty(); }
+			}
+			document.addEventListener( 'input', onNativeChange, true );
+			document.addEventListener( 'change', onNativeChange, true );
+			// Dropdowns, date pickers and image fields set their value from
+			// script and announce it with a jQuery event, which never reaches
+			// the listeners above.
+			if ( window.jQuery ) {
+				window.jQuery( document ).on( 'change input', function ( e ) {
+					if ( ! e.originalEvent && scriptChangeCounts( e.target ) ) { markDirty(); }
+				} );
+			}
+			// Rich text fields type inside their own iframe, so their edits
+			// never reach this document's events either. Opening the link
+			// dialog drops a placeholder link into the text until it closes,
+			// so a change only counts when the text differs from how it loaded.
+			// The event's own content editor is hidden here and is skipped.
+			function watchEditor( editor ) {
+				if ( ! editor || ! editor.on || 'content' === editor.id ) { return; }
+				var initial = null;
+				function content() {
+					try { return editor.getContent(); } catch ( err ) { return null; }
+				}
+				if ( editor.initialized ) {
+					initial = content();
+				} else {
+					editor.on( 'init', function () { initial = content(); } );
+				}
+				editor.on( 'keydown mousedown', touch );
+				editor.on( 'input change undo redo ExecCommand', function () {
+					setTimeout( function () {
+						var now = content();
+						if ( null === now || null === initial || -1 !== now.indexOf( '_wp_link_placeholder' ) ) { return; }
+						if ( now !== initial ) { markDirty(); }
+					}, 0 );
+				} );
+			}
+			function watchEditors() {
+				if ( ! window.tinymce || ! window.tinymce.on ) { return; }
+				( window.tinymce.editors || [] ).forEach( watchEditor );
+				window.tinymce.on( 'AddEditor', function ( e ) { watchEditor( e.editor ); } );
+			}
+			if ( 'complete' === document.readyState ) {
+				watchEditors();
+			} else {
+				window.addEventListener( 'load', watchEditors );
+			}
 
 			// A save leaves this document, so an unload is the signal that the
 			// submit actually went through rather than failing validation.
