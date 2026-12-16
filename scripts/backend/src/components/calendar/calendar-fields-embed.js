@@ -96,21 +96,19 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
   }, [src]);
 
   // A pop-up is fixed to the frame, which is as tall as all the fields, so
-  // most of it would sit off screen. Bring the frame up under the header,
-  // fit it to the screen and hold the page still until the pop-up closes.
+  // most of it would sit off screen. Bring the frame up under the header and
+  // fit it to the screen until the pop-up closes.
   useEffect(() => {
     const frame = iframeRef.current;
     if (!modal || !frame) return undefined;
 
+    // The page is not locked while the pop-up is open: on phones, hiding the
+    // page's overflow jumps it back to the top and stops it scrolling.
     const savedY = window.scrollY;
-    const root = document.documentElement;
-    const savedOverflow = root.style.overflow;
 
     setModalHeight(Math.max(320, window.innerHeight - headerBottom()));
-    root.style.overflow = "hidden";
 
     return () => {
-      root.style.overflow = savedOverflow;
       setModalHeight(0);
       // Let the frame grow back before returning to where the person was.
       window.requestAnimationFrame(() => window.scrollTo(0, savedY));
