@@ -308,8 +308,25 @@ class Calendar_Fields_Embed {
 					window.parent.postMessage( msg, '<?php echo $origin; // phpcs:ignore ?>' );
 				} catch ( err ) {}
 			}
+			// The media library, link dialog and SEO pop-ups are fixed to this
+			// frame, which is as tall as all the fields. The parent shrinks the
+			// frame to the screen while one is open, so it is fully in view.
+			var lastModal = false;
+			function modalOpen() {
+				var b = document.body;
+				return !! ( b && ( b.classList.contains( 'modal-open' ) || document.querySelector( '.mce-fullscreen' ) ) );
+			}
+			function checkModal() {
+				var open = modalOpen();
+				if ( open === lastModal ) { return; }
+				lastModal = open;
+				post( { type: 'modal', open: open } );
+			}
+
 			var lastBoxes = -1;
 			function report() {
+				checkModal();
+				if ( lastModal ) { return; }
 				var h = measure();
 				var boxes = countBoxes();
 				if ( Math.abs( h - lastHeight ) < 2 && boxes === lastBoxes ) { return; }
@@ -326,21 +343,82 @@ class Calendar_Fields_Embed {
 					ro.observe( document.body );
 				} catch ( err ) {}
 			}
+			if ( window.MutationObserver ) {
+				try {
+					new MutationObserver( checkModal ).observe( document.body, { attributes: true, attributeFilter: [ 'class' ] } );
+				} catch ( err ) {}
+			}
+
+			// Plugins set values from script while they start up, so a change
+			// only counts once the person has pressed or typed something here.
+			var touched = false;
+			function touch() { touched = true; }
+			document.addEventListener( 'pointerdown', touch, true );
+			document.addEventListener( 'keydown', touch, true );
 
 			var dirty = false;
 			function markDirty() {
-				if ( dirty ) { return; }
+				if ( dirty || ! touched ) { return; }
 				dirty = true;
 				post( { type: 'dirty' } );
 			}
-			document.addEventListener( 'input', markDirty, true );
-			document.addEventListener( 'change', markDirty, true );
+			// The calendar's own fields never save from here, and plugins
+			// sync them from script, so they never count.
+			var CORE = { name: 1, slug: 1, parent: 1, description: 1 };
+			function isCore( target ) {
+				return !! ( target && target.name && CORE[ target.name ] );
+			}
+			// A rich text field's hidden text area is synced from the editor,
+			// which is watched on its own below.
+			function isEditorCopy( target ) {
+				return !! ( target && target.id && window.tinymce && window.tinymce.get && window.tinymce.get( target.id ) );
+			}
+			function inForm( target ) {
+				var f = form();
+				return !! ( f && target && target.nodeType && f.contains( target ) );
+			}
+			function scriptChangeCounts( target ) {
+				return inForm( target ) && ! isCore( target ) && ! isEditorCopy( target );
+			}
+			// Typing counts anywhere, which covers pop-ups such as the SEO
+			// snippet editors. A change made from script only counts inside the
+			// form, so the media library's own filters do not.
+			function onNativeChange( e ) {
+				if ( e.isTrusted ? ! isCore( e.target ) : scriptChangeCounts( e.target ) ) { markDirty(); }
+			}
+			document.addEventListener( 'input', onNativeChange, true );
+			document.addEventListener( 'change', onNativeChange, true );
+			// Dropdowns, date pickers and image fields set their value from
+			// script and announce it with a jQuery event, which never reaches
+			// the listeners above.
+			if ( window.jQuery ) {
+				window.jQuery( document ).on( 'change input', function ( e ) {
+					if ( ! e.originalEvent && scriptChangeCounts( e.target ) ) { markDirty(); }
+				} );
+			}
 			// Rich text fields type inside their own iframe, so their edits
-			// never reach this document's input events.
+			// never reach this document's events either. Opening the link
+			// dialog drops a placeholder link into the text until it closes,
+			// so a change only counts when the text differs from how it loaded.
 			function watchEditor( editor ) {
-				if ( editor && editor.on ) {
-					editor.on( 'input change undo redo', markDirty );
+				if ( ! editor || ! editor.on ) { return; }
+				var initial = null;
+				function content() {
+					try { return editor.getContent(); } catch ( err ) { return null; }
 				}
+				if ( editor.initialized ) {
+					initial = content();
+				} else {
+					editor.on( 'init', function () { initial = content(); } );
+				}
+				editor.on( 'keydown mousedown', touch );
+				editor.on( 'input change undo redo ExecCommand', function () {
+					setTimeout( function () {
+						var now = content();
+						if ( null === now || null === initial || -1 !== now.indexOf( '_wp_link_placeholder' ) ) { return; }
+						if ( now !== initial ) { markDirty(); }
+					}, 0 );
+				} );
 			}
 			function watchEditors() {
 				if ( ! window.tinymce || ! window.tinymce.on ) { return; }

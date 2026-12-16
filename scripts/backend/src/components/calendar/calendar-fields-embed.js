@@ -5,6 +5,10 @@ import { showToast, showToastError } from "@/lib/toast";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 
+// The editor's sticky header, which a pop-up must not sit under.
+const headerBottom = () =>
+  document.querySelector("header.sticky")?.getBoundingClientRect().bottom || 0;
+
 // Renders the calendar's real WordPress edit screen, stripped down to the
 // fields other plugins add there (ACF, Pods, Yoast, ...). It uses the same
 // messages as the event panel. The calendar's own name, slug and description
@@ -15,6 +19,10 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
   const [boxCount, setBoxCount] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  // While a pop-up (media library, link dialog, SEO editor) is open inside
+  // the frame, the frame is sized to the screen so the pop-up fits in view.
+  const [modal, setModal] = useState(false);
+  const [modalHeight, setModalHeight] = useState(0);
   // Set while the calendar's own Save waits on this panel to finish.
   const flushRef = useRef(null);
 
@@ -50,6 +58,11 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
         return;
       }
 
+      if (data.type === "modal") {
+        setModal(!!data.open);
+        return;
+      }
+
       if (data.type === "loaded") {
         setSaving(false);
         if (data.saved) {
@@ -81,6 +94,43 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [src]);
+
+  // A pop-up is fixed to the frame, which is as tall as all the fields, so
+  // most of it would sit off screen. Bring the frame up under the header,
+  // fit it to the screen and hold the page still until the pop-up closes.
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!modal || !frame) return undefined;
+
+    const savedY = window.scrollY;
+    const root = document.documentElement;
+    const savedOverflow = root.style.overflow;
+
+    setModalHeight(Math.max(320, window.innerHeight - headerBottom()));
+    root.style.overflow = "hidden";
+
+    return () => {
+      root.style.overflow = savedOverflow;
+      setModalHeight(0);
+      // Let the frame grow back before returning to where the person was.
+      window.requestAnimationFrame(() => window.scrollTo(0, savedY));
+    };
+  }, [modal]);
+
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!modal || !modalHeight || !frame) return;
+
+    const top = headerBottom();
+    window.scrollBy(0, frame.getBoundingClientRect().top - top);
+
+    // Near the end of the page the scroll can stop short, leaving the frame
+    // lower down, so fit it to whatever is left of the screen.
+    const left = Math.max(320, window.innerHeight - frame.getBoundingClientRect().top);
+    if (Math.abs(left - modalHeight) > 2) {
+      setModalHeight(left);
+    }
+  }, [modal, modalHeight]);
 
   // Edits live in the embedded form until it is saved.
   useEffect(() => {
@@ -159,7 +209,31 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registerBeforeSave, dirty]);
 
-  if (!src || boxCount === 0) {
+  // A calendar that is not saved yet has no WordPress screen to show, so say
+  // what brings the fields up instead of leaving the section out silently.
+  if (!src) {
+    if (calendar?.id || !hasFields) {
+      return null;
+    }
+
+    return (
+      <Box container className="gap-4">
+        <div className="grid gap-1">
+          <Heading level={3}>
+            {__("Fields from other plugins", "eventkoi-lite")}
+          </Heading>
+          <p className="text-sm text-muted-foreground">
+            {__(
+              "Save this calendar to display fields from other plugins.",
+              "eventkoi-lite"
+            )}
+          </p>
+        </div>
+      </Box>
+    );
+  }
+
+  if (boxCount === 0) {
     return null;
   }
 
@@ -209,7 +283,7 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
         src={src}
         className="w-full"
         style={{
-          height: ready ? `${height}px` : 0,
+          height: ready ? `${modal && modalHeight ? modalHeight : height}px` : 0,
           border: "0",
           visibility: ready ? "visible" : "hidden",
         }}
