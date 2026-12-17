@@ -15,6 +15,7 @@ const EXTRA_ATTRIBUTES = {
 	includeInstances: { type: "boolean", default: false },
 	instanceParentId: { type: "integer", default: 0 },
 	showInstancesForEvent: { type: "boolean", default: false },
+	showEventBar: { type: "boolean", default: false },
 	eventkoiSig: { type: "string", default: "" }, // cache-bust key for editor fetches.
 	textAlign: { type: "string", default: "" },
 };

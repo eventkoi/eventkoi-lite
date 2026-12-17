@@ -6,7 +6,7 @@ import { useSettings } from "@/hooks/SettingsContext";
 import { cn } from "@/lib/utils";
 import { __ } from "@wordpress/i18n";
 import apiRequest from "@wordpress/api-fetch";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -19,6 +19,26 @@ export function CalendarEdit() {
   const [loading, setLoading] = useState(true);
   const [calendar, setCalendar] = useState(null);
   const [notFound, setNotFound] = useState(false);
+
+  // Panels that keep their own unsaved state (the plugin fields embed) save
+  // before the calendar does, so one Save covers everything.
+  const beforeSaveHandlersRef = useRef([]);
+
+  const registerBeforeSave = useCallback((handler) => {
+    if (typeof handler !== "function") return () => {};
+    beforeSaveHandlersRef.current = [...beforeSaveHandlersRef.current, handler];
+    return () => {
+      beforeSaveHandlersRef.current = beforeSaveHandlersRef.current.filter(
+        (entry) => entry !== handler
+      );
+    };
+  }, []);
+
+  const runBeforeSave = useCallback(async () => {
+    for (const handler of beforeSaveHandlersRef.current) {
+      await handler();
+    }
+  }, []);
 
   const parent = location.pathname?.split("/");
   const view = parent[3];
@@ -118,6 +138,7 @@ export function CalendarEdit() {
         setLoading={setLoading}
         calendar={calendar}
         setCalendar={setCalendar}
+        runBeforeSave={runBeforeSave}
       />
       <Wrapper>
         <div
@@ -132,7 +153,7 @@ export function CalendarEdit() {
             location={location}
           />
           <div className="grid">
-            <Outlet context={[calendar, setCalendar]} />
+            <Outlet context={[calendar, setCalendar, registerBeforeSave]} />
           </div>
         </div>
         <div className="h-10" />

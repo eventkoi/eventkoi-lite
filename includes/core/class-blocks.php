@@ -1183,6 +1183,15 @@ JS;
 
 		$paged = isset( $_GET['ek_page'] ) ? max( 1, absint( $_GET['ek_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended.
 
+		// Event bar (off unless the eventkoi_enable_list_bar filter turns it
+		// on and the block opts in).
+		$show_bar  = List_Bar::is_enabled() && self::parse_boolean_attribute( $attrs['showEventBar'] ?? false );
+		$bar_month = $show_bar ? List_Bar::requested_month() : '';
+
+		if ( '' !== $bar_month ) {
+			list( $start_date, $end_date ) = List_Bar::month_range( $bar_month, $start_date, $end_date );
+		}
+
 		// Sanitize orderby to allowed values.
 		$allowed_orderby = array( 'modified', 'date_modified', 'date', 'publish_date', 'title', 'start_date', 'event_start', 'upcoming', 'past', 'past_events' );
 		if ( ! in_array( $orderby, $allowed_orderby, true ) ) {
@@ -1215,21 +1224,40 @@ JS;
 				'order'       => $order,
 				'orderby'     => $orderby,
 				'page'        => $paged,
-				'start_date'  => $start_date,
-				'end_date'    => $end_date,
-				'post_status' => 'publish',
+				'start_date'        => $start_date,
+				'end_date'          => $end_date,
+				'post_status'       => 'publish',
+				// A month picked in the event bar shows that whole month, past days included.
+				'include_completed' => '' !== $bar_month,
 			)
 		);
 
 		$events       = $event_data['items'] ?? array();
 		$total_events = $event_data['total'] ?? count( $events );
 		$total_pages  = $per_page > 0 ? (int) ceil( $total_events / $per_page ) : 1;
+		$bar_markup   = '';
+
+		if ( $show_bar ) {
+			$bar_markup = List_Bar::render(
+				array(
+					'month'            => $bar_month,
+					'search_calendars' => $calendar_ids,
+					'total'            => $total_events,
+					'feed_calendars'   => $calendar_ids,
+				)
+			);
+		}
 
 		if ( empty( $events ) ) {
 			$empty_markup = self::render_eventkoi_no_results( $block );
 
 			if ( '' === $empty_markup ) {
 				$empty_markup = '<p class="ek-no-events">' . esc_html__( 'No events found.', 'eventkoi-lite' ) . '</p>';
+			}
+
+			// Keep the bar so a visitor on an empty month can move on.
+			if ( '' !== $bar_markup ) {
+				$empty_markup = '<div class="eventkoi-query-loop">' . $bar_markup . $empty_markup . '</div>';
 			}
 
 			return $empty_markup;
@@ -1291,8 +1319,9 @@ JS;
 
 		return self::normalize_preset_styles(
 			sprintf(
-				'<div class="%1$s">%2$s</div>',
+				'<div class="%1$s">%2$s%3$s</div>',
 				esc_attr( $wrapper_class ),
+				$bar_markup,
 				$rendered
 			)
 			);

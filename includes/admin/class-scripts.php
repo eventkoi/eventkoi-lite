@@ -458,6 +458,7 @@ class Scripts {
 			'api'                 => EVENTKOI_API,
 			'rest_url'            => esc_url_raw( rest_url( EVENTKOI_API ) ),
 			'plugin_url'          => trailingslashit( EVENTKOI_PLUGIN_URL ),
+			'list_bar_enabled'    => \EventKoi\Core\List_Bar::is_enabled(),
 			'settings'            => $safe_settings,
 			'general_options_url' => admin_url( 'options-general.php' ),
 			'site_url'            => get_bloginfo( 'url' ),

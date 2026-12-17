@@ -2,6 +2,12 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.6.0 – Calendar description and fields from other plugins – 2026-12-17 =
+* New: A Description field in the calendar editor.
+* New: Fields that other plugins add to calendars, such as custom fields, can be edited in the calendar editor.
+* Improvement: The event title and calendar name fields always show their border.
+* Fix: Pop-ups that other plugins open in the event and calendar editors fit the screen, also on phones.
+
 = 1.5.5.5 – Maintenance – 2026-12-14 =
 * Maintenance: Version alignment with EventKoi Pro. No changes to EventKoi Lite in this release.
 

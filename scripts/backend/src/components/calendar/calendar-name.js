@@ -1,5 +1,5 @@
 import { __ } from "@wordpress/i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { PencilLine } from "lucide-react";
 
@@ -50,18 +50,30 @@ export function CalendarName({ calendar, setCalendar }) {
     }
   }, []);
 
+  // The name is saved to state as it is typed, like the event title, so the
+  // Publish button is ready before the field loses focus. The field's text is
+  // only rewritten when the saved name really differs, so the cursor stays put
+  // while typing.
+  useLayoutEffect(() => {
+    const el = focusRef.current;
+    if (!el) return;
+    const next = calendar?.name || "";
+    if (el.textContent.trim() !== next) {
+      el.textContent = next;
+    }
+  }, [calendar?.name]);
+
   return (
     <Panel className="flex-row items-center flex-wrap gap-y-1">
       <div
         ref={focusRef}
         id="calendar-name"
-        className="inline-flex rounded-md items-center px-2 py-1 cursor-pointer font-medium text-lg border-2 border-transparent hover:border-input focus:border-input active:border-input"
+        className="inline-flex rounded-md items-center px-3 py-2 cursor-text font-medium text-lg border border-input bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         contentEditable
         spellCheck={false}
         placeholder={__("Enter calendar name", "eventkoi-lite")}
-        dangerouslySetInnerHTML={{
-          __html: calendar?.name,
-        }}
+        suppressContentEditableWarning
+        onInput={(e) => updateCalendarName(e)}
         onBlur={(e) => updateCalendarName(e)}
         onKeyDown={(e) => e.key === "Enter" && updateCalendarName(e)}
       />

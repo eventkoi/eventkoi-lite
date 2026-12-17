@@ -7,6 +7,10 @@ import { showToast, showToastError } from "@/lib/toast";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 
+// The editor's sticky header, which a pop-up must not sit under.
+const headerBottom = () =>
+  document.querySelector("header.sticky")?.getBoundingClientRect().bottom || 0;
+
 // Renders the real WordPress editor for this event, stripped down to only the
 // fields other plugins add (ACF, Pods, Meta Box, Rank Math, ...), flattened
 // into one panel. It is the genuine post.php form; the Save buttons here
@@ -19,6 +23,10 @@ export function EventMetaboxEmbed() {
   const [boxCount, setBoxCount] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  // While a pop-up (media library, link dialog, SEO editor) is open inside
+  // the frame, the frame is sized to the screen so the pop-up fits in view.
+  const [modal, setModal] = useState(false);
+  const [modalHeight, setModalHeight] = useState(0);
 
   // Saving a new event fires a follow-up request that answers without the
   // embed URL, and using that answer directly would tear the panel back down
@@ -63,6 +71,11 @@ export function EventMetaboxEmbed() {
         return;
       }
 
+      if (data.type === "modal") {
+        setModal(!!data.open);
+        return;
+      }
+
       if (data.type === "loaded") {
         setSaving(false);
         if (data.saved) {
@@ -87,6 +100,41 @@ export function EventMetaboxEmbed() {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [baseUrl]);
+
+  // A pop-up is fixed to the frame, which is as tall as all the boxes, so
+  // most of it would sit off screen. Bring the frame up under the header and
+  // fit it to the screen until the pop-up closes.
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!modal || !frame) return undefined;
+
+    // The page is not locked while the pop-up is open: on phones, hiding the
+    // page's overflow jumps it back to the top and stops it scrolling.
+    const savedY = window.scrollY;
+
+    setModalHeight(Math.max(320, window.innerHeight - headerBottom()));
+
+    return () => {
+      setModalHeight(0);
+      // Let the frame grow back before returning to where the person was.
+      window.requestAnimationFrame(() => window.scrollTo(0, savedY));
+    };
+  }, [modal]);
+
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!modal || !modalHeight || !frame) return;
+
+    const top = headerBottom();
+    window.scrollBy(0, frame.getBoundingClientRect().top - top);
+
+    // Near the end of the page the scroll can stop short, leaving the frame
+    // lower down, so fit it to whatever is left of the screen.
+    const left = Math.max(320, window.innerHeight - frame.getBoundingClientRect().top);
+    if (Math.abs(left - modalHeight) > 2) {
+      setModalHeight(left);
+    }
+  }, [modal, modalHeight]);
 
   // Leaving with edits still in the panel would drop them: they live in the
   // embedded form until its own Save runs.
@@ -234,7 +282,7 @@ export function EventMetaboxEmbed() {
           src={src}
           className="w-full"
           style={{
-            height: ready ? `${height}px` : 0,
+            height: ready ? `${modal && modalHeight ? modalHeight : height}px` : 0,
             border: "0",
             visibility: ready ? "visible" : "hidden",
           }}

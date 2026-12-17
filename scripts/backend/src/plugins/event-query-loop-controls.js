@@ -8,6 +8,7 @@ import {
   PanelBody,
   RangeControl,
   SelectControl,
+  ToggleControl,
 } from "@wordpress/components";
 import { createHigherOrderComponent } from "@wordpress/compose";
 import { useDispatch, useSelect } from "@wordpress/data";
@@ -467,6 +468,23 @@ const withEventKoiQueryControls = createHigherOrderComponent(
                         attributes={props.attributes}
                         setAttributes={props.setAttributes}
                       />
+
+                      {!!window.eventkoi_params?.list_bar_enabled && (
+                        <ToggleControl
+                          label={__("Show event bar", "eventkoi-lite")}
+                          help={__(
+                            "Add the calendar's top bar above the list: month navigation, Today, search and Subscribe.",
+                            "eventkoi-lite"
+                          )}
+                          checked={!!props.attributes?.showEventBar}
+                          __nextHasNoMarginBottom={true}
+                          onChange={(value) =>
+                            props.setAttributes({
+                              showEventBar: !!value,
+                            })
+                          }
+                        />
+                      )}
                     </div>
           </PanelBody>
         </InspectorControls>
