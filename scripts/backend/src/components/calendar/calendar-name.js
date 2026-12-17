@@ -68,7 +68,7 @@ export function CalendarName({ calendar, setCalendar }) {
       <div
         ref={focusRef}
         id="calendar-name"
-        className="inline-flex rounded-md items-center px-2 py-1 cursor-pointer font-medium text-lg border-2 border-transparent hover:border-input focus:border-input active:border-input"
+        className="inline-flex rounded-md items-center px-3 py-2 cursor-text font-medium text-lg border border-input bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         contentEditable
         spellCheck={false}
         placeholder={__("Enter calendar name", "eventkoi-lite")}
