@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.5.5
+Stable tag: 1.5.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,12 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.6.0 – Calendar description and fields from other plugins – 2026-12-17 =
+* New: A Description field in the calendar editor.
+* New: Fields that other plugins add to calendars, such as custom fields, can be edited in the calendar editor.
+* Improvement: The event title and calendar name fields always show their border.
+* Fix: Pop-ups that other plugins open in the event and calendar editors fit the screen, also on phones.
+
 = 1.5.5.5 – Maintenance – 2026-12-14 =
 * Maintenance: Version alignment with EventKoi Pro. No changes to EventKoi Lite in this release.
 
@@ -272,11 +278,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: Beaver Builder and Elementor event templates keep their full width on Astra and similar themes, Divi template pages always load the Divi grid, and the Divi Event module shows bullets on description lists.
 * Fix: The ready-made Beaver Builder, Elementor and Divi event templates match the block template: the same edges and spacing, Add to calendar and Share side by side at equal height, and on phones the date box comes first. This applies to templates imported after updating.
 
-= 1.5.4.1 – Faster calendar and Divi header spacing – 2026-11-30 =
-* Fix: Month and week calendar views load much faster on calendars with many events.
-* Fix: On pages using a Divi Library template, the site header and footer keep the same height as on the rest of the site.
-
 == Upgrade Notice ==
 
-= 1.5.5.5 =
-Maintenance release. No changes to EventKoi Lite.
+= 1.5.6.0 =
+Adds a calendar description and fields from other plugins to the calendar editor.

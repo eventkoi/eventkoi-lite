@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EventKoi Lite 1.5.5.5\n"
+"Project-Id-Version: EventKoi Lite 1.5.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eventkoi-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-14T12:22:11+00:00\n"
+"POT-Creation-Date: 2026-12-17T09:49:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -2878,19 +2878,19 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-blocks.php:1566
+#: includes/core/class-blocks.php:1595
 msgid "Previous"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-blocks.php:1570
+#: includes/core/class-blocks.php:1599
 msgid "Next"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
-#: includes/core/class-blocks.php:1232
+#: includes/core/class-blocks.php:1255
 msgid "No events found."
 msgstr ""
 
@@ -3078,6 +3078,10 @@ msgid "Select the year visitors see when they first view the calendar."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
+msgid "Some themes and plugins show this on the calendar's page."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
 msgid "Default calendar display"
 msgstr ""
 
@@ -3101,6 +3105,46 @@ msgstr ""
 #: scripts/backend/build/index.js:1
 #: scripts/frontend/build/index.js:1
 msgid "Subscribe"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Plugin fields updated."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Some plugin fields need fixing before saving."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "The plugin fields could not be saved."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "The plugin fields have unsaved changes. Leave this tab and lose them?"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Fields from other plugins"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Save this calendar to display fields from other plugins."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Saving…"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Unsaved changes"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "These save with the calendar. Use the Save button here to save them on their own."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Loading fields from other plugins…"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -3878,39 +3922,7 @@ msgid "Add location"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-msgid "Plugin fields updated."
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Some plugin fields need fixing before saving."
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "The plugin fields could not be saved."
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "The plugin fields have unsaved changes. Leave this tab and lose them?"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Loading fields from other plugins…"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
 msgid "Save this event as draft to display metaboxes from other plugins."
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Saving…"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Fields from other plugins"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Unsaved changes"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -5194,6 +5206,14 @@ msgid "Descending"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
+msgid "Show event bar"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Add the calendar's top bar above the list: month navigation, Today, search and Subscribe."
+msgstr ""
+
+#: scripts/backend/build/index.js:1
 msgid "Layout & Design"
 msgstr ""
 
@@ -5769,6 +5789,14 @@ msgstr ""
 #, js-format
 msgid "%1$s, %2$s"
 msgstr ""
+
+#. translators: %s: number of events
+#: scripts/frontend/build/index.js:1
+#, js-format
+msgid "%s event"
+msgid_plural "%s events"
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: %s: RSVP status
 #: scripts/frontend/build/index.js:1
@@ -7102,15 +7130,15 @@ msgstr ""
 msgid "Event RSVP full label"
 msgstr ""
 
-#: includes/core/class-blocks.php:1582
+#: includes/core/class-blocks.php:1611
 msgid "Pagination"
 msgstr ""
 
-#: includes/core/class-blocks.php:2593
+#: includes/core/class-blocks.php:2622
 msgid "No calendar is available to display."
 msgstr ""
 
-#: includes/core/class-blocks.php:2597
+#: includes/core/class-blocks.php:2626
 msgid "Create a calendar"
 msgstr ""
 
@@ -7156,25 +7184,25 @@ msgstr ""
 msgid "%s has not finished loading, so its templates cannot be created yet."
 msgstr ""
 
-#: includes/core/class-calendar.php:437
+#: includes/core/class-calendar.php:490
 msgid "Calendar created."
 msgstr ""
 
-#: includes/core/class-calendar.php:465
+#: includes/core/class-calendar.php:522
 msgid "Calendar updated."
 msgstr ""
 
-#: includes/core/class-calendar.php:520
+#: includes/core/class-calendar.php:577
 msgid "Calendar deleted."
 msgstr ""
 
 #. translators: %s is calendar name
-#: includes/core/class-calendar.php:536
+#: includes/core/class-calendar.php:593
 #, php-format
 msgid "[Duplicate] %s"
 msgstr ""
 
-#: includes/core/class-calendar.php:554
+#: includes/core/class-calendar.php:611
 msgid "Calendar duplicated."
 msgstr ""
 
@@ -7997,7 +8025,7 @@ msgstr ""
 msgid "Date:"
 msgstr ""
 
-#: includes/core/class-scripts.php:145
+#: includes/core/class-scripts.php:409
 msgid "No events were found."
 msgstr ""
 
