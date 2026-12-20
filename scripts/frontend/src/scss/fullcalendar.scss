@@ -112,6 +112,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      // As a block of its own, a title that did not fit next to the time was
+      // dropped whole ("7pm ...") instead of being shortened.
+      .fc-event-time ~ .fc-event-title {
+        display: inline;
+      }
     }
   }
   .fc-event-selected::after,
@@ -216,6 +221,9 @@
       display: inline;
     }
   }
+  .fc-event-time wbr {
+    display: none;
+  }
   // Phone-width calendars: an event time was wider than its day and ran into
   // the next one, and one-day bars were all padding and no text.
   &.ek-grid-narrow {
@@ -241,6 +249,9 @@
       text-align: left;
       white-space: normal;
     }
+    .fc-daygrid-dot-event .fc-event-time wbr {
+      display: inline;
+    }
     .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
       flex: 0 0 0;
       width: 0;
@@ -262,6 +273,13 @@
     .fc-daygrid-body {
       --fc-daygrid-event-dot-width: 4px;
     }
+    .fc-daygrid-body .fc-daygrid-day-events {
+      margin-left: 0;
+      margin-right: 0;
+    }
+    .fc-daygrid-dot-event .fc-event-time {
+      letter-spacing: -0.3px;
+    }
     .fc-daygrid-dot-event .fc-daygrid-event-dot {
       margin: 4px 1px 0 0;
     }
@@ -269,10 +287,10 @@
       margin: 0;
     }
     .fc-timegrid .fc-col-header-cell .eventkoi-calendar-day-number {
-      min-width: 22px !important;
-      min-height: 22px !important;
+      min-width: 20px !important;
+      min-height: 20px !important;
       padding: 0 !important;
-      font-size: 13px !important;
+      font-size: 12px !important;
     }
   }
   .fc-col-header {
