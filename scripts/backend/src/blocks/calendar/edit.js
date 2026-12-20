@@ -564,6 +564,20 @@ export default function Edit({
     return null;
   };
 
+  // Whether the language puts a word for am or pm in its times by itself.
+  const hasDayPeriod = (date) => {
+    try {
+      return new Intl.DateTimeFormat(localeToUse, {
+        hour: "numeric",
+        hour12: true,
+      })
+        .formatToParts(date)
+        .some(({ type }) => type === "dayPeriod");
+    } catch {
+      return false;
+    }
+  };
+
   const formatSlotLabel = (date) => {
     if (timeFormat === "24") {
       return formatInCalendarTz(date, {
@@ -586,6 +600,11 @@ export default function Edit({
       return withoutZeroMinutes.replace(/\s?([ap])\.?m?\.?$/i, (match, part) => {
         return ` ${part.toUpperCase()}M`;
       });
+    }
+
+    // Greek, Korean, Japanese, Arabic and others write their own word for it.
+    if (hasDayPeriod(date)) {
+      return withoutZeroMinutes;
     }
 
     const numeric = withoutZeroMinutes.match(/\d{1,2}/);

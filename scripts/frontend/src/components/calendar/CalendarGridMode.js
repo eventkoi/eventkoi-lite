@@ -201,6 +201,17 @@ const heightEndingAtMidnight = (root, startTime) => {
   return Math.floor(aroundHours + hoursLeft) - 2;
 };
 
+// Whether a language puts a word for am or pm in its times by itself.
+const hasDayPeriod = (locale, date) => {
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: "numeric", hour12: true })
+      .formatToParts(date)
+      .some(({ type }) => type === "dayPeriod");
+  } catch {
+    return false;
+  }
+};
+
 // "12:30pm" may wrap before "pm" where a phone-width day is too narrow for it.
 const breakBeforeMeridiem = (text) => {
   const parts = /^(.*\d)\s?([ap]m)$/i.exec(text);
@@ -595,6 +606,11 @@ export function CalendarGridMode({
       return withoutZeroMinutes.replace(/\s?([ap])\.?m?\.?$/i, (match, part) => {
         return ` ${part.toUpperCase()}M`;
       });
+    }
+
+    // Greek, Korean, Japanese, Arabic and others write their own word for it.
+    if (hasDayPeriod(localeToUse, date)) {
+      return withoutZeroMinutes;
     }
 
     const numeric = withoutZeroMinutes.match(/\d{1,2}/);

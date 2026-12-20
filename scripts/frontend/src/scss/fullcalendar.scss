@@ -432,6 +432,8 @@
   }
   .fc-timegrid-axis-cushion {
     font-size: 15px;
+    // FullCalendar stops this at 60px, which cut "Ganztägig" off.
+    min-width: min-content;
   }
   .fc-timegrid-col .fc-event-main {
     padding: 4px 6px;
