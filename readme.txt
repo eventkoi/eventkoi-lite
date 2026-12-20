@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.6.1
+Stable tag: 1.5.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,15 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.6.2 – Date, language and phone fixes – 2026-12-20 =
+* Improvement: Calendars and event pages have proper spacing on more themes, and their text stays readable on dark backgrounds.
+* Improvement: The calendar, the RSVP form, event buttons and the admin fit better on phones.
+* Fix: Dates and times are correct on sites that use formats such as 14h30, 2 de diciembre de 2026 or December 2nd, 2026.
+* Fix: Calendar day names appear in Chinese, Tamil, Urdu and other languages that showed them in English.
+* Fix: The calendar uses the site language for am and pm, and no longer shows them twice in the week view.
+* Fix: Event pop-ups, the share box, the RSVP form, menus and arrows display correctly in right-to-left languages.
+* Fix: The all-day label in the week view is no longer cut off.
+
 = 1.5.6.1 – Faster calendar, cleaner week view and checkout fixes – 2026-12-20 =
 * Improvement: Moving between months and weeks is faster, and events stay on screen while new ones load.
 * Improvement: A cleaner week view. Longer event names wrap, short events show their name first and the all-day row is slimmer.
@@ -271,15 +280,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 = 1.5.5.1 – Minor text updates – 2026-12-07 =
 * Improvement: Minor text updates.
 
-= 1.5.5.0 – Block editor for event descriptions, email tags and fixes – 2026-12-06 =
-* New: An Edit in block editor button in the event description toolbar. Build the description with WordPress blocks and switch back to the simple editor at any time.
-* Improvement: Email tags. The attendee name is always the full name and prints nothing when there is no name, the event location lists every location, and three tags have clearer names: additional_guests, ticket_details and main_checkin_code. The old names keep working, and every available tag is listed in the email settings.
-* Fix: Opening the Add event screen and leaving no longer creates empty Untitled event drafts.
-* Fix: All-day events over several dates show their dates on older iPhones.
-* Fix: The Beaver Builder calendar module keeps its settings and class names in the editor.
-* Fix: Card and box borders are a visible light grey again in the admin and on event pages.
-
 == Upgrade Notice ==
 
-= 1.5.6.1 =
-Faster calendar, cleaner week view, event images in WooCommerce checkout and security hardening for ticket checkout.
+= 1.5.6.2 =
+Fixes wrong dates and times on sites that use French, Spanish, Portuguese or December 2nd style formats, plus language, phone and theme fixes.
