@@ -33,7 +33,8 @@
         }
 
         .wp-block-button {
-          flex: 1 1 auto;
+          flex: 1 1 0;
+          min-width: max-content;
           margin: 0;
         }
 
@@ -206,6 +207,37 @@ main.eventkoi-main {
   box-sizing: border-box;
   padding-left: var(--wp--style--root--padding-left, 30px);
   padding-right: var(--wp--style--root--padding-right, 30px);
+}
+
+// The space around the calendar page's title came from the theme's headings.
+// Many themes give those none, so the title stood against the site's header
+// and the list's toolbar. These margins merge with the theme's own, so a theme
+// that has more keeps it.
+main.eventkoi-main {
+  margin-top: 30px;
+  margin-bottom: 30px;
+
+  > .eventkoi-title {
+    margin-bottom: 16px;
+  }
+}
+
+.wp-site-blocks > main.eventkoi-main {
+  margin-bottom: 0;
+}
+
+// On classic themes the space goes inside our own box. As a margin it slipped
+// out of a theme's white content box (Beaver Builder theme), and our page
+// started right at that box's edge.
+main.eventkoi-main:not(.wp-site-blocks > main) {
+  margin-top: 0;
+  padding-top: 30px;
+}
+
+.eventkoi-front.eventkoi-legacy,
+.eventkoi-front.eventkoi-classic-page {
+  margin-top: 0 !important;
+  padding-top: 40px;
 }
 
 // The scoped preflight zeroes input borders, which left a locked event's
@@ -413,4 +445,56 @@ main.eventkoi-main {
 // rule above would give it the body's, made for running text.
 :where(.eventkoi_divi_event.eventkoi-title) .eventkoi-data {
   line-height: inherit;
+}
+
+// Themes that reset every element (OceanWP, Total) took the line off our
+// boxes: our width utility was left without a style to draw.
+:where(.eventkoi-front) :is(.border, .border-t, .border-r, .border-b, .border-l, .border-y, .border-x, .border-2):where(:not(.border-dashed, .border-dotted, .border-none)) {
+  border-style: solid;
+  border-color: #e5e7eb;
+}
+
+// Themes color form labels for their own pages (Bricks uses a pale grey).
+:where(#eventkoi-portal-host) [role="dialog"] label {
+  color: inherit;
+}
+
+// Popups focus their first control when they open. Themes that outline every
+// focused element drew a box around it after a tap or a click too.
+:where(#eventkoi-portal-host) :is(a, button):focus:not(:focus-visible) {
+  outline: none;
+}
+
+// A theme that limits the width of grouped blocks (Twenty Twenty-One) squeezed
+// the calendar on its own page, away from the title.
+main.eventkoi-main > .eventkoi-front > .wp-block-group__inner-container > * {
+  max-width: none !important;
+}
+
+// Room between blocks on classic themes whose paragraphs and headings have
+// none. An empty block lets its margin merge with the ones around it, so a
+// theme that has more space than this keeps exactly what it had.
+.eventkoi-min-gap {
+  margin: 20px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+
+  .eventkoi-series-card .wp-block-column > & {
+    margin-top: 6px !important;
+  }
+}
+
+// The outline of our light grey buttons disappears on a tinted page.
+.ek-on-tint .wp-block-button__link[style*="border-color:#dcdcdc"] {
+  border-color: rgb(0 0 0 / 0.2) !important;
+}
+
+// Dark pages, see page-tone.js. The event's date box is light whatever the
+// theme is, so its text can't follow the theme's light text.
+.ek-on-dark [style*="background-color:#f3f3f3"] {
+  color: #1e1e1e;
+}
+
+.eventkoi-page-dark #eventkoi-portal-host {
+  color: #1e1e1e;
 }

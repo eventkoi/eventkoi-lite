@@ -18,6 +18,7 @@ import "@/googlemap";
 import "@/share";
 import "@/tour";
 import "@/local-timezone";
+import "@/page-tone";
 import "@/rsvp";
 import "@/tickets";
 import "@/checkin";

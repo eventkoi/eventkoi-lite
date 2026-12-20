@@ -311,6 +311,36 @@ class Template {
 	}
 
 	/**
+	 * Put a smallest space between the parts of our series page.
+	 *
+	 * Classic themes ignore the spacing in our block markup and leave it to the
+	 * margins of their own paragraphs and headings. Some have none (Kadence,
+	 * Divi), and everything stuck together.
+	 *
+	 * @param string $content Block markup of our default series layout.
+	 * @return string
+	 */
+	public static function add_min_gaps( $content ) {
+		if ( wp_is_block_theme() ) {
+			return $content;
+		}
+
+		$gap = '<div class="eventkoi-min-gap" aria-hidden="true"></div>';
+
+		$content = str_replace( '<div class="wp-block-group eventkoi-front" style="margin-top:40px', '<div class="wp-block-group eventkoi-front eventkoi-classic-page" style="margin-top:40px', $content );
+
+		return (string) preg_replace(
+			array(
+				'/(<!-- wp:heading \{"level":1\} -->|<!-- wp:paragraph -->\s*<p>Starts on|<!-- wp:buttons |<!-- wp:paragraph \{"metadata"|<!-- wp:query \{)/',
+				'/(<!-- wp:eventkoi\/event-data \{"field")/',
+				'/(<!-- \/wp:columns -->)(<\/div>\s*<!-- \/wp:group -->\s*<!-- \/wp:eventkoi\/event-query-item -->)/',
+			),
+			array( $gap . '$1', $gap . '$1', '$1' . $gap . '$2' ),
+			$content
+		);
+	}
+
+	/**
 	 * Whether the theme gives a block type a spacing of its own.
 	 *
 	 * WordPress answers with all of the theme's styles when the block has none.

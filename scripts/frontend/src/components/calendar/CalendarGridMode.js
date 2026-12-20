@@ -919,7 +919,7 @@ export function CalendarGridMode({
     <>
       <div
         ref={gridWrapRef}
-        className="relative"
+        className="eventkoi-calendar-grid relative"
         style={calendarAccent ? { "--ek-calendar-accent": calendarAccent } : undefined}
       >
       <FullCalendar
@@ -1041,8 +1041,8 @@ export function CalendarGridMode({
                 <span
                   className={
                     isToday
-                      ? "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-muted px-2 text-base font-semibold"
-                      : "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-transparent px-2 text-base font-semibold"
+                      ? "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-muted px-2 text-base font-semibold"
+                      : "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-transparent px-2 text-base font-semibold"
                   }
                 >
                   {dayNum}

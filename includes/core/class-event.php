@@ -6590,7 +6590,7 @@ class Event {
 			. '<!-- /wp:query-no-results --></div>'
 			. '<!-- /wp:query -->';
 
-		$output = do_blocks( Template::mark_series_cards( Template::space_out_blocks( $markup ) ) );
+		$output = do_blocks( Template::add_min_gaps( Template::mark_series_cards( Template::space_out_blocks( $markup ) ) ) );
 
 		return apply_filters( 'eventkoi_rendered_event_series_dates', $output, self::$event_id, self::$event );
 	}
