@@ -1523,6 +1523,23 @@ function eventkoi_resolved_date_format(): string {
 }
 
 /**
+ * WordPress's words for am and pm in the site's language.
+ *
+ * @return array<string, string>
+ */
+function eventkoi_get_meridiem_words() {
+	global $wp_locale;
+
+	$words = array();
+
+	foreach ( array( 'am', 'pm', 'AM', 'PM' ) as $key ) {
+		$words[ $key ] = $wp_locale instanceof WP_Locale ? (string) $wp_locale->get_meridiem( $key ) : $key;
+	}
+
+	return $words;
+}
+
+/**
  * Resolve the time format EventKoi should use for time-only renders.
  *
  * Precedence:

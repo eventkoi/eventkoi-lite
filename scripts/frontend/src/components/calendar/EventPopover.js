@@ -43,6 +43,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { __ } from "@wordpress/i18n";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 
 function formatTime(iso, tz = "utc", locale, timeFormatPref) {
   const effectiveLocale =
@@ -63,11 +64,7 @@ function formatTime(iso, tz = "utc", locale, timeFormatPref) {
 
   let formatted = dt.toFormat(luxonTimeFormat);
 
-  if (wpTimeFormatRaw.includes("A")) {
-    formatted = formatted.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-  } else if (wpTimeFormatRaw.includes("a")) {
-    formatted = formatted.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-  }
+  formatted = localizeMeridiem(formatted, wpTimeFormatRaw);
 
   return formatted;
 }

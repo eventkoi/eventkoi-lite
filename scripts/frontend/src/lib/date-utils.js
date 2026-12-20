@@ -1,6 +1,7 @@
 import { __, sprintf } from "@wordpress/i18n";
 import { DateTime } from "luxon";
 import { toLocaleTag } from "./locale-tag";
+import { localizeMeridiem } from "./meridiem";
 
 /**
  * Safely convert a WordPress/PHP date/time format to Luxon.
@@ -144,11 +145,7 @@ export function buildTimeline(event, wpTz, timeFormat = "12") {
 
     let formatted = dt.toFormat(wpTimeFormat);
 
-    if (wpRawTimeFormat.includes("A")) {
-      formatted = formatted.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-    } else if (wpRawTimeFormat.includes("a")) {
-      formatted = formatted.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-    }
+    formatted = localizeMeridiem(formatted, wpRawTimeFormat);
 
     return formatted;
   };

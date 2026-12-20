@@ -13,6 +13,7 @@ import { Loader2, Search } from "lucide-react";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 
 function isTruthy(value) {
   return value === true || value === 1 || value === "1" || value === "true";
@@ -112,11 +113,7 @@ function formatSearchDate(event, timezone, timeFormat) {
   const formatTime = (dt) => {
     let formatted = dt.toFormat(luxonTimeFormat);
 
-    if (wpTimeFormat.includes("A")) {
-      formatted = formatted.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-    } else if (wpTimeFormat.includes("a")) {
-      formatted = formatted.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-    }
+    formatted = localizeMeridiem(formatted, wpTimeFormat);
 
     return formatted;
   };

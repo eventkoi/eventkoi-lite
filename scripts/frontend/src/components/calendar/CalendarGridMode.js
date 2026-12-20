@@ -2,6 +2,12 @@
 
 import { EventPopover } from "@/components/calendar/EventPopover";
 import { toGridLocale } from "@/lib/locale-tag";
+import {
+  getHourMeridiem,
+  hasLeadingMeridiem,
+  localizeMeridiem,
+  withMeridiem,
+} from "@/lib/meridiem";
 import { watchPlainCalendarLinks } from "@/lib/calendar-plain-links";
 import { Skeleton } from "@/components/ui/skeleton";
 import { wpToLuxonFormat } from "@/lib/date-utils";
@@ -317,15 +323,7 @@ export function CalendarGridMode({
       .setLocale(localeToUse)
       .toFormat(wpToLuxonFormat(resolvedWpTimeFormat));
 
-    if (resolvedWpTimeFormat.includes("A")) {
-      formatted = formatted.replace(/\b(am|pm)\b/g, (match) =>
-        match.toUpperCase()
-      );
-    } else if (resolvedWpTimeFormat.includes("a")) {
-      formatted = formatted.replace(/\b(AM|PM)\b/g, (match) =>
-        match.toLowerCase()
-      );
-    }
+    formatted = localizeMeridiem(formatted, resolvedWpTimeFormat);
 
     return formatted;
   };
@@ -421,17 +419,19 @@ export function CalendarGridMode({
     if (timeFormat === "24") {
       return `${sStr} – ${eStr}`;
     }
-    const sP = start.hour < 12 ? "am" : "pm";
-    const eP = end.hour < 12 ? "am" : "pm";
-    if (sP === eP) {
-      return `${sStr} – ${eStr}${eP}`;
+    const startTime = withMeridiem(sStr, start.hour, resolvedWpTimeFormat);
+    const endTime = withMeridiem(eStr, end.hour, resolvedWpTimeFormat);
+    if (start.hour < 12 === end.hour < 12) {
+      return hasLeadingMeridiem(resolvedWpTimeFormat)
+        ? `${startTime} – ${eStr}`
+        : `${sStr} – ${endTime}`;
     }
-    return `${sStr}${sP} – ${eStr}${eP}`;
+    return `${startTime} – ${endTime}`;
   };
   const formatCompactStart = (dt) => {
     const core = formatCompactTime(dt);
     if (timeFormat === "24") return core;
-    return `${core}${dt.hour < 12 ? "am" : "pm"}`;
+    return withMeridiem(core, dt.hour, resolvedWpTimeFormat);
   };
   const formatCalendarTimeRange = (arg) => {
     const startDt = toCalendarDateTime(arg.event.start, arg.event.startStr);
@@ -473,12 +473,8 @@ export function CalendarGridMode({
         return __("Full day", "eventkoi-lite");
       }
       const endDay = formatCalendarEndDay(arg.event.end, arg.event.endStr);
-      const sCompact = formatCompactTime(startDt);
-      const eCompact = formatCompactTime(endDt);
-      const sP = timeFormat === "24" ? "" : startDt.hour < 12 ? "am" : "pm";
-      const eP = timeFormat === "24" ? "" : endDt.hour < 12 ? "am" : "pm";
-      const startPart = `${sCompact}${sP}`;
-      const endPart = `${eCompact}${eP}`;
+      const startPart = formatCompactStart(startDt);
+      const endPart = formatCompactStart(endDt);
       return endDay
         ? `${startPart} – ${endDay} ${endPart}`
         : `${startPart} – ${endPart}`;
@@ -596,7 +592,7 @@ export function CalendarGridMode({
     // is never shown (a French "10" is indistinguishable from a count).
     if (/([ap])\.?m?\.?$/i.test(withoutZeroMinutes)) {
       return withoutZeroMinutes.replace(/\s?([ap])\.?m?\.?$/i, (match, part) => {
-        return ` ${part.toUpperCase()}M`;
+        return ` ${getHourMeridiem(part.toLowerCase() === "a" ? 0 : 12)}`;
       });
     }
 
@@ -618,7 +614,7 @@ export function CalendarGridMode({
       return withoutZeroMinutes;
     }
 
-    return `${withoutZeroMinutes} ${hour24 < 12 ? "AM" : "PM"}`;
+    return `${withoutZeroMinutes} ${getHourMeridiem(hour24)}`;
   };
 
   const normalizeTimeValue = (value) => {
@@ -1027,9 +1023,13 @@ export function CalendarGridMode({
 
           // For week/day views → two lines: weekday + bold number
           if (view.type.startsWith("timeGrid")) {
-            const dayNum = formatHeaderDate(date, {
+            const fullDayNum = formatHeaderDate(date, {
               day: "numeric",
             });
+            // "21日" takes two lines in a phone's narrow day, the number is enough.
+            const dayNum = compactHeaders
+              ? fullDayNum.replace(/[日일]$/, "")
+              : fullDayNum;
             const dayKey = formatHeaderDate(date, {
               year: "numeric",
               month: "2-digit",

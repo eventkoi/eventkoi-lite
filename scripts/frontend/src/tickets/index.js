@@ -35,6 +35,7 @@ import {
 import publicApi, { resolvePublicRestUrl } from "@/lib/public-api";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 import { revealCheckoutNotice } from "./reveal-checkout-notice";
 
 function getSiteTimezone() {
@@ -104,11 +105,7 @@ function formatTicketSaleDateTime(value) {
 
   let time = dt.toFormat(wpToLuxonFormat(wpTimeFormat));
 
-  if (wpTimeFormat.includes("A")) {
-    time = time.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-  } else if (wpTimeFormat.includes("a")) {
-    time = time.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-  }
+  time = localizeMeridiem(time, wpTimeFormat);
 
   return `${dt.toFormat(wpToLuxonFormat(wpDateFormat))}, ${time}`;
 }

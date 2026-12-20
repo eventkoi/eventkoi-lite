@@ -5,6 +5,7 @@ import {
   wpToLuxonFormat,
 } from "@/lib/date-utils";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 
 const shouldAutoDetect =
   typeof window !== "undefined" &&
@@ -32,15 +33,7 @@ const localeToUse =
     : "en";
 
 function applyMeridiemCasing(value) {
-  if (wpTimeFormatRaw.includes("A")) {
-    return value.replace(/\b(am|pm)\b/g, (match) => match.toUpperCase());
-  }
-
-  if (wpTimeFormatRaw.includes("a")) {
-    return value.replace(/\b(AM|PM)\b/g, (match) => match.toLowerCase());
-  }
-
-  return value;
+  return localizeMeridiem(value, wpTimeFormatRaw);
 }
 
 function getPageEventZone() {
