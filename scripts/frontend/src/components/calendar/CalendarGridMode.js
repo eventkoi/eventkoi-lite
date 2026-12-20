@@ -152,9 +152,28 @@ const cascadeTimegridColumn = (col) => {
   });
 };
 
+// Week cards show as many title lines as fit under the time. Below 60px there
+// is no room for a time, and below 30px a name would break letter by letter.
+const markTimegridCards = (root) => {
+  root.querySelectorAll(".fc-timegrid-event").forEach((card) => {
+    const width = card.offsetWidth;
+    card.classList.toggle("ek-narrow-card", width > 0 && width < 60);
+    const title = card.querySelector(".fc-event-title");
+    if (!title || card.classList.contains("fc-timegrid-event-short")) return;
+    const time = width < 60 ? null : card.querySelector(".fc-event-time");
+    const line = parseFloat(window.getComputedStyle(title).lineHeight) || 17;
+    const room = card.offsetHeight - (time?.offsetHeight || 0) - 9;
+    const lines = width < 30 ? 1 : Math.max(1, Math.floor(room / line));
+    card.style.setProperty("--ek-title-lines", String(lines));
+  });
+};
+
 const cascadeTimegrid = (root) => {
-  const cols = (root || document).querySelectorAll(".fc-timegrid-col-events");
-  cols.forEach(cascadeTimegridColumn);
+  const scope = root || document;
+  scope
+    .querySelectorAll(".fc-timegrid-col-events")
+    .forEach(cascadeTimegridColumn);
+  markTimegridCards(scope);
 };
 
 export function CalendarGridMode({

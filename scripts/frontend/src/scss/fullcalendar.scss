@@ -36,6 +36,29 @@
   &.fc tr.fc-scrollgrid-section-body:not(.fc-scrollgrid-section-liquid) td.fc-day {
     border-bottom: 0;
   }
+  // The outer frame runs past the last day and around the scrollbar, which
+  // stacked two or three lines on the right. The days' own lines close the
+  // grid, so the frame's right side goes.
+  &.fc .fc-scrollgrid-section-body > td {
+    border-right: 0;
+  }
+  &.fc .fc-timegrid .fc-scrollgrid-section-body > td {
+    border-bottom: 0;
+  }
+  &.fc .fc-timegrid .fc-daygrid-body {
+    border-bottom: 1px solid var(--fc-border-color);
+  }
+  // Bottom line of the hours, as wide as the days and not the scrollbar.
+  .fc-timegrid-body::after {
+    content: "";
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: block;
+    height: 1px;
+    margin-top: -1px;
+    background: var(--fc-border-color);
+  }
   table {
     margin-bottom: 0;
   }
@@ -60,6 +83,7 @@
       background-color: transparent !important;
       .fc-event-title {
         text-align: left;
+        text-overflow: ellipsis;
       }
     }
     // Block-bar events (all-day / multi-day) already paint their full
@@ -78,6 +102,10 @@
       min-height: 22px;
       font-weight: 500;
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18) !important;
+      .fc-event-main {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .fc-event-title,
       .fc-event-title-container {
         white-space: nowrap;
@@ -105,6 +133,14 @@
   }
   .fc-daygrid-day-events {
     margin: 6px 4px 4px;
+  }
+  // The all-day row in week view only needs room for what is in it.
+  .fc-timegrid .fc-daygrid-day-frame {
+    min-height: 34px;
+  }
+  .fc-timegrid .fc-daygrid-day-events {
+    min-height: 0;
+    margin: 4px;
   }
   .fc-daygrid-day-events .fc-daygrid-event-harness {
     margin-top: 2px;
@@ -320,6 +356,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
+      // Themes set tall lines on the page, which pushed the time and the title
+      // apart.
+      line-height: 1.3;
     }
     // Multi-day continuation bars (Sat/Sun of a Fri-Sun event) span the
     // whole column from 00:00, so the title would scroll off-screen as
@@ -331,6 +370,15 @@
       position: sticky;
       top: 4px;
     }
+  }
+  // A card tall enough for it shows the whole title over several lines.
+  // markTimegridCards() works out how many fit.
+  .fc-timegrid-event:not(.fc-timegrid-event-short) .fc-event-main .fc-event-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--ek-title-lines, 1);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   // Short events (FullCalendar marks them fc-timegrid-event-short, using the
   // eventShortHeight we set in CalendarGridMode) are too short for the
@@ -360,10 +408,30 @@
       display: inline-block;
       margin: 0;
     }
+    // The name comes first and keeps its room, the time takes what is left:
+    // the card's place in the grid already tells the time.
     .fc-event-title {
       position: static;
+      order: -1;
+      flex: 0 1 auto;
       min-width: 0;
     }
+    .fc-event-time {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .fc-event-time::after {
+      content: none;
+    }
+  }
+  // Phone columns and overlapping cards: no room for a readable time next to
+  // the name, so it stays for screen readers only.
+  .fc-timegrid-event.ek-narrow-card .fc-event-time {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   // Google-Calendar-style cards for timegrid events. Cascade indent +
   // z-index are set inline by cascadeTimegridColumn().
@@ -380,8 +448,7 @@
   // Subtle warm-grey tint for days NOT in the user's configured
   // working_days setting (Settings → Working days). Matches Google's
   // weekend tint pattern but respects custom work-week schedules.
-  td.ek-non-working-day,
-  .ek-non-working-day .fc-timegrid-col-frame {
+  td.ek-non-working-day {
     background-color: rgb(0 0 0 / 0.024);
   }
   // Google-Calendar-style "now" indicator: thin red line across all
@@ -426,8 +493,12 @@
     .fc-scroller {
     overflow: hidden !important;
   }
-  .fc-timegrid .fc-scroller {
-    scrollbar-width: thin;
+  // Chrome draws its own lane with side lines once scrollbar-width is set, so
+  // only browsers without the slim style below get it.
+  @supports not selector(::-webkit-scrollbar) {
+    .fc-timegrid .fc-scroller {
+      scrollbar-width: thin;
+    }
   }
   .fc-timegrid .fc-scroller::-webkit-scrollbar {
     width: 6px;

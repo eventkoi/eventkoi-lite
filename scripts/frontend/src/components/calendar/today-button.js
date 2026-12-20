@@ -19,7 +19,7 @@ export function TodayButton({ calendarApi, setCurrentDate, isTodayInRange }) {
     <Button
       variant="outline"
       className={cn(
-        "eventkoi-calendar-today border-solid box-border font-normal shadow-none cursor-pointer shrink-0",
+        "eventkoi-calendar-today border-solid border-border box-border font-normal shadow-none cursor-pointer shrink-0",
         "rounded disabled:opacity-100 disabled:bg-background disabled:text-muted-foreground/50 text-foreground"
       )}
       disabled={isTodayInRange}
