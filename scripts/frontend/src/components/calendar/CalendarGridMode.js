@@ -201,6 +201,21 @@ const heightEndingAtMidnight = (root, startTime) => {
   return Math.floor(aroundHours + hoursLeft) - 2;
 };
 
+// FullCalendar keeps room for the browser's normal scrollbar, but ours is
+// slimmer, which left an empty lane beside the last day. The stylesheet fills
+// it using the width the scrollbar really takes.
+const measureScrollLane = (root) => {
+  const scroller = root
+    .querySelector(".fc-timegrid-body")
+    ?.closest(".fc-scroller");
+  if (scroller) {
+    root.style.setProperty(
+      "--ek-scroll-lane",
+      `${scroller.offsetWidth - scroller.clientWidth}px`
+    );
+  }
+};
+
 export function CalendarGridMode({
   descriptionSource,
   calendarRef,
@@ -252,6 +267,7 @@ export function CalendarGridMode({
     const update = () => {
       const width = root.offsetWidth;
       setCompactHeaders(width > 0 && width < 360);
+      measureScrollLane(root);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -654,6 +670,7 @@ export function CalendarGridMode({
       setFittedHeight(height);
     }
     api.scrollToTime?.(scrollTime);
+    measureScrollLane(api.el);
   };
 
   // A new height leaves the hours where they were, so line them up again.

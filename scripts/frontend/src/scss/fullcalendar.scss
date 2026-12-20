@@ -517,6 +517,16 @@
   .fc-timegrid .fc-scroller::-webkit-scrollbar-track {
     background: transparent;
   }
+  // The days reach up to the scrollbar, see measureScrollLane().
+  .fc-timegrid .fc-timegrid-body,
+  .fc-timegrid .fc-timegrid-body table,
+  .fc-timegrid .fc-daygrid-body table {
+    width: 100% !important;
+  }
+  .fc-timegrid .fc-col-header,
+  .fc-timegrid .fc-daygrid-body {
+    width: calc(100% - var(--ek-scroll-lane, 0px)) !important;
+  }
   .fc-scrollgrid-section-sticky > * {
     background-color: white;
   }
