@@ -105,6 +105,9 @@ export function useCalendarData({
   const calendarSeededRef = useRef(false);
   const hasLoadedView = useRef(false);
   const viewRequestIdRef = useRef(0);
+  const listRequestIdRef = useRef(0);
+  const displayRef = useRef(display);
+  displayRef.current = display;
   const rangeCacheRef = useRef(new Map());
   // range key -> in-flight prefetch promise
   const inflightRef = useRef(new Map());
@@ -313,7 +316,10 @@ export function useCalendarData({
 
       if (!hasLoadedView.current) {
         hasLoadedView.current = true;
-        loadAllEvents();
+        // The List tab loads its own events, so leave those alone.
+        if (displayRef.current !== "list") {
+          loadAllEvents();
+        }
       }
     } catch (err) {
       console.error("Failed to load events for view", err);
@@ -400,6 +406,10 @@ export function useCalendarData({
   };
 
   const loadAllEvents = async () => {
+    // Fast month clicks can answer out of order. Only the latest one counts.
+    const requestId = listRequestIdRef.current + 1;
+    listRequestIdRef.current = requestId;
+
     try {
       if (display === "list") {
         setLoading(true);
@@ -434,6 +444,10 @@ export function useCalendarData({
         method: "get",
       });
 
+      if (requestId !== listRequestIdRef.current) {
+        return;
+      }
+
       // A search returns a flat set of matches across all dates (capped
       // server-side), not a paginated window, so render it as-is.
       if (listSearch) {
@@ -461,9 +475,11 @@ export function useCalendarData({
       setListHasMore(firstPageEvents.length < total);
     } catch (err) {
       console.error("Failed to load all events", err);
-      setLoadError(true);
+      if (requestId === listRequestIdRef.current) {
+        setLoadError(true);
+      }
     } finally {
-      if (display === "list") {
+      if (display === "list" && requestId === listRequestIdRef.current) {
         setLoading(false);
       }
     }
@@ -480,6 +496,7 @@ export function useCalendarData({
     }
 
     const nextPage = listPage + 1;
+    const requestId = listRequestIdRef.current;
 
     try {
       setListLoadingMore(true);
@@ -523,6 +540,11 @@ export function useCalendarData({
         await new Promise((resolve) => {
           window.setTimeout(resolve, 3000);
         });
+      }
+
+      // The month or search changed meanwhile, so these rows belong elsewhere.
+      if (requestId !== listRequestIdRef.current) {
+        return;
       }
 
       const rawNextEvents = Array.isArray(response.events) ? response.events : [];
@@ -580,7 +602,8 @@ export function useCalendarData({
   // Debounced search refetch for list mode. Skips the initial mount (handled by
   // the effect above) and re-runs on every later search change, including
   // clearing the box, which restores the full list.
-  // Month navigation moves the list's date window, so reload when it changes.
+  // Month navigation moves the list's date window, and opening the List tab
+  // needs the list's own events and order, so reload when either changes.
   // Skips the initial mount, which the effect above already handles.
   const listRangeInitRef = useRef(false);
   useEffect(() => {
@@ -593,7 +616,7 @@ export function useCalendarData({
     }
     loadAllEvents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dateStart, dateEnd]);
+  }, [display, dateStart, dateEnd]);
 
   const listSearchInitRef = useRef(false);
   useEffect(() => {
