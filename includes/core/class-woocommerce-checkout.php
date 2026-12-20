@@ -489,15 +489,19 @@ class WooCommerce_Checkout {
 		}
 
 		$checkout_data = WC()->session ? WC()->session->get( self::SESSION_KEY ) : null;
-		$image         = Event::get_image_for( $checkout_data['event_id'] ?? 0, $checkout_data['instance_ts'] ?? 0 );
-		$src           = '' !== $image['url'] ? $image['url'] : includes_url( 'images/blank.gif' );
-		$thumbnail     = $image['id'] ? wp_get_attachment_image_url( $image['id'], 'woocommerce_thumbnail' ) : '';
+		$event_id      = absint( $checkout_data['event_id'] ?? 0 );
+
+		// The image of an event this visitor can't open stays hidden.
+		$can_view = ( 'publish' === get_post_status( $event_id ) && ! post_password_required( $event_id ) ) || current_user_can( 'edit_post', $event_id );
+		$image    = Event::get_image_for( $can_view ? $event_id : 0, $checkout_data['instance_ts'] ?? 0 );
+		$src      = '' !== $image['url'] ? $image['url'] : includes_url( 'images/blank.gif' );
+		$thumb    = $image['id'] ? wp_get_attachment_image_url( $image['id'], 'woocommerce_thumbnail' ) : '';
 
 		return array(
 			(object) array(
 				'id'        => $image['id'],
 				'src'       => $src,
-				'thumbnail' => $thumbnail ? $thumbnail : $src,
+				'thumbnail' => $thumb ? $thumb : $src,
 				'srcset'    => '',
 				'sizes'     => '',
 				'name'      => '',
