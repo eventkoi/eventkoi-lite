@@ -1825,10 +1825,35 @@ class Event {
 	}
 
 	/**
+	 * This plugin's own copy of a picture that ships with it.
+	 *
+	 * The sample event saves its picture's full address, folder included. Once
+	 * that folder is gone, as when Lite is deleted after moving to Pro, the
+	 * address breaks although the same file ships here. Anything else, like a
+	 * customer's own upload, comes back unchanged.
+	 *
+	 * @param string $url Saved picture address.
+	 * @return string
+	 */
+	private static function own_asset_url( $url ) {
+		$path = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
+
+		if ( ! preg_match( '#/plugins/[^/]+/templates/assets/([A-Za-z0-9_./-]+)$#', $path, $match ) || false !== strpos( $match[1], '..' ) ) {
+			return $url;
+		}
+
+		if ( ! is_file( EVENTKOI_PLUGIN_DIR . 'templates/assets/' . $match[1] ) ) {
+			return $url;
+		}
+
+		return EVENTKOI_PLUGIN_URL . 'templates/assets/' . $match[1];
+	}
+
+	/**
 	 * Get event image.
 	 */
 	public static function get_image() {
-		$image = get_post_meta( self::$event_id, 'image', true );
+		$image = self::own_asset_url( get_post_meta( self::$event_id, 'image', true ) );
 
 		if ( empty( $image ) ) {
 			$thumb_id = get_post_thumbnail_id( self::$event_id );
