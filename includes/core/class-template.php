@@ -44,6 +44,7 @@ class Template {
 		add_filter( 'template_include', array( __CLASS__, 'force_instance_block_template' ), 50 );
 		add_filter( 'template_include', array( __CLASS__, 'maybe_force_series_template' ), 52 );
 		add_filter( 'template_include', array( __CLASS__, 'maybe_inject_rsvp_block_template_content' ), 60 );
+		add_filter( 'template_include', array( __CLASS__, 'maybe_space_out_default_template' ), 10001 );
 		add_filter( 'template_include', array( __CLASS__, 'maybe_force_bb_layout_editor_template' ), 40 );
 		add_filter( 'single_template', array( __CLASS__, 'maybe_force_bb_layout_editor_template' ), 40 );
 		add_filter( 'singular_template', array( __CLASS__, 'maybe_force_bb_layout_editor_template' ), 40 );
@@ -219,6 +220,105 @@ class Template {
 		}
 
 		return $single;
+	}
+
+	/**
+	 * Space out our own event page templates on themes that have no spacing.
+	 *
+	 * Runs last, on the template the event page is about to show. One that was
+	 * edited in the Site Editor, or that comes from the theme, is never touched.
+	 *
+	 * @param string $template Template file path.
+	 * @return string
+	 */
+	public static function maybe_space_out_default_template( $template ) {
+		if ( ! wp_is_block_theme() || ! is_singular( 'eventkoi_event' ) ) {
+			return $template;
+		}
+
+		global $_wp_current_template_id, $_wp_current_template_content;
+
+		if ( empty( $_wp_current_template_id ) || empty( $_wp_current_template_content ) ) {
+			return $template;
+		}
+
+		$block_template = get_block_template( $_wp_current_template_id );
+
+		if ( $block_template && 'plugin' === $block_template->source && empty( $block_template->wp_id ) ) {
+			$_wp_current_template_content = self::space_out_blocks( $_wp_current_template_content );
+		}
+
+		return $template;
+	}
+
+	/**
+	 * Add spacing to our own event page markup on themes that have none.
+	 *
+	 * Our buttons, date cards and their columns leave the space between blocks
+	 * to the theme. A theme that sets it to 0 made them touch. Only that case is
+	 * changed: with any other theme the markup comes back exactly as it was, and
+	 * a block type the theme gives its own spacing is left alone.
+	 *
+	 * @param string $content Block markup of one of our default layouts.
+	 * @return string
+	 */
+	public static function space_out_blocks( $content ) {
+		if ( ! wp_is_block_theme() || ! self::is_zero_gap( wp_get_global_styles( array( 'spacing', 'blockGap' ) ) ) ) {
+			return $content;
+		}
+
+		$card   = '<div class="wp-block-group eventkoi-event-loop-card">';
+		$spaced = array(
+			'core/buttons' => array(
+				'<!-- wp:buttons {"layout":{"type":"flex","flexWrap":"wrap"}} -->' => '<!-- wp:buttons {"layout":{"type":"flex","flexWrap":"wrap"},"style":{"spacing":{"blockGap":"10px"}}} -->',
+				'<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"right","flexWrap":"wrap"}} -->' => '<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"right","flexWrap":"wrap"},"style":{"spacing":{"blockGap":"10px"}}} -->',
+			),
+			'core/columns' => array(
+				$card . '<!-- wp:columns -->' => $card . '<!-- wp:columns {"style":{"spacing":{"blockGap":{"top":"15px","left":"30px"}}}} -->',
+				'<!-- wp:columns {"style":{"spacing":{"blockGap":{"left":"30px"}}}} -->' => '<!-- wp:columns {"style":{"spacing":{"blockGap":{"top":"30px","left":"30px"}}}} -->',
+			),
+			'core/column'  => array(
+				'<!-- wp:column {"width":"70%"} -->' => '<!-- wp:column {"width":"70%","style":{"spacing":{"blockGap":"8px"}}} -->',
+			),
+		);
+
+		foreach ( $spaced as $block_name => $markup ) {
+			if ( ! self::has_own_gap( $block_name ) ) {
+				$content = strtr( $content, $markup );
+			}
+		}
+
+		// The event loop prints its own list, which takes no spacing from the
+		// theme's block settings, so the cards carry it themselves.
+		return str_replace( $card, '<div class="wp-block-group eventkoi-event-loop-card" style="margin-bottom:30px">', $content );
+	}
+
+	/**
+	 * Whether the theme gives a block type a spacing of its own.
+	 *
+	 * WordPress answers with all of the theme's styles when the block has none.
+	 *
+	 * @param string $block_name Block type.
+	 * @return bool
+	 */
+	private static function has_own_gap( $block_name ) {
+		$gap = wp_get_global_styles( array( 'spacing', 'blockGap' ), array( 'block_name' => $block_name ) );
+
+		if ( is_array( $gap ) ) {
+			return isset( $gap['left'] ) && ! self::is_zero_gap( $gap['left'] );
+		}
+
+		return ! empty( $gap ) && ! self::is_zero_gap( $gap );
+	}
+
+	/**
+	 * Whether a theme's space between blocks is 0.
+	 *
+	 * @param mixed $gap Block gap from the theme's styles.
+	 * @return bool
+	 */
+	private static function is_zero_gap( $gap ) {
+		return is_scalar( $gap ) && 1 === preg_match( '/^0+(\.0+)?[a-z%]*$/i', trim( (string) $gap ) );
 	}
 
 	/**
