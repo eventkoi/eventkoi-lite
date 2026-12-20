@@ -498,3 +498,15 @@ main.eventkoi-main > .eventkoi-front > .wp-block-group__inner-container > * {
 .eventkoi-page-dark #eventkoi-portal-host {
   color: #1e1e1e;
 }
+
+// The event's link and its Copy button. A link reads left to right in every
+// language, so only the side the button covers changes.
+.ek-share-link input#link {
+  padding-right: 130px !important;
+  text-align: left;
+}
+
+[dir="rtl"] .ek-share-link input#link {
+  padding-left: 130px !important;
+  padding-right: 12px !important;
+}

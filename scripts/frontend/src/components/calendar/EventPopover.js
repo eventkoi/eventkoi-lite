@@ -870,19 +870,20 @@ export function EventPopover({
               <Label htmlFor="link" className="text-base">
                 {__("Event link", "eventkoi-lite")}
               </Label>
-              <div className="relative">
+              <div className="ek-share-link relative">
                 <Input
                   id="link"
+                  dir="ltr"
                   defaultValue={event?.url}
                   readOnly
                   aria-describedby="calendar-popover-copy-feedback"
-                  className="min-h-[66px] border border-input border-solid border-primary/30 box-border text-lg text-foreground pe-[130px]"
+                  className="min-h-[66px] border border-input border-solid border-primary/30 box-border text-lg text-foreground"
                 />
                 <Button
                   variant="secondary"
                   type="button"
                   aria-label={__("Copy event link to clipboard", "eventkoi-lite")}
-                  className="absolute h-12 right-[9px] top-[9px] border-none cursor-pointer hover:bg-muted"
+                  className="absolute h-12 end-[9px] top-[9px] border-none cursor-pointer hover:bg-muted"
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={() => {
                     requestAnimationFrame(() => {
@@ -893,9 +894,9 @@ export function EventPopover({
                   }}
                 >
                   {copied ? (
-                    <CheckCheck className="mr-2 h-5 w-5" />
+                    <CheckCheck className="me-2 h-5 w-5" />
                   ) : (
-                    <Copy className="mr-2 h-5 w-5" />
+                    <Copy className="me-2 h-5 w-5" />
                   )}
                   {copied
                     ? __("Copied!", "eventkoi-lite")
