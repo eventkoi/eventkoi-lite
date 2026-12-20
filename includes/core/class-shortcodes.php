@@ -223,7 +223,7 @@ class Shortcodes {
 			array(
 				'id'                 => '',
 				'display'            => 'calendar',
-				'orderby'            => 'date_modified',
+				'orderby'            => '',
 				'order'              => 'desc',
 				'per_page'           => 10,
 				'max_results'        => 0,
@@ -293,6 +293,12 @@ class Shortcodes {
 
 		$per_page    = $per_page > 0 ? min( $per_page, 100 ) : 10;
 		$max_results = $max_results > 0 ? min( $max_results, 1000 ) : 0;
+
+		// Without an order of its own, the list shows upcoming events first, like the calendar's List tab.
+		// A list with a date range keeps its order, because "upcoming" would hide the past days of that range.
+		if ( '' === $orderby && '' === $date_start && '' === $date_end ) {
+			$orderby = 'upcoming';
+		}
 
 		$allowed_orderby = array( 'modified', 'date_modified', 'date', 'publish_date', 'title', 'start_date', 'event_start', 'upcoming', 'past', 'past_events' );
 		if ( ! in_array( $orderby, $allowed_orderby, true ) ) {
