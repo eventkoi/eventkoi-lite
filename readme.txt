@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.6.0
+Stable tag: 1.5.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,15 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.6.1 – Faster calendar, cleaner week view and checkout fixes – 2026-12-20 =
+* Improvement: Moving between months and weeks is faster, and events stay on screen while new ones load.
+* Improvement: A cleaner week view. Longer event names wrap, short events show their name first and the all-day row is slimmer.
+* Improvement: The calendar toolbar buttons and the search box have matching borders.
+* Fix: Today in the calendar list shows upcoming events, and calendar lists start with the next event.
+* Fix: WooCommerce checkout and order emails show the event image instead of a grey box.
+* Fix: The calendar shows a Try again message when events cannot load.
+* Fix: Security hardening for ticket checkout.
+
 = 1.5.6.0 – Calendar description and fields from other plugins – 2026-12-17 =
 * New: A Description field in the calendar editor.
 * New: Fields that other plugins add to calendars, such as custom fields, can be edited in the calendar editor.
@@ -270,15 +279,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: The Beaver Builder calendar module keeps its settings and class names in the editor.
 * Fix: Card and box borders are a visible light grey again in the admin and on event pages.
 
-= 1.5.4.2 – Builder layout and template fixes – 2026-12-02 =
-* Fix: In builder layouts, the event description keeps the paragraph spacing and list bullets of the theme.
-* Fix: Add to calendar lists each date once when the page shows the event date twice.
-* Fix: Event summaries keep a space between paragraphs and list items in the calendar popover and event lists.
-* Fix: The calendar page keeps its side padding on classic themes and its styles on every theme, and the more link fits on phones.
-* Fix: Beaver Builder and Elementor event templates keep their full width on Astra and similar themes, Divi template pages always load the Divi grid, and the Divi Event module shows bullets on description lists.
-* Fix: The ready-made Beaver Builder, Elementor and Divi event templates match the block template: the same edges and spacing, Add to calendar and Share side by side at equal height, and on phones the date box comes first. This applies to templates imported after updating.
-
 == Upgrade Notice ==
 
-= 1.5.6.0 =
-Adds a calendar description and fields from other plugins to the calendar editor.
+= 1.5.6.1 =
+Faster calendar, cleaner week view, event images in WooCommerce checkout and security hardening for ticket checkout.

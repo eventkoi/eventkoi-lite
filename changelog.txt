@@ -2,6 +2,15 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.6.1 – Faster calendar, cleaner week view and checkout fixes – 2026-12-20 =
+* Improvement: Moving between months and weeks is faster, and events stay on screen while new ones load.
+* Improvement: A cleaner week view. Longer event names wrap, short events show their name first and the all-day row is slimmer.
+* Improvement: The calendar toolbar buttons and the search box have matching borders.
+* Fix: Today in the calendar list shows upcoming events, and calendar lists start with the next event.
+* Fix: WooCommerce checkout and order emails show the event image instead of a grey box.
+* Fix: The calendar shows a Try again message when events cannot load.
+* Fix: Security hardening for ticket checkout.
+
 = 1.5.6.0 – Calendar description and fields from other plugins – 2026-12-17 =
 * New: A Description field in the calendar editor.
 * New: Fields that other plugins add to calendars, such as custom fields, can be edited in the calendar editor.
