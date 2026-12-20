@@ -715,7 +715,7 @@ export function EventPopover({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-between items-center px-4 pb-4 gap-2">
+        <div className="flex flex-wrap justify-between items-center px-4 pb-4 gap-2">
           <DropdownMenu
             open={calendarMenuOpen}
             onOpenChange={(val) => {
@@ -876,7 +876,7 @@ export function EventPopover({
                   defaultValue={event?.url}
                   readOnly
                   aria-describedby="calendar-popover-copy-feedback"
-                  className="min-h-[66px] border border-input border-solid border-primary/30 box-border text-lg text-foreground"
+                  className="min-h-[66px] border border-input border-solid border-primary/30 box-border text-lg text-foreground pe-[130px]"
                 />
                 <Button
                   variant="secondary"

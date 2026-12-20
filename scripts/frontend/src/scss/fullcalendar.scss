@@ -208,12 +208,71 @@
     display: none;
   }
   // Below about 74px a day, "+2 more" was clipped to "2 mor".
-  @container (max-width: 520px) {
+  &.ek-grid-medium {
     .eventkoi-calendar-more-long {
       display: none;
     }
     .eventkoi-calendar-more-short {
       display: inline;
+    }
+  }
+  // Phone-width calendars: an event time was wider than its day and ran into
+  // the next one, and one-day bars were all padding and no text.
+  &.ek-grid-narrow {
+    .fc-daygrid-body .fc-daygrid-day-events {
+      margin-left: 1px;
+      margin-right: 1px;
+    }
+    .fc-daygrid-body .fc-daygrid-event {
+      margin-left: 0;
+      margin-right: 0;
+    }
+    .fc-daygrid-dot-event .fc-daygrid-event-dot {
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin: 3px 2px 0 0;
+    }
+    // Drops "pm" to a second line where the whole time does not fit. There is
+    // no room for the title next to it, screen readers still get it.
+    .fc-daygrid-dot-event .fc-event-time {
+      max-width: calc(100% - var(--fc-daygrid-event-dot-width) - 2px);
+      margin-right: 0;
+      line-height: 1.2;
+      text-align: left;
+      white-space: normal;
+    }
+    .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
+      flex: 0 0 0;
+      width: 0;
+    }
+    .fc-daygrid-event.fc-h-event {
+      padding-left: 3px;
+      padding-right: 3px;
+      .fc-event-main {
+        padding-left: 0;
+      }
+      .fc-event-main,
+      .fc-event-title,
+      .fc-event-title-container {
+        text-overflow: clip;
+      }
+    }
+  }
+  &.ek-grid-tiny {
+    .fc-daygrid-body {
+      --fc-daygrid-event-dot-width: 4px;
+    }
+    .fc-daygrid-dot-event .fc-daygrid-event-dot {
+      margin: 4px 1px 0 0;
+    }
+    .fc-timegrid th.fc-day .fc-scrollgrid-sync-inner {
+      margin: 0;
+    }
+    .fc-timegrid .fc-col-header-cell .eventkoi-calendar-day-number {
+      min-width: 22px !important;
+      min-height: 22px !important;
+      padding: 0 !important;
+      font-size: 13px !important;
     }
   }
   .fc-col-header {
@@ -636,6 +695,7 @@
 // element, so a mouse click left a dark box around a toolbar button. Keyboard
 // focus keeps our own ring.
 .eventkoi-calendar-toolbar button:focus:not(:focus-visible),
+[data-event-popover] :is(a, button):focus:not(:focus-visible),
 .eventkoi-calendar-filter:focus:not(:focus-visible) {
   outline: none;
 }

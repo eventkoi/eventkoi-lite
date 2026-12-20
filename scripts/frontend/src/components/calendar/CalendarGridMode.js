@@ -201,6 +201,21 @@ const heightEndingAtMidnight = (root, startTime) => {
   return Math.floor(aroundHours + hoursLeft) - 2;
 };
 
+// "12:30pm" may wrap before "pm" where a phone-width day is too narrow for it.
+const breakBeforeMeridiem = (text) => {
+  const parts = /^(.*\d)\s?([ap]m)$/i.exec(text);
+
+  return parts ? (
+    <>
+      {parts[1]}
+      <wbr />
+      {parts[2]}
+    </>
+  ) : (
+    text
+  );
+};
+
 // FullCalendar keeps room for the browser's normal scrollbar, but ours is
 // slimmer, which left an empty lane beside the last day. The stylesheet fills
 // it using the width the scrollbar really takes.
@@ -267,6 +282,9 @@ export function CalendarGridMode({
     const update = () => {
       const width = root.offsetWidth;
       setCompactHeaders(width > 0 && width < 360);
+      root.classList.toggle("ek-grid-medium", width > 0 && width <= 520);
+      root.classList.toggle("ek-grid-narrow", width > 0 && width <= 400);
+      root.classList.toggle("ek-grid-tiny", width > 0 && width <= 300);
       measureScrollLane(root);
     };
     update();
@@ -496,7 +514,7 @@ export function CalendarGridMode({
     const parts = (
       <>
         {gridContent?.show_dot !== false ? dot : null}
-        {showTime ? <span className="fc-event-time eventkoi-calendar-event-time">{timeText}</span> : null}
+        {showTime ? <span className="fc-event-time eventkoi-calendar-event-time">{isTimeGrid ? timeText : breakBeforeMeridiem(timeText)}</span> : null}
         {showTime ? " " : null}
         {gridContent?.show_title !== false ? (
           <span className="fc-event-title eventkoi-calendar-event-title">{title}</span>
@@ -1023,8 +1041,8 @@ export function CalendarGridMode({
                 <span
                   className={
                     isToday
-                      ? "mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-muted px-2 text-base font-semibold"
-                      : "mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-transparent px-2 text-base font-semibold"
+                      ? "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-muted px-2 text-base font-semibold"
+                      : "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-transparent px-2 text-base font-semibold"
                   }
                 >
                   {dayNum}

@@ -127,7 +127,7 @@ export function ShareButton({ base, html }) {
                   defaultValue={event?.url}
                   readOnly
                   aria-describedby="copy-feedback"
-                  className="min-h-[66px] border border-input border-solid border-primary/30 box-border text-lg text-foreground"
+                  className="min-h-[66px] border border-input border-solid border-primary/30 box-border text-lg text-foreground pe-[130px]"
                 />
                 <Button
                   variant="secondary"
