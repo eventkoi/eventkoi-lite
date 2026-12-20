@@ -20,6 +20,33 @@
     }
   }
 
+  // Where the event header stacks, its two buttons sat right against the title
+  // and hung to the right. They get room and fill the row together.
+  @media (max-width: 781px) {
+    > .wp-block-columns:first-of-type,
+    > .wp-block-group__inner-container > .wp-block-columns:first-of-type {
+      > .wp-block-column:last-child:has(> .wp-block-buttons) {
+        margin-top: 12px;
+
+        .wp-block-buttons {
+          gap: 10px;
+        }
+
+        .wp-block-button {
+          flex: 1 1 auto;
+          margin: 0;
+        }
+
+        // The scripts put the real button inside the link it replaces.
+        .wp-block-button__link,
+        .wp-block-button__link > div {
+          width: 100%;
+          justify-content: center;
+        }
+      }
+    }
+  }
+
   &.eventkoi-legacy {
     .wp-block-columns.is-not-stacked-on-mobile {
       gap: 20px;

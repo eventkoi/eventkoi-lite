@@ -245,7 +245,7 @@ class Template {
 		$block_template = get_block_template( $_wp_current_template_id );
 
 		if ( $block_template && 'plugin' === $block_template->source && empty( $block_template->wp_id ) ) {
-			$_wp_current_template_content = self::space_out_blocks( $_wp_current_template_content );
+			$_wp_current_template_content = self::mark_series_cards( self::space_out_blocks( $_wp_current_template_content ) );
 		}
 
 		return $template;
@@ -291,6 +291,23 @@ class Template {
 		// The event loop prints its own list, which takes no spacing from the
 		// theme's block settings, so the cards carry it themselves.
 		return str_replace( $card, '<div class="wp-block-group eventkoi-event-loop-card" style="margin-bottom:30px">', $content );
+	}
+
+	/**
+	 * Mark the date cards of our own series list.
+	 *
+	 * The stylesheet lets a marked card without a photo start on the left. Event
+	 * lists people built themselves use the same card and are not marked.
+	 *
+	 * @param string $content Block markup of one of our default layouts.
+	 * @return string
+	 */
+	public static function mark_series_cards( $content ) {
+		return str_replace(
+			'<div class="wp-block-group eventkoi-event-loop-card"',
+			'<div class="wp-block-group eventkoi-event-loop-card eventkoi-series-card"',
+			$content
+		);
 	}
 
 	/**
