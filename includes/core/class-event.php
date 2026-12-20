@@ -1878,6 +1878,66 @@ class Event {
 	}
 
 	/**
+	 * Image of any event, or of one date of a recurring event.
+	 *
+	 * A date with its own image uses that one, like its page does. The event the
+	 * static getters point at is put back afterwards.
+	 *
+	 * @param int $event_id    Event post ID.
+	 * @param int $instance_ts Date of a recurring event, 0 for the event itself.
+	 * @return array {
+	 *     @type int    $id  Attachment ID, 0 when the image is not in the library.
+	 *     @type string $url Image URL, empty when there is no image.
+	 * }
+	 */
+	public static function get_image_for( $event_id, $instance_ts = 0 ) {
+		$event_id    = absint( $event_id );
+		$instance_ts = absint( $instance_ts );
+		$image_id    = 0;
+		$url         = '';
+
+		if ( ! $event_id || 'eventkoi_event' !== get_post_type( $event_id ) ) {
+			return array(
+				'id'  => 0,
+				'url' => '',
+			);
+		}
+
+		$previous_event    = self::$event;
+		$previous_event_id = self::$event_id;
+
+		new self( $event_id );
+
+		if ( $instance_ts ) {
+			$overrides = self::get_recurrence_overrides();
+			$url       = esc_url_raw( (string) ( $overrides[ $instance_ts ]['image'] ?? '' ) );
+		}
+
+		if ( '' === $url ) {
+			$image_id = (int) self::get_image_id();
+			$image_id = $image_id ? $image_id : (int) get_post_thumbnail_id( $event_id );
+			$url      = $image_id ? (string) wp_get_attachment_url( $image_id ) : '';
+		}
+
+		if ( '' === $url ) {
+			$image_id = 0;
+			$url      = (string) self::get_image();
+		}
+
+		self::$event    = $previous_event;
+		self::$event_id = $previous_event_id;
+
+		if ( ! $image_id && '' !== $url ) {
+			$image_id = attachment_url_to_postid( $url );
+		}
+
+		return array(
+			'id'  => $image_id,
+			'url' => $url,
+		);
+	}
+
+	/**
 	 * Get the alt text saved with the event image in the Media Library.
 	 *
 	 * @return string Empty when the image has no alt text of its own.
