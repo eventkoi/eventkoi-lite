@@ -165,7 +165,7 @@ export function OrderStats({ timeRange, onTimeRangeChange }) {
   }, [fetchStats]);
 
   return (
-    <div className="rounded-lg border bg-card text-sm text-card-foreground shadow-sm w-full overflow-x-auto py-3 flex gap-4">
+    <div className="rounded-lg border bg-card text-sm text-card-foreground shadow-sm w-full overflow-x-auto py-3 flex flex-col sm:flex-row gap-4">
       <div className="min-w-[180px] flex items-center pl-4">
         <Select value={timeRange} onValueChange={onTimeRangeChange}>
           <SelectTrigger className="w-[200px] h-9 text-sm gap-2 [&>span]:line-clamp-none">
@@ -181,7 +181,7 @@ export function OrderStats({ timeRange, onTimeRangeChange }) {
           </SelectContent>
         </Select>
       </div>
-      <div className="grid grid-cols-4 grow">
+      <div className="grid grid-cols-2 gap-y-4 sm:grid-cols-4 grow">
         <Stat
           line1={__("Total orders", "eventkoi-lite")}
           line2={
