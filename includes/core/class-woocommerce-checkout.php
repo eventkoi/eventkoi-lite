@@ -63,6 +63,9 @@ class WooCommerce_Checkout {
 		add_filter( 'woocommerce_cart_item_name', array( __CLASS__, 'filter_cart_item_name' ), 10, 3 );
 		add_filter( 'woocommerce_cart_item_thumbnail', array( __CLASS__, 'filter_cart_item_thumbnail' ), 10, 3 );
 		add_filter( 'woocommerce_product_get_image_id', array( __CLASS__, 'suppress_proxy_product_image' ), 10, 2 );
+		add_filter( 'woocommerce_store_api_cart_item_images', array( __CLASS__, 'filter_store_api_cart_item_images' ), 10, 2 );
+		add_filter( 'woocommerce_order_item_thumbnail', array( __CLASS__, 'filter_order_item_thumbnail' ), 10, 2 );
+		add_filter( 'woocommerce_email_order_items_args', array( __CLASS__, 'filter_email_order_items_args' ) );
 		add_filter( 'woocommerce_get_item_data', array( __CLASS__, 'filter_cart_item_data' ), 10, 2 );
 		add_filter( 'woocommerce_cart_item_quantity', array( __CLASS__, 'lock_classic_cart_quantity' ), 10, 3 );
 		add_filter( 'woocommerce_store_api_product_quantity_editable', array( __CLASS__, 'lock_block_cart_quantity' ), 10, 3 );
@@ -454,8 +457,8 @@ class WooCommerce_Checkout {
 	}
 
 	/**
-	 * Return 0 for the proxy product's image ID so neither the classic
-	 * nor the block checkout renders a placeholder thumbnail.
+	 * Return 0 for the proxy product's image ID, so a picture set on the
+	 * hidden product never stands in for the event's own image.
 	 *
 	 * @param int         $image_id  Attachment ID.
 	 * @param \WC_Product $product   Product instance.
@@ -468,6 +471,122 @@ class WooCommerce_Checkout {
 		}
 
 		return $image_id;
+	}
+
+	/**
+	 * Show the event image next to tickets in the block cart and checkout.
+	 *
+	 * WooCommerce draws its grey placeholder when an item has no image, so an
+	 * event without one gets a transparent image instead.
+	 *
+	 * @param array $images    Image objects for the cart item.
+	 * @param array $cart_item Cart item data.
+	 * @return array
+	 */
+	public static function filter_store_api_cart_item_images( $images, $cart_item ) {
+		if ( empty( $cart_item['eventkoi_ticket'] ) ) {
+			return $images;
+		}
+
+		$checkout_data = WC()->session ? WC()->session->get( self::SESSION_KEY ) : null;
+		$event_id      = absint( $checkout_data['event_id'] ?? 0 );
+
+		// The image of an event this visitor can't open stays hidden.
+		$can_view = ( 'publish' === get_post_status( $event_id ) && ! post_password_required( $event_id ) ) || current_user_can( 'edit_post', $event_id );
+		$image    = Event::get_image_for( $can_view ? $event_id : 0, $checkout_data['instance_ts'] ?? 0 );
+		$src      = '' !== $image['url'] ? $image['url'] : includes_url( 'images/blank.gif' );
+		$thumb    = $image['id'] ? wp_get_attachment_image_url( $image['id'], 'woocommerce_thumbnail' ) : '';
+
+		return array(
+			(object) array(
+				'id'        => $image['id'],
+				'src'       => $src,
+				'thumbnail' => $thumb ? $thumb : $src,
+				'srcset'    => '',
+				'sizes'     => '',
+				'name'      => '',
+				'alt'       => '',
+			),
+		);
+	}
+
+	/**
+	 * Show the event image next to tickets in order emails.
+	 *
+	 * @param string                 $thumbnail Thumbnail HTML.
+	 * @param \WC_Order_Item_Product $item      Order item.
+	 * @return string
+	 */
+	public static function filter_order_item_thumbnail( $thumbnail, $item ) {
+		if ( ! self::is_ticket_order_item( $item ) ) {
+			return $thumbnail;
+		}
+
+		$image = self::get_order_event_image( $item->get_order() );
+		if ( '' === $image['url'] ) {
+			return '';
+		}
+
+		// Same width as the image WooCommerce was about to print.
+		$width = preg_match( '/\bwidth="(\d+)"/', (string) $thumbnail, $match ) ? absint( $match[1] ) : 48;
+
+		if ( $image['id'] ) {
+			$html = wp_get_attachment_image( $image['id'], array( $width, $width ), false, array( 'alt' => '' ) );
+			if ( '' !== $html ) {
+				return $html;
+			}
+		}
+
+		return sprintf( '<img src="%1$s" width="%2$d" alt="" />', esc_url( $image['url'] ), $width );
+	}
+
+	/**
+	 * Drop the image column from order emails when it would stay empty, for an
+	 * order with nothing but tickets to an event without an image.
+	 *
+	 * @param array $args Arguments for the email order items template.
+	 * @return array
+	 */
+	public static function filter_email_order_items_args( $args ) {
+		if ( empty( $args['show_image'] ) || empty( $args['items'] ) || empty( $args['order'] ) ) {
+			return $args;
+		}
+
+		foreach ( $args['items'] as $item ) {
+			if ( ! self::is_ticket_order_item( $item ) ) {
+				return $args;
+			}
+		}
+
+		$image = self::get_order_event_image( $args['order'] );
+		if ( '' === $image['url'] ) {
+			$args['show_image'] = false;
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Whether an order item is an EventKoi ticket.
+	 *
+	 * @param mixed $item Order item.
+	 * @return bool
+	 */
+	private static function is_ticket_order_item( $item ) {
+		return is_object( $item ) && is_callable( array( $item, 'get_meta' ) ) && 'yes' === $item->get_meta( '_eventkoi_ticket' );
+	}
+
+	/**
+	 * Image of the event an order's tickets are for.
+	 *
+	 * @param \WC_Order|false $order WC Order.
+	 * @return array Attachment ID and URL, see Event::get_image_for().
+	 */
+	private static function get_order_event_image( $order ) {
+		$event_id    = $order ? $order->get_meta( '_eventkoi_event_id' ) : 0;
+		$instance_ts = $order ? $order->get_meta( '_eventkoi_instance_ts' ) : 0;
+
+		return Event::get_image_for( $event_id, $instance_ts );
 	}
 
 	/**

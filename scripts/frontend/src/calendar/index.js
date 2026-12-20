@@ -193,11 +193,11 @@ export function Calendar(props) {
     setListMonthDate(currentDate instanceof Date ? currentDate : null);
   }, [currentDate]);
 
-  // Toolbar date changes double as the list's month selector: a prev/next/
-  // Today/month-picker click, in the list or in the grid, scopes the list to
-  // that month from then on.
-  const handleToolbarDate = (next) => {
-    setListNavigated(true);
+  // Toolbar date changes double as the list's month selector: a prev/next or
+  // month-picker click, in the list or in the grid, scopes the list to that
+  // month from then on. Today returns it to the upcoming events it opens with.
+  const handleToolbarDate = (next, { today = false } = {}) => {
+    setListNavigated(!today);
     // Seed the mirrored date in the same batch, so the first render after a
     // click already queries the new month instead of the previous one.
     if (next instanceof Date) {
@@ -319,10 +319,14 @@ export function Calendar(props) {
         setDisplay={setActiveDisplay}
         visibleViews={visibleViews}
         // A search in list view is answered by the list request itself
-        // (searchResults stays empty there), so the toolbar keeps reading
-        // allEvents; in grid view a typed term switches to the global results.
+        // (searchResults stays empty there), so the toolbar reads allEvents;
+        // in grid view a typed term switches to the global results.
         events={
-          isGlobalSearch && activeDisplay !== "list" ? searchResults : allEvents
+          activeDisplay === "list"
+            ? allEvents
+            : isGlobalSearch
+            ? searchResults
+            : events
         }
         globalSearch={isGlobalSearch}
         searching={isGlobalSearch && activeDisplay !== "list" && searchPending}

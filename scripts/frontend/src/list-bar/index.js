@@ -139,7 +139,13 @@ function ListBar({
     };
   }, [term, timezone, searchCalendars]);
 
-  const showMonth = (date) => {
+  const showMonth = (date, { today = false } = {}) => {
+    // Today goes back to the list as it opens, not to the first of the month.
+    if (today) {
+      goTo((params) => params.delete("ek_month"));
+      return;
+    }
+
     const next = DateTime.fromJSDate(date, { zone });
 
     if (!next.isValid) {

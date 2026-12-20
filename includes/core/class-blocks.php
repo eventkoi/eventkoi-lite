@@ -1216,6 +1216,12 @@ JS;
 			$order = 'desc';
 		}
 
+		// "Upcoming" puts finished events last, newest first. A month picked in the
+		// event bar reads in date order instead, as the calendar's own list does.
+		if ( '' !== $bar_month && 'upcoming' === $orderby ) {
+			$orderby = 'event_start';
+		}
+
 		$event_data = \EventKoi\Core\Calendar::get_events(
 			$calendar_ids,
 			false,

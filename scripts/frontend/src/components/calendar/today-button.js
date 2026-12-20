@@ -4,21 +4,22 @@ import { __ } from "@wordpress/i18n";
 
 export function TodayButton({ calendarApi, setCurrentDate, isTodayInRange }) {
   const handleToday = () => {
-    // No FullCalendar in list view: move the shared current date instead so
-    // the list can scope itself to the current month.
+    // No FullCalendar in list view: move the shared current date instead. The
+    // flag tells the list to go back to upcoming events, because the current
+    // month would start with days that are already over.
     if (!calendarApi) {
-      setCurrentDate?.(new Date());
+      setCurrentDate?.(new Date(), { today: true });
       return;
     }
     calendarApi.today();
-    setCurrentDate(calendarApi.getDate());
+    setCurrentDate(calendarApi.getDate(), { today: true });
   };
 
   return (
     <Button
       variant="outline"
       className={cn(
-        "eventkoi-calendar-today border-solid box-border font-normal shadow-none cursor-pointer shrink-0",
+        "eventkoi-calendar-today border-solid border-border box-border font-normal shadow-none cursor-pointer shrink-0",
         "rounded disabled:opacity-100 disabled:bg-background disabled:text-muted-foreground/50 text-foreground"
       )}
       disabled={isTodayInRange}

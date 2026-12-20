@@ -1290,8 +1290,15 @@ class Calendar {
 							continue;
 						}
 
-						// Keep first term encountered as primary calendar.
-						if ( ! isset( $event_primary_calendar[ $object_id ] ) ) {
+						// Keep the first term as primary calendar, but let one that is
+						// on this page win over one the visitor is not looking at.
+						if (
+							! isset( $event_primary_calendar[ $object_id ] ) ||
+							(
+								in_array( $term_id, $requested_calendar_ids, true ) &&
+								! in_array( $event_primary_calendar[ $object_id ], $requested_calendar_ids, true )
+							)
+						) {
 							$event_primary_calendar[ $object_id ] = $term_id;
 						}
 					}
