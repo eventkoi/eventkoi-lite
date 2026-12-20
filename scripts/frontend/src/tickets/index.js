@@ -30,6 +30,7 @@ import {
   buildTimeline,
   normalizeTimeZone,
   safeNormalizeTimeZone,
+  toWpDate,
   wpToLuxonFormat,
 } from "@/lib/date-utils";
 import publicApi, { resolvePublicRestUrl } from "@/lib/public-api";
@@ -107,7 +108,7 @@ function formatTicketSaleDateTime(value) {
 
   time = localizeMeridiem(time, wpTimeFormat);
 
-  return `${dt.toFormat(wpToLuxonFormat(wpDateFormat))}, ${time}`;
+  return `${toWpDate(dt, wpToLuxonFormat(wpDateFormat))}, ${time}`;
 }
 
 function getInstanceTsFromDom(el) {

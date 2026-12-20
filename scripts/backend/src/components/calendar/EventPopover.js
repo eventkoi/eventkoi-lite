@@ -27,7 +27,7 @@ import {
   WhatsappIcon,
   XIcon,
 } from "@/icons";
-import { normalizeTimeZone, wpToLuxonFormat } from "@/lib/date-utils";
+import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
 import {
   Calendar,
   CheckCheck,
@@ -80,7 +80,7 @@ function formatDate(iso, tz = "utc", locale) {
     zone: tz === "utc" ? "UTC" : normalizeTimeZone(tz),
   }).setLocale(effectiveLocale);
 
-  return dt.isValid ? dt.toFormat(dateFormat) : "";
+  return dt.isValid ? toWpDate(dt, dateFormat) : "";
 }
 
 function formatDateTime(dt, locale) {
@@ -88,7 +88,7 @@ function formatDateTime(dt, locale) {
     locale || toLocaleTag(eventkoi_params?.locale) || "en";
   const dateFormat = wpToLuxonFormat(eventkoi_params?.date_format || "F j, Y");
 
-  return dt?.isValid ? dt.setLocale(effectiveLocale).toFormat(dateFormat) : "";
+  return dt?.isValid ? toWpDate(dt.setLocale(effectiveLocale), dateFormat) : "";
 }
 
 function getAllDayDisplayEnd(start, realEnd, rawEnd) {
