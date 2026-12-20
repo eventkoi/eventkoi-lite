@@ -372,13 +372,16 @@
     }
   }
   // A card tall enough for it shows the whole title over several lines.
-  // markTimegridCards() works out how many fit.
+  // markTimegridCards() works out how many fit. Words stay whole: one that is
+  // wider than the card ends in "…".
   .fc-timegrid-event:not(.fc-timegrid-event-short) .fc-event-main .fc-event-title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--ek-title-lines, 1);
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: manual;
   }
   // Short events (FullCalendar marks them fc-timegrid-event-short, using the
   // eventShortHeight we set in CalendarGridMode) are too short for the
@@ -432,6 +435,9 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  .fc-timegrid-event.ek-narrow-card .fc-event-main .fc-event-title {
+    font-size: 11px;
   }
   // Google-Calendar-style cards for timegrid events. Cascade indent +
   // z-index are set inline by cascadeTimegridColumn().
@@ -614,4 +620,12 @@
       }
     }
   }
+}
+
+// Some themes, the default WordPress one included, outline every focused
+// element, so a mouse click left a dark box around a toolbar button. Keyboard
+// focus keeps our own ring.
+.eventkoi-calendar-toolbar button:focus:not(:focus-visible),
+.eventkoi-calendar-filter:focus:not(:focus-visible) {
+  outline: none;
 }

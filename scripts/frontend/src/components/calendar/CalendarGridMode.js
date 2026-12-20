@@ -176,6 +176,31 @@ const cascadeTimegrid = (root) => {
   markTimegridCards(scope);
 };
 
+// The hours can only scroll down to the start hour when the room they get is no
+// taller than the hours left in the day. Themes with short hour rows leave more
+// room than that, which showed a strip of the hour before. Returns the grid
+// height at which the last hour ends at the bottom, or null when unknown.
+const ALL_DAY_ROW = 36;
+const heightEndingAtMidnight = (root, startTime) => {
+  const body = root?.querySelector(".fc-timegrid-body");
+  const scroller = body?.closest(".fc-scroller");
+  const [hour, minute] = startTime.split(":").map(Number);
+  if (!scroller?.clientHeight || !Number.isFinite(hour + minute)) {
+    return null;
+  }
+  const hoursLeft = body.offsetHeight * (1 - (hour * 60 + minute) / 1440);
+  const allDay =
+    root.querySelector(".fc-timegrid .fc-daygrid-body")?.offsetHeight || 0;
+  // Count the all-day row at its empty size, so the calendar keeps one height
+  // from week to week.
+  const aroundHours =
+    root.offsetHeight -
+    scroller.clientHeight -
+    Math.max(0, allDay - ALL_DAY_ROW);
+
+  return Math.floor(aroundHours + hoursLeft) - 2;
+};
+
 export function CalendarGridMode({
   descriptionSource,
   calendarRef,
@@ -613,6 +638,31 @@ export function CalendarGridMode({
   const timeGridHeight = useDefaultTimeGrid
     ? "auto"
     : slotsToShow * slotHeightPx;
+  const [fittedHeight, setFittedHeight] = useState(null);
+  const gridHeight =
+    useDefaultTimeGrid || !fittedHeight
+      ? timeGridHeight
+      : Math.min(timeGridHeight, fittedHeight);
+
+  const showStartHour = () => {
+    const api = calendarRef?.current?.getApi?.();
+    if (!api) {
+      return;
+    }
+    const height = heightEndingAtMidnight(api.el, scrollTime);
+    if (height) {
+      setFittedHeight(height);
+    }
+    api.scrollToTime?.(scrollTime);
+  };
+
+  // A new height leaves the hours where they were, so line them up again.
+  useEffect(() => {
+    if (isTimeGridView && fittedHeight) {
+      calendarRef?.current?.getApi?.()?.scrollToTime?.(scrollTime);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gridHeight]);
 
   // FullCalendar turns scrollTime into a pixel offset using the slot height
   // it measures at that moment. A webfont arriving after mount makes every
@@ -637,7 +687,7 @@ export function CalendarGridMode({
       if (cancelled || userScrolled) {
         return;
       }
-      calendarRef?.current?.getApi?.()?.scrollToTime?.(scrollTime);
+      showStartHour();
     };
 
     document.fonts?.ready
@@ -746,9 +796,7 @@ export function CalendarGridMode({
     }
 
     if (viewType.startsWith("timeGrid")) {
-      setTimeout(() => {
-        api?.scrollToTime?.(scrollTime);
-      }, 0);
+      setTimeout(showStartHour, 0);
     }
   }, [
     calendarRef,
@@ -900,9 +948,9 @@ export function CalendarGridMode({
         slotLabelClassNames="eventkoi-calendar-slot-label"
         eventsSet={() => scheduleCascade()}
         windowResize={() => scheduleCascade()}
-        contentHeight={isTimeGridView ? timeGridHeight : "auto"}
+        contentHeight={isTimeGridView ? gridHeight : "auto"}
         expandRows={!isTimeGridView}
-        height={isTimeGridView ? timeGridHeight : "auto"}
+        height={isTimeGridView ? gridHeight : "auto"}
         slotMinTime={slotMinTime}
         slotMaxTime={slotMaxTime}
         scrollTime={scrollTime}
@@ -985,10 +1033,7 @@ export function CalendarGridMode({
           loadEventsForView(start, end, view.type, anchorDate);
           setCurrentDate(anchorDate);
           if (view.type.startsWith("timeGrid")) {
-            setTimeout(() => {
-              const api = calendarRef?.current?.getApi?.();
-              api?.scrollToTime?.(scrollTime);
-            }, 0);
+            setTimeout(showStartHour, 0);
           }
         }}
         eventClick={(info) => {
