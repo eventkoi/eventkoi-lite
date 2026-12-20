@@ -1,6 +1,7 @@
 "use client";
 
 import { EventPopover } from "@/components/calendar/EventPopover";
+import { toGridLocale } from "@/lib/locale-tag";
 import { watchPlainCalendarLinks } from "@/lib/calendar-plain-links";
 import { Skeleton } from "@/components/ui/skeleton";
 import { wpToLuxonFormat } from "@/lib/date-utils";
@@ -30,19 +31,10 @@ const wpLocale =
     ? window.eventkoi_params.locale
     : "en";
 
-// Convert "de_DE" → "de"
-const shortLocale = (wpLocale || "").split("_")[0] || "en";
-
-// Verify if locale exists in FullCalendar bundle
-const supported = allLocales.some((l) => l.code === shortLocale);
-let localeToUse = supported ? shortLocale : "en";
-
-// Final safety check: ensure browser Intl accepts it
-try {
-  new Intl.DateTimeFormat(localeToUse);
-} catch {
-  localeToUse = "en";
-}
+const localeToUse = toGridLocale(
+  wpLocale,
+  allLocales.map((locale) => locale.code)
+);
 
 const getDisplayTimezoneForUrl = (timezone, calendarTimeZone) => {
   if (timezone === "local") {
