@@ -47,7 +47,7 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
           size="sm"
           className="eventkoi-calendar-subscribe h-10 rounded shadow-sm border border-solid border-border cursor-pointer"
         >
-          <CalendarPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+          <CalendarPlus className="me-2 h-4 w-4" aria-hidden="true" />
           {__("Subscribe", "eventkoi-lite")}
         </Button>
       </DropdownMenuTrigger>
@@ -57,7 +57,7 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
             window.location.href = webcal;
           }}
         >
-          <Calendar className="mr-2 h-4 w-4" aria-hidden="true" />
+          <Calendar className="me-2 h-4 w-4" aria-hidden="true" />
           {__("Apple Calendar / Outlook", "eventkoi-lite")}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -65,7 +65,7 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
             window.open(googleUrl, "_blank", "noopener");
           }}
         >
-          <Calendar className="mr-2 h-4 w-4" aria-hidden="true" />
+          <Calendar className="me-2 h-4 w-4" aria-hidden="true" />
           {__("Google Calendar", "eventkoi-lite")}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -75,9 +75,9 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
           }}
         >
           {copied ? (
-            <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Check className="me-2 h-4 w-4" aria-hidden="true" />
           ) : (
-            <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Copy className="me-2 h-4 w-4" aria-hidden="true" />
           )}
           {copied
             ? __("Copied!", "eventkoi-lite")

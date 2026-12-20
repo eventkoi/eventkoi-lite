@@ -2,6 +2,15 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.6.2 – Date, language and phone fixes – 2026-12-20 =
+* Improvement: Calendars and event pages have proper spacing on more themes, and their text stays readable on dark backgrounds.
+* Improvement: The calendar, the RSVP form, event buttons and the admin fit better on phones.
+* Fix: Dates and times are correct on sites that use formats such as 14h30, 2 de diciembre de 2026 or December 2nd, 2026.
+* Fix: Calendar day names appear in Chinese, Tamil, Urdu and other languages that showed them in English.
+* Fix: The calendar uses the site language for am and pm, and no longer shows them twice in the week view.
+* Fix: Event pop-ups, the share box, the RSVP form, menus and arrows display correctly in right-to-left languages.
+* Fix: The all-day label in the week view is no longer cut off.
+
 = 1.5.6.1 – Faster calendar, cleaner week view and checkout fixes – 2026-12-20 =
 * Improvement: Moving between months and weeks is faster, and events stay on screen while new ones load.
 * Improvement: A cleaner week view. Longer event names wrap, short events show their name first and the all-day row is slimmer.

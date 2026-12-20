@@ -216,3 +216,26 @@ body.eventkoi-active
     line-height: 1;
   }
 }
+
+// Phones. The edit screens' buttons ran off the right edge, Publish and Save
+// among them, and forms in a grid were as wide as their longest line.
+@media (max-width: 640px) {
+  .eventkoi-admin {
+    header.sticky {
+      flex-wrap: wrap;
+      height: auto !important;
+      min-height: 80px;
+      padding-top: 12px;
+      padding-bottom: 12px;
+
+      > .justify-end {
+        flex: 1 0 auto;
+        width: auto !important;
+      }
+    }
+
+    .grid > * {
+      min-width: 0;
+    }
+  }
+}

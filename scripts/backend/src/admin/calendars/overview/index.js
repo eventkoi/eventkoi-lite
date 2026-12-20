@@ -89,7 +89,7 @@ function ShortcodeCell({ row }) {
   };
 
   return (
-    <div className="relative text-foreground w-full max-w-[220px]">
+    <div className="relative text-foreground w-full min-w-[235px] max-w-[260px]">
       <Input
         type="text"
         aria-label={__("Shortcode", "eventkoi-lite")}

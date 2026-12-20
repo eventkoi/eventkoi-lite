@@ -43,3 +43,13 @@ figure.wp-block-image:has(img[src$="/templates/assets/pin.png"]) {
   align-items: center;
   min-height: 1lh;
 }
+
+// A date without a photo kept the photo's empty column, which pushed its text
+// to the middle of the page.
+.eventkoi-series-card > .wp-block-columns > .wp-block-column:first-child:not(:has(img)) {
+  display: none;
+
+  + .wp-block-column {
+    flex-grow: 1;
+  }
+}

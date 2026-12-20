@@ -313,7 +313,7 @@ export function ListView({
             </div>
 
             <div
-              className="eventkoi-calendar-list-date ek-date-md ml-auto text-[14px] text-muted-foreground min-w-[200px] text-right whitespace-pre-line"
+              className="eventkoi-calendar-list-date ek-date-md ms-auto text-[14px] text-muted-foreground min-w-[200px] text-end whitespace-pre-line"
               role="group"
               aria-label={`Event time: ${timeline}`}
             >

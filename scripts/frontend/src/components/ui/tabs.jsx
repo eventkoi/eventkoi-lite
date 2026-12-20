@@ -4,8 +4,11 @@ import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 
 import { cn } from "@/lib/utils"
+import { pageDirection } from "@/lib/page-direction"
 
-const Tabs = TabsPrimitive.Root
+const Tabs = (props) => (
+  <TabsPrimitive.Root dir={pageDirection()} {...props} />
+)
 
 const TabsList = React.forwardRef(({ className, ...props }, ref) => (
   <TabsPrimitive.List

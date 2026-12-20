@@ -7,5 +7,6 @@ module.exports = {
 		tailwindcss: {},
 		autoprefixer: {},
 		'./postcss-scope-eventkoi.cjs': {},
+		'./postcss-rem-to-px.cjs': {},
 	},
 };

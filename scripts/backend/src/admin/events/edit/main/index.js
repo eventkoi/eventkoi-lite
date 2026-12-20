@@ -33,7 +33,7 @@ export function EventEditMain() {
           <EventName />
           <div className="flex items-center min-w-[170px] justify-between gap-[10px]">
             <Label htmlFor="show-attrs" className="font-normal text-[12px]">
-              <div className="leading-[15px] flex md:block">
+              <div className="leading-[15px] flex gap-1 md:block">
                 <div>{__("Show block attributes", "eventkoi-lite")}</div>
                 <div>{__("and shortcodes", "eventkoi-lite")}</div>
               </div>

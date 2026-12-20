@@ -416,6 +416,7 @@ class Scripts {
 				'connected' => ! empty( $settings['gmap_connection_status'] ),
 			),
 			'time_format'          => $settings['time_format'] ?? '12',
+			'meridiem'             => \eventkoi_get_meridiem_words(),
 			'day_start_time'       => $settings['day_start_time'] ?? '07:00',
 			'locale'               => determine_locale(),
 			'startday'             => empty( $calendar['startday'] ) ? $settings['week_starts_on'] : $calendar['startday'],

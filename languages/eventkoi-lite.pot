@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EventKoi Lite 1.5.6.1\n"
+"Project-Id-Version: EventKoi Lite 1.5.6.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eventkoi-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-20T14:27:06+00:00\n"
+"POT-Creation-Date: 2026-12-20T19:48:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -1141,7 +1141,7 @@ msgid "Ticket sales"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-template.php:1394
+#: includes/core/class-template.php:1541
 msgid "Custom fields"
 msgstr ""
 
@@ -3536,7 +3536,7 @@ msgstr ""
 #: includes/core/class-divi5-modules.php:360
 #: includes/core/class-post-types.php:121
 #: includes/core/class-rsvps.php:2210
-#: includes/core/class-template.php:159
+#: includes/core/class-template.php:160
 #: includes/core/class-ticket-emails.php:1346
 #: includes/core/class-woocommerce-checkout.php:608
 #: includes/core/divi-modules/class-et-builder-module-eventkoievent.php:27
@@ -8146,23 +8146,23 @@ msgid_plural "%d previously sold tickets were deducted from the imported capacit
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-template.php:160
+#: includes/core/class-template.php:161
 msgid "Default template for a single event view."
 msgstr ""
 
-#: includes/core/class-template.php:168
+#: includes/core/class-template.php:169
 msgid "Event Series"
 msgstr ""
 
-#: includes/core/class-template.php:169
+#: includes/core/class-template.php:170
 msgid "Template used when viewing a recurring event series."
 msgstr ""
 
-#: includes/core/class-template.php:1386
+#: includes/core/class-template.php:1533
 msgid "Event Field Group"
 msgstr ""
 
-#: includes/core/class-template.php:1390
+#: includes/core/class-template.php:1537
 msgid "Event Field"
 msgstr ""
 

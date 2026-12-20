@@ -1,6 +1,10 @@
 import { __, sprintf } from "@wordpress/i18n";
 import { DateTime } from "luxon";
 import { toLocaleTag } from "./locale-tag";
+import { localizeMeridiem } from "./meridiem";
+
+// Stands where an ordinal suffix goes until the day is known.
+const ORDINAL_MARK = "\uE000";
 
 /**
  * Safely convert a WordPress/PHP date/time format to Luxon.
@@ -15,6 +19,7 @@ export function wpToLuxonFormat(phpFormat = "F j, Y") {
     n: "L",
     d: "dd",
     j: "d",
+    S: ORDINAL_MARK,
     D: "ccc",
     l: "cccc",
     g: "h",
@@ -25,11 +30,60 @@ export function wpToLuxonFormat(phpFormat = "F j, Y") {
     s: "ss",
     a: "a",
     A: "a",
+    T: "ZZZZ",
+    e: "z",
+    P: "ZZ",
   };
-  return phpFormat.replace(/(\\)?([A-Za-z])/g, (match, esc, char) => {
-    if (esc) return char;
-    return map[char] || char;
-  });
+  const chars = [...String(phpFormat || "")];
+  let output = "";
+  let literal = "";
+
+  const flushLiteral = () => {
+    if (literal) {
+      output += `'${literal}'`;
+      literal = "";
+    }
+  };
+
+  for (let i = 0; i < chars.length; i++) {
+    const escaped = chars[i] === "\\" && i + 1 < chars.length;
+    const char = escaped ? chars[++i] : chars[i];
+
+    // Fixed letters, like the "h" in "14h30" or the "de" in Spanish dates,
+    // have to be quoted or Luxon reads them as hours and days.
+    if (/[A-Za-z]/.test(char) && (escaped || !map[char])) {
+      literal += char;
+      continue;
+    }
+
+    flushLiteral();
+
+    if (/[A-Za-z]/.test(char)) {
+      output += map[char];
+    } else {
+      output += char === "'" ? "''" : char;
+    }
+  }
+
+  flushLiteral();
+
+  return output;
+}
+
+/**
+ * Format a date with a format from wpToLuxonFormat().
+ *
+ * Luxon has nothing for the "nd" in "December 2nd", so it's added here.
+ *
+ * @param {DateTime} dt          Date.
+ * @param {string}   luxonFormat Converted format.
+ * @returns {string}
+ */
+export function toWpDate(dt, luxonFormat) {
+  const teen = dt.day % 100 >= 11 && dt.day % 100 <= 13;
+  const suffix = teen ? "th" : { 1: "st", 2: "nd", 3: "rd" }[dt.day % 10] || "th";
+
+  return dt.toFormat(luxonFormat).replaceAll(ORDINAL_MARK, suffix);
 }
 
 function getAllDayDisplayEnd(start, end, realEnd = null) {
@@ -144,16 +198,12 @@ export function buildTimeline(event, wpTz, timeFormat = "12") {
 
     let formatted = dt.toFormat(wpTimeFormat);
 
-    if (wpRawTimeFormat.includes("A")) {
-      formatted = formatted.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-    } else if (wpRawTimeFormat.includes("a")) {
-      formatted = formatted.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-    }
+    formatted = localizeMeridiem(formatted, wpRawTimeFormat);
 
     return formatted;
   };
 
-  const formatDate = (dt) => (dt?.isValid ? dt.toFormat(dateFormat) : "");
+  const formatDate = (dt) => (dt?.isValid ? toWpDate(dt, dateFormat) : "");
 
   const fmt = (dt, type = "datetime") => {
     if (!dt?.isValid) return "";

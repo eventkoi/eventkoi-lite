@@ -1,6 +1,13 @@
 "use client";
 
 import { EventPopover } from "@/components/calendar/EventPopover";
+import { toGridLocale } from "@/lib/locale-tag";
+import {
+  getHourMeridiem,
+  hasLeadingMeridiem,
+  localizeMeridiem,
+  withMeridiem,
+} from "@/lib/meridiem";
 import { watchPlainCalendarLinks } from "@/lib/calendar-plain-links";
 import { Skeleton } from "@/components/ui/skeleton";
 import { wpToLuxonFormat } from "@/lib/date-utils";
@@ -30,19 +37,10 @@ const wpLocale =
     ? window.eventkoi_params.locale
     : "en";
 
-// Convert "de_DE" → "de"
-const shortLocale = (wpLocale || "").split("_")[0] || "en";
-
-// Verify if locale exists in FullCalendar bundle
-const supported = allLocales.some((l) => l.code === shortLocale);
-let localeToUse = supported ? shortLocale : "en";
-
-// Final safety check: ensure browser Intl accepts it
-try {
-  new Intl.DateTimeFormat(localeToUse);
-} catch {
-  localeToUse = "en";
-}
+const localeToUse = toGridLocale(
+  wpLocale,
+  allLocales.map((locale) => locale.code)
+);
 
 const getDisplayTimezoneForUrl = (timezone, calendarTimeZone) => {
   if (timezone === "local") {
@@ -201,6 +199,32 @@ const heightEndingAtMidnight = (root, startTime) => {
   return Math.floor(aroundHours + hoursLeft) - 2;
 };
 
+// Whether a language puts a word for am or pm in its times by itself.
+const hasDayPeriod = (locale, date) => {
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: "numeric", hour12: true })
+      .formatToParts(date)
+      .some(({ type }) => type === "dayPeriod");
+  } catch {
+    return false;
+  }
+};
+
+// "12:30pm" may wrap before "pm" where a phone-width day is too narrow for it.
+const breakBeforeMeridiem = (text) => {
+  const parts = /^(.*\d)\s?([ap]m)$/i.exec(text);
+
+  return parts ? (
+    <>
+      {parts[1]}
+      <wbr />
+      {parts[2]}
+    </>
+  ) : (
+    text
+  );
+};
+
 // FullCalendar keeps room for the browser's normal scrollbar, but ours is
 // slimmer, which left an empty lane beside the last day. The stylesheet fills
 // it using the width the scrollbar really takes.
@@ -267,6 +291,9 @@ export function CalendarGridMode({
     const update = () => {
       const width = root.offsetWidth;
       setCompactHeaders(width > 0 && width < 360);
+      root.classList.toggle("ek-grid-medium", width > 0 && width <= 520);
+      root.classList.toggle("ek-grid-narrow", width > 0 && width <= 400);
+      root.classList.toggle("ek-grid-tiny", width > 0 && width <= 300);
       measureScrollLane(root);
     };
     update();
@@ -296,15 +323,7 @@ export function CalendarGridMode({
       .setLocale(localeToUse)
       .toFormat(wpToLuxonFormat(resolvedWpTimeFormat));
 
-    if (resolvedWpTimeFormat.includes("A")) {
-      formatted = formatted.replace(/\b(am|pm)\b/g, (match) =>
-        match.toUpperCase()
-      );
-    } else if (resolvedWpTimeFormat.includes("a")) {
-      formatted = formatted.replace(/\b(AM|PM)\b/g, (match) =>
-        match.toLowerCase()
-      );
-    }
+    formatted = localizeMeridiem(formatted, resolvedWpTimeFormat);
 
     return formatted;
   };
@@ -400,17 +419,19 @@ export function CalendarGridMode({
     if (timeFormat === "24") {
       return `${sStr} – ${eStr}`;
     }
-    const sP = start.hour < 12 ? "am" : "pm";
-    const eP = end.hour < 12 ? "am" : "pm";
-    if (sP === eP) {
-      return `${sStr} – ${eStr}${eP}`;
+    const startTime = withMeridiem(sStr, start.hour, resolvedWpTimeFormat);
+    const endTime = withMeridiem(eStr, end.hour, resolvedWpTimeFormat);
+    if (start.hour < 12 === end.hour < 12) {
+      return hasLeadingMeridiem(resolvedWpTimeFormat)
+        ? `${startTime} – ${eStr}`
+        : `${sStr} – ${endTime}`;
     }
-    return `${sStr}${sP} – ${eStr}${eP}`;
+    return `${startTime} – ${endTime}`;
   };
   const formatCompactStart = (dt) => {
     const core = formatCompactTime(dt);
     if (timeFormat === "24") return core;
-    return `${core}${dt.hour < 12 ? "am" : "pm"}`;
+    return withMeridiem(core, dt.hour, resolvedWpTimeFormat);
   };
   const formatCalendarTimeRange = (arg) => {
     const startDt = toCalendarDateTime(arg.event.start, arg.event.startStr);
@@ -452,12 +473,8 @@ export function CalendarGridMode({
         return __("Full day", "eventkoi-lite");
       }
       const endDay = formatCalendarEndDay(arg.event.end, arg.event.endStr);
-      const sCompact = formatCompactTime(startDt);
-      const eCompact = formatCompactTime(endDt);
-      const sP = timeFormat === "24" ? "" : startDt.hour < 12 ? "am" : "pm";
-      const eP = timeFormat === "24" ? "" : endDt.hour < 12 ? "am" : "pm";
-      const startPart = `${sCompact}${sP}`;
-      const endPart = `${eCompact}${eP}`;
+      const startPart = formatCompactStart(startDt);
+      const endPart = formatCompactStart(endDt);
       return endDay
         ? `${startPart} – ${endDay} ${endPart}`
         : `${startPart} – ${endPart}`;
@@ -496,7 +513,7 @@ export function CalendarGridMode({
     const parts = (
       <>
         {gridContent?.show_dot !== false ? dot : null}
-        {showTime ? <span className="fc-event-time eventkoi-calendar-event-time">{timeText}</span> : null}
+        {showTime ? <span className="fc-event-time eventkoi-calendar-event-time">{isTimeGrid ? timeText : breakBeforeMeridiem(timeText)}</span> : null}
         {showTime ? " " : null}
         {gridContent?.show_title !== false ? (
           <span className="fc-event-title eventkoi-calendar-event-title">{title}</span>
@@ -575,8 +592,13 @@ export function CalendarGridMode({
     // is never shown (a French "10" is indistinguishable from a count).
     if (/([ap])\.?m?\.?$/i.test(withoutZeroMinutes)) {
       return withoutZeroMinutes.replace(/\s?([ap])\.?m?\.?$/i, (match, part) => {
-        return ` ${part.toUpperCase()}M`;
+        return ` ${getHourMeridiem(part.toLowerCase() === "a" ? 0 : 12)}`;
       });
+    }
+
+    // Greek, Korean, Japanese, Arabic and others write their own word for it.
+    if (hasDayPeriod(localeToUse, date)) {
+      return withoutZeroMinutes;
     }
 
     const numeric = withoutZeroMinutes.match(/\d{1,2}/);
@@ -592,7 +614,7 @@ export function CalendarGridMode({
       return withoutZeroMinutes;
     }
 
-    return `${withoutZeroMinutes} ${hour24 < 12 ? "AM" : "PM"}`;
+    return `${withoutZeroMinutes} ${getHourMeridiem(hour24)}`;
   };
 
   const normalizeTimeValue = (value) => {
@@ -901,7 +923,7 @@ export function CalendarGridMode({
     <>
       <div
         ref={gridWrapRef}
-        className="relative"
+        className="eventkoi-calendar-grid relative"
         style={calendarAccent ? { "--ek-calendar-accent": calendarAccent } : undefined}
       >
       <FullCalendar
@@ -1001,9 +1023,13 @@ export function CalendarGridMode({
 
           // For week/day views → two lines: weekday + bold number
           if (view.type.startsWith("timeGrid")) {
-            const dayNum = formatHeaderDate(date, {
+            const fullDayNum = formatHeaderDate(date, {
               day: "numeric",
             });
+            // "21日" takes two lines in a phone's narrow day, the number is enough.
+            const dayNum = compactHeaders
+              ? fullDayNum.replace(/[日일]$/, "")
+              : fullDayNum;
             const dayKey = formatHeaderDate(date, {
               year: "numeric",
               month: "2-digit",
@@ -1023,8 +1049,8 @@ export function CalendarGridMode({
                 <span
                   className={
                     isToday
-                      ? "mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-muted px-2 text-base font-semibold"
-                      : "mt-0.5 inline-flex min-h-[2rem] min-w-[2rem] items-center justify-center rounded-full bg-transparent px-2 text-base font-semibold"
+                      ? "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-muted px-2 text-base font-semibold"
+                      : "eventkoi-calendar-day-number mt-0.5 inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-transparent px-2 text-base font-semibold"
                   }
                 >
                   {dayNum}

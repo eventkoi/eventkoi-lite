@@ -28,3 +28,34 @@ export function toLocaleTag(locale, fallback = "en") {
 
   return fallback;
 }
+
+/**
+ * Pick the language of the calendar grid.
+ *
+ * FullCalendar's own name for a language comes first. It lists Chinese only as
+ * "zh-cn" and "zh-tw", and many languages not at all, but the browser can often
+ * name their days anyway. English is for the ones neither of them knows.
+ *
+ * @param {string}   locale WordPress locale, e.g. "zh_CN".
+ * @param {string[]} known  Language codes FullCalendar ships.
+ * @returns {string} Code for FullCalendar and Intl.
+ */
+export function toGridLocale(locale, known) {
+  const language = String(locale || "").split("_")[0] || "en";
+
+  if (language === "en") {
+    return "en";
+  }
+
+  try {
+    if (known.includes(language)) {
+      new Intl.DateTimeFormat(language);
+      return language;
+    }
+
+    const tag = toLocaleTag(locale);
+    return Intl.DateTimeFormat.supportedLocalesOf([tag]).length ? tag : "en";
+  } catch (e) {
+    return "en";
+  }
+}

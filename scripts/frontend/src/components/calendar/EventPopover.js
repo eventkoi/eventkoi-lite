@@ -27,7 +27,7 @@ import {
   WhatsappIcon,
   XIcon,
 } from "@/icons";
-import { normalizeTimeZone, wpToLuxonFormat } from "@/lib/date-utils";
+import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
 import {
   Calendar,
   CheckCheck,
@@ -43,6 +43,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { __ } from "@wordpress/i18n";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 
 function formatTime(iso, tz = "utc", locale, timeFormatPref) {
   const effectiveLocale =
@@ -63,11 +64,7 @@ function formatTime(iso, tz = "utc", locale, timeFormatPref) {
 
   let formatted = dt.toFormat(luxonTimeFormat);
 
-  if (wpTimeFormatRaw.includes("A")) {
-    formatted = formatted.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-  } else if (wpTimeFormatRaw.includes("a")) {
-    formatted = formatted.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-  }
+  formatted = localizeMeridiem(formatted, wpTimeFormatRaw);
 
   return formatted;
 }
@@ -81,7 +78,7 @@ function formatDate(iso, tz = "utc", locale) {
     zone: tz === "utc" ? "UTC" : normalizeTimeZone(tz),
   }).setLocale(effectiveLocale);
 
-  return dt.isValid ? dt.toFormat(dateFormat) : "";
+  return dt.isValid ? toWpDate(dt, dateFormat) : "";
 }
 
 function formatDateTime(dt, locale) {
@@ -89,7 +86,7 @@ function formatDateTime(dt, locale) {
     locale || toLocaleTag(window.eventkoi_params?.locale) || "en";
   const dateFormat = wpToLuxonFormat(window.eventkoi_params?.date_format || "F j, Y");
 
-  return dt?.isValid ? dt.setLocale(effectiveLocale).toFormat(dateFormat) : "";
+  return dt?.isValid ? toWpDate(dt.setLocale(effectiveLocale), dateFormat) : "";
 }
 
 function getAllDayDisplayEnd(start, realEnd, rawEnd) {
@@ -640,7 +637,7 @@ export function EventPopover({
       >
         {/* Header */}
         <div className="px-4 py-4 pb-0 relative">
-          <div className="flex absolute right-1 top-1 gap-1">
+          <div className="flex absolute end-1 top-1 gap-1">
             <Button
               asChild
               size="icon"
@@ -715,7 +712,7 @@ export function EventPopover({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-between items-center px-4 pb-4 gap-2">
+        <div className="flex flex-wrap justify-between items-center px-4 pb-4 gap-2">
           <DropdownMenu
             open={calendarMenuOpen}
             onOpenChange={(val) => {
@@ -870,9 +867,10 @@ export function EventPopover({
               <Label htmlFor="link" className="text-base">
                 {__("Event link", "eventkoi-lite")}
               </Label>
-              <div className="relative">
+              <div className="ek-share-link relative">
                 <Input
                   id="link"
+                  dir="ltr"
                   defaultValue={event?.url}
                   readOnly
                   aria-describedby="calendar-popover-copy-feedback"
@@ -882,7 +880,7 @@ export function EventPopover({
                   variant="secondary"
                   type="button"
                   aria-label={__("Copy event link to clipboard", "eventkoi-lite")}
-                  className="absolute h-12 right-[9px] top-[9px] border-none cursor-pointer hover:bg-muted"
+                  className="absolute h-12 end-[9px] top-[9px] border-none cursor-pointer hover:bg-muted"
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={() => {
                     requestAnimationFrame(() => {
@@ -893,9 +891,9 @@ export function EventPopover({
                   }}
                 >
                   {copied ? (
-                    <CheckCheck className="mr-2 h-5 w-5" />
+                    <CheckCheck className="me-2 h-5 w-5" />
                   ) : (
-                    <Copy className="mr-2 h-5 w-5" />
+                    <Copy className="me-2 h-5 w-5" />
                   )}
                   {copied
                     ? __("Copied!", "eventkoi-lite")

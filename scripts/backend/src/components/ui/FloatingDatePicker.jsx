@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { useSettings } from "@/hooks/SettingsContext";
-import { wpToLuxonFormat } from "@/lib/date-utils";
+import { toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __ } from "@wordpress/i18n";
 import { DateTime } from "luxon";
@@ -80,9 +80,10 @@ export function FloatingDatePicker({
       >
         {value
           ? // Localized formatted value using Luxon locale
-            DateTime.fromJSDate(value, { zone: wpTz })
-              .setLocale(wpLocale)
-              .toFormat(dateFormat)
+            toWpDate(
+              DateTime.fromJSDate(value, { zone: wpTz }).setLocale(wpLocale),
+              dateFormat
+            )
           : __("Set date", "eventkoi-lite")}
       </Button>
 

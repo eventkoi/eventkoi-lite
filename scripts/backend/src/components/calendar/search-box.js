@@ -6,7 +6,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
-import { normalizeTimeZone, wpToLuxonFormat } from "@/lib/date-utils";
+import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __, sprintf } from "@wordpress/i18n";
 import { Search } from "lucide-react";
@@ -144,16 +144,16 @@ function formatSearchDate(event, timezone, timeFormat) {
     const displayEnd = getAllDayDisplayEnd(start, rawEnd, realEnd, {
       preserveDateOnlyRange: hasExplicitValue(event?.all_day_end_date),
     });
-    const formattedStart = start.toFormat(dateFormat);
+    const formattedStart = toWpDate(start, dateFormat);
     const formattedEnd =
       displayEnd?.isValid && !displayEnd.hasSame(start, "day")
-        ? displayEnd.toFormat(dateFormat)
+        ? toWpDate(displayEnd, dateFormat)
         : "";
 
     return formattedEnd ? `${formattedStart} – ${formattedEnd}` : formattedStart;
   }
 
-  const formatDateTime = (dt) => `${dt.toFormat(dateFormat)}, ${formatTime(dt)}`;
+  const formatDateTime = (dt) => `${toWpDate(dt, dateFormat)}, ${formatTime(dt)}`;
 
   const value = event?.start_real || event?.start_date || event?.start;
   const endValue = event?.end_real || event?.end_date || event?.end;

@@ -30,11 +30,13 @@ import {
   buildTimeline,
   normalizeTimeZone,
   safeNormalizeTimeZone,
+  toWpDate,
   wpToLuxonFormat,
 } from "@/lib/date-utils";
 import publicApi, { resolvePublicRestUrl } from "@/lib/public-api";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 import { revealCheckoutNotice } from "./reveal-checkout-notice";
 
 function getSiteTimezone() {
@@ -104,13 +106,9 @@ function formatTicketSaleDateTime(value) {
 
   let time = dt.toFormat(wpToLuxonFormat(wpTimeFormat));
 
-  if (wpTimeFormat.includes("A")) {
-    time = time.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-  } else if (wpTimeFormat.includes("a")) {
-    time = time.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-  }
+  time = localizeMeridiem(time, wpTimeFormat);
 
-  return `${dt.toFormat(wpToLuxonFormat(wpDateFormat))}, ${time}`;
+  return `${toWpDate(dt, wpToLuxonFormat(wpDateFormat))}, ${time}`;
 }
 
 function getInstanceTsFromDom(el) {
@@ -1468,7 +1466,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           }}
           disabled={allDisplayedSoldOut}
         >
-          <Ticket className="mr-2 size-5" aria-hidden="true" />
+          <Ticket className="me-2 size-5" aria-hidden="true" />
           {allDisplayedSoldOut
             ? __("Sold out", "eventkoi-lite")
             : allDisplayedUnavailable &&
@@ -1783,14 +1781,14 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         </button>
                       </div>
                       {allDisplayedNotStarted && saleStartLabel ? (
-                        <div className="mt-1 text-sm font-medium text-destructive text-right">
+                        <div className="mt-1 text-sm font-medium text-destructive text-end">
                           {sprintf(
                             __("Ticket sales start on %s.", "eventkoi-lite"),
                             saleStartLabel,
                           )}
                         </div>
                       ) : allDisplayedSaleEnded ? (
-                        <div className="mt-1 text-sm font-medium text-destructive text-right">
+                        <div className="mt-1 text-sm font-medium text-destructive text-end">
                           {__("Ticket sales have ended.", "eventkoi-lite")}
                         </div>
                       ) : null}

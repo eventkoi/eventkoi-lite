@@ -2,9 +2,11 @@ import { DateTime } from "luxon";
 import {
   formatTimezoneLabel,
   normalizeTimeZone,
+  toWpDate,
   wpToLuxonFormat,
 } from "@/lib/date-utils";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 
 const shouldAutoDetect =
   typeof window !== "undefined" &&
@@ -32,15 +34,7 @@ const localeToUse =
     : "en";
 
 function applyMeridiemCasing(value) {
-  if (wpTimeFormatRaw.includes("A")) {
-    return value.replace(/\b(am|pm)\b/g, (match) => match.toUpperCase());
-  }
-
-  if (wpTimeFormatRaw.includes("a")) {
-    return value.replace(/\b(AM|PM)\b/g, (match) => match.toLowerCase());
-  }
-
-  return value;
+  return localizeMeridiem(value, wpTimeFormatRaw);
 }
 
 function getPageEventZone() {
@@ -185,12 +179,12 @@ function formatRange(
       start.setZone(allDayZone).setLocale(localeToUse);
 
     if (!endISO) {
-      return startLocal.toFormat(dateFmt);
+      return toWpDate(startLocal, dateFmt);
     }
 
     const end = parseWithZone(endISO, sourceZone);
     if (!end?.isValid) {
-      return startLocal.toFormat(dateFmt);
+      return toWpDate(startLocal, dateFmt);
     }
 
     const hasExplicitAllDayEndDate = !!allDayEndDate;
@@ -199,7 +193,7 @@ function formatRange(
       end.setZone(allDayZone).setLocale(localeToUse);
     const durationMs = end.toMillis() - start.toMillis();
     if (durationMs > 0 && durationMs <= 24 * 60 * 60 * 1000) {
-      return startLocal.toFormat(dateFmt);
+      return toWpDate(startLocal, dateFmt);
     }
 
     if (
@@ -214,15 +208,15 @@ function formatRange(
     }
 
     if (endLocal <= startLocal || endLocal.hasSame(startLocal, "day")) {
-      return startLocal.toFormat(dateFmt);
+      return toWpDate(startLocal, dateFmt);
     }
 
-    return `${startLocal.toFormat(dateFmt)} — ${endLocal.toFormat(dateFmt)}`;
+    return `${toWpDate(startLocal, dateFmt)} — ${toWpDate(endLocal, dateFmt)}`;
   }
 
   const startLocal = start.setZone(localZone).setLocale(localeToUse);
   const timeFmt = wpTimeFormat || (is24h ? "HH:mm" : "h:mm a");
-  let output = applyMeridiemCasing(startLocal.toFormat(dateFmt + ", " + timeFmt));
+  let output = applyMeridiemCasing(toWpDate(startLocal, dateFmt + ", " + timeFmt));
   if (endISO) {
     const end = parseWithZone(endISO, sourceZone);
     if (end?.isValid) {
@@ -231,7 +225,7 @@ function formatRange(
       output +=
         " — " +
         applyMeridiemCasing(
-          endLocal.toFormat(sameDay ? timeFmt : dateFmt + ", " + timeFmt)
+          toWpDate(endLocal, sameDay ? timeFmt : dateFmt + ", " + timeFmt)
         );
     }
   }
@@ -255,9 +249,7 @@ function formatDailyRange(startISO, endISO, tz) {
   const endTime = applyMeridiemCasing(endLocal.toFormat(timeFmt));
   const times = startTime === endTime ? startTime : `${startTime} — ${endTime}`;
 
-  return `${startLocal.toFormat(dateFmt)} — ${endLocal.toFormat(
-    dateFmt
-  )}, ${times}`;
+  return `${toWpDate(startLocal, dateFmt)} — ${toWpDate(endLocal, dateFmt)}, ${times}`;
 }
 
 function rewriteEventDates() {

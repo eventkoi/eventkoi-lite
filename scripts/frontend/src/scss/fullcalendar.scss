@@ -14,6 +14,15 @@
     border: 0;
     margin: 0;
   }
+  // Striped rows and grey header bars come from themes too (Hello Elementor,
+  // Total). Our own cell colours all come later in this file.
+  &.fc :where(thead, tbody, tr, th, td) {
+    background-color: transparent;
+  }
+  &.fc .fc-scrollgrid-section-header > th,
+  &.fc .fc-col-header th {
+    border: 0;
+  }
   &.fc .fc-daygrid-day,
   &.fc .fc-timegrid-slot,
   &.fc .fc-timegrid-slot-label,
@@ -112,6 +121,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      // As a block of its own, a title that did not fit next to the time was
+      // dropped whole ("7pm ...") instead of being shortened.
+      .fc-event-time ~ .fc-event-title {
+        display: inline;
+      }
     }
   }
   .fc-event-selected::after,
@@ -150,9 +164,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.75rem;
-    height: 1.75rem;
-    padding: 0 0.5rem;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
     border-radius: 9999px;
     font-weight: 500;
     font-size: 15px;
@@ -208,12 +222,84 @@
     display: none;
   }
   // Below about 74px a day, "+2 more" was clipped to "2 mor".
-  @container (max-width: 520px) {
+  &.ek-grid-medium {
     .eventkoi-calendar-more-long {
       display: none;
     }
     .eventkoi-calendar-more-short {
       display: inline;
+    }
+  }
+  .fc-event-time wbr {
+    display: none;
+  }
+  // Phone-width calendars: an event time was wider than its day and ran into
+  // the next one, and one-day bars were all padding and no text.
+  &.ek-grid-narrow {
+    .fc-daygrid-body .fc-daygrid-day-events {
+      margin-left: 1px;
+      margin-right: 1px;
+    }
+    .fc-daygrid-body .fc-daygrid-event {
+      margin-left: 0;
+      margin-right: 0;
+    }
+    .fc-daygrid-dot-event .fc-daygrid-event-dot {
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin: 3px 2px 0 0;
+    }
+    // Drops "pm" to a second line where the whole time does not fit. There is
+    // no room for the title next to it, screen readers still get it.
+    .fc-daygrid-dot-event .fc-event-time {
+      max-width: calc(100% - var(--fc-daygrid-event-dot-width) - 2px);
+      margin-right: 0;
+      line-height: 1.2;
+      text-align: left;
+      white-space: normal;
+    }
+    .fc-daygrid-dot-event .fc-event-time wbr {
+      display: inline;
+    }
+    .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
+      flex: 0 0 0;
+      width: 0;
+    }
+    .fc-daygrid-event.fc-h-event {
+      padding-left: 3px;
+      padding-right: 3px;
+      .fc-event-main {
+        padding-left: 0;
+      }
+      .fc-event-main,
+      .fc-event-title,
+      .fc-event-title-container {
+        text-overflow: clip;
+      }
+    }
+  }
+  &.ek-grid-tiny {
+    .fc-daygrid-body {
+      --fc-daygrid-event-dot-width: 4px;
+    }
+    .fc-daygrid-body .fc-daygrid-day-events {
+      margin-left: 0;
+      margin-right: 0;
+    }
+    .fc-daygrid-dot-event .fc-event-time {
+      letter-spacing: -0.3px;
+    }
+    .fc-daygrid-dot-event .fc-daygrid-event-dot {
+      margin: 4px 1px 0 0;
+    }
+    .fc-timegrid th.fc-day .fc-scrollgrid-sync-inner {
+      margin: 0;
+    }
+    .fc-timegrid .fc-col-header-cell .eventkoi-calendar-day-number {
+      min-width: 20px !important;
+      min-height: 20px !important;
+      padding: 0 !important;
+      font-size: 12px !important;
     }
   }
   .fc-col-header {
@@ -346,6 +432,8 @@
   }
   .fc-timegrid-axis-cushion {
     font-size: 15px;
+    // FullCalendar stops this at 60px, which cut "Ganztägig" off.
+    min-width: min-content;
   }
   .fc-timegrid-col .fc-event-main {
     padding: 4px 6px;
@@ -528,7 +616,7 @@
     width: calc(100% - var(--ek-scroll-lane, 0px)) !important;
   }
   .fc-scrollgrid-section-sticky > * {
-    background-color: white;
+    background-color: var(--ek-page-background, white);
   }
   .fc-popover {
     z-index: 70;
@@ -636,6 +724,56 @@
 // element, so a mouse click left a dark box around a toolbar button. Keyboard
 // focus keeps our own ring.
 .eventkoi-calendar-toolbar button:focus:not(:focus-visible),
+[data-event-popover] :is(a, button):focus:not(:focus-visible),
 .eventkoi-calendar-filter:focus:not(:focus-visible) {
   outline: none;
+}
+
+// What the calendar sits on, see page-tone.js.
+.ek-on-tint .fc {
+  --fc-border-color: rgb(0 0 0 / 0.16);
+}
+
+.ek-on-dark {
+  .fc {
+    --fc-border-color: rgb(255 255 255 / 0.18);
+
+    .fc-daygrid-day-number {
+      color: inherit;
+    }
+    .fc-day-other .fc-daygrid-day-number {
+      color: inherit;
+      opacity: 0.6;
+    }
+    td.ek-non-working-day {
+      background-color: rgb(255 255 255 / 0.05);
+    }
+    .fc-daygrid-dot-event,
+    .fc-daygrid-dot-event .fc-event-main {
+      color: inherit;
+    }
+  }
+
+  // Parts with a light background of their own keep dark text.
+  .eventkoi-calendar-day-number.bg-muted,
+  .fc-popover,
+  [data-event-popover],
+  .eventkoi-calendar-toolbar :is(button, input),
+  .eventkoi-calendar-filter {
+    color: hsl(var(--foreground));
+  }
+
+  .eventkoi-calendar-timezone {
+    --foreground: 0 0% 92%;
+  }
+
+  .eventkoi-calendar-list,
+  .eventkoi-calendar-count {
+    --muted-foreground: 0 0% 76%;
+  }
+}
+
+// The toolbar's buttons stood right on the calendar.
+.eventkoi-calendar-grid {
+  margin-top: 12px;
 }

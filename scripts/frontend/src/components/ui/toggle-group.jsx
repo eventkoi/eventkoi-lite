@@ -3,6 +3,7 @@ import * as React from "react"
 import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group"
 
 import { cn } from "@/lib/utils"
+import { pageDirection } from "@/lib/page-direction"
 import { toggleVariants } from "@/components/ui/toggle"
 
 const ToggleGroupContext = React.createContext({
@@ -12,6 +13,7 @@ const ToggleGroupContext = React.createContext({
 
 const ToggleGroup = React.forwardRef(({ className, variant, size, children, ...props }, ref) => (
   <ToggleGroupPrimitive.Root
+    dir={pageDirection()}
     ref={ref}
     className={cn("flex items-center justify-center gap-1", className)}
     {...props}>

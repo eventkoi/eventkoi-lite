@@ -8,6 +8,7 @@ import {
   safeNormalizeTimeZone,
   wpToLuxonFormat,
 } from "@/lib/date-utils";
+import { toGridLocale } from "@/lib/locale-tag";
 import apiRequest from "@wordpress/api-fetch";
 import { InspectorControls, useBlockProps } from "@wordpress/block-editor";
 import { __, sprintf } from "@wordpress/i18n";
@@ -40,19 +41,10 @@ const wpLocale =
     ? window.eventkoi_params.locale
     : "en";
 
-// Convert "de_DE" → "de"
-const shortLocale = (wpLocale || "").split("_")[0] || "en";
-
-// Verify if locale exists in FullCalendar bundle
-const supported = allLocales.some((l) => l.code === shortLocale);
-let localeToUse = supported ? shortLocale : "en";
-
-// Final safety check: ensure browser Intl accepts it
-try {
-  new Intl.DateTimeFormat(localeToUse);
-} catch {
-  localeToUse = "en";
-}
+const localeToUse = toGridLocale(
+  wpLocale,
+  allLocales.map((locale) => locale.code)
+);
 
 const getDisplayTimezoneForUrl = (timezone, calendarTimeZone) => {
   if (timezone === "local") {
@@ -564,6 +556,20 @@ export default function Edit({
     return null;
   };
 
+  // Whether the language puts a word for am or pm in its times by itself.
+  const hasDayPeriod = (date) => {
+    try {
+      return new Intl.DateTimeFormat(localeToUse, {
+        hour: "numeric",
+        hour12: true,
+      })
+        .formatToParts(date)
+        .some(({ type }) => type === "dayPeriod");
+    } catch {
+      return false;
+    }
+  };
+
   const formatSlotLabel = (date) => {
     if (timeFormat === "24") {
       return formatInCalendarTz(date, {
@@ -586,6 +592,11 @@ export default function Edit({
       return withoutZeroMinutes.replace(/\s?([ap])\.?m?\.?$/i, (match, part) => {
         return ` ${part.toUpperCase()}M`;
       });
+    }
+
+    // Greek, Korean, Japanese, Arabic and others write their own word for it.
+    if (hasDayPeriod(date)) {
+      return withoutZeroMinutes;
     }
 
     const numeric = withoutZeroMinutes.match(/\d{1,2}/);

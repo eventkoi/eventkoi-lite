@@ -120,7 +120,7 @@ exports[`admin bundle (scripts/backend) > wpToLuxonFormat 1`] = `
   "Y-m-d": "yyyy-LL-dd",
   "d/m/Y": "dd/LL/yyyy",
   "g:i a": "h:mm a",
-  "l, F jS, Y": "cccc, LLLL dS, yyyy",
+  "l, F jS, Y": "cccc, LLLL d, yyyy",
 }
 `;
 
@@ -230,7 +230,7 @@ exports[`frontend bundle (scripts/frontend) > wpToLuxonFormat 1`] = `
   "Y-m-d": "yyyy-LL-dd",
   "d/m/Y": "dd/LL/yyyy",
   "g:i a": "h:mm a",
-  "l, F jS, Y": "cccc, LLLL dS, yyyy",
+  "l, F jS, Y": "cccc, LLLL d, yyyy",
 }
 `;
 

@@ -45,6 +45,8 @@ export function ToolbarMobile(props) {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const inputRef = useRef(null);
+  const isWeek =
+    display !== "list" && (view === "timeGridWeek" || view === "week");
 
   const isEmpty =
     !calendar ||
@@ -115,14 +117,15 @@ export function ToolbarMobile(props) {
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          {/* The week's label is the long one, it may shorten on a narrow phone. */}
+          <div className={`flex items-center gap-2${isWeek ? " min-w-0" : ""}`}>
             <NavControls
               calendarApi={calendarApi}
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}
               timezone={timezone}
             />
-            {display !== "list" && (view === "timeGridWeek" || view === "week") ? (
+            {isWeek ? (
               <WeekPopover
                 calendarApi={calendarApi}
                 currentDate={currentDate}

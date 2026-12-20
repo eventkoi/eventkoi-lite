@@ -6,13 +6,14 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { normalizeTimeZone, wpToLuxonFormat } from "@/lib/date-utils";
+import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { Loader2, Search } from "lucide-react";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 import { toLocaleTag } from "@/lib/locale-tag";
+import { localizeMeridiem } from "@/lib/meridiem";
 
 function isTruthy(value) {
   return value === true || value === 1 || value === "1" || value === "true";
@@ -112,11 +113,7 @@ function formatSearchDate(event, timezone, timeFormat) {
   const formatTime = (dt) => {
     let formatted = dt.toFormat(luxonTimeFormat);
 
-    if (wpTimeFormat.includes("A")) {
-      formatted = formatted.replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
-    } else if (wpTimeFormat.includes("a")) {
-      formatted = formatted.replace(/\b(AM|PM)\b/g, (m) => m.toLowerCase());
-    }
+    formatted = localizeMeridiem(formatted, wpTimeFormat);
 
     return formatted;
   };
@@ -148,10 +145,10 @@ function formatSearchDate(event, timezone, timeFormat) {
     const displayEnd = getAllDayDisplayEnd(start, rawEnd, realEnd, {
       preserveDateOnlyRange: hasExplicitValue(event?.all_day_end_date),
     });
-    const formattedStart = start.toFormat(dateFormat);
+    const formattedStart = toWpDate(start, dateFormat);
     const formattedEnd =
       displayEnd?.isValid && !displayEnd.hasSame(start, "day")
-        ? displayEnd.toFormat(dateFormat)
+        ? toWpDate(displayEnd, dateFormat)
         : "";
     const formatted = formattedEnd
       ? `${formattedStart} – ${formattedEnd}`
@@ -163,7 +160,7 @@ function formatSearchDate(event, timezone, timeFormat) {
     };
   }
 
-  const formatDateTime = (dt) => `${dt.toFormat(dateFormat)}, ${formatTime(dt)}`;
+  const formatDateTime = (dt) => `${toWpDate(dt, dateFormat)}, ${formatTime(dt)}`;
 
   const value = event?.start_real || event?.start_date || event?.start;
   const endValue = event?.end_real || event?.end_date || event?.end;
@@ -348,7 +345,7 @@ export function SearchBox({
           }
         }}
         onChange={(e) => setSearch(e.target.value)}
-        className="eventkoi-calendar-search-input pl-9 h-10 w-full min-w-0 shadow-none border border-solid border-border box-border rounded disabled:bg-background"
+        className="eventkoi-calendar-search-input ps-9 h-10 w-full min-w-0 shadow-none border border-solid border-border box-border rounded disabled:bg-background"
         autoComplete="off"
         // Only disable while the calendar is still loading. Never disable for an
         // empty result set: before any term is typed `events` is just the visible
@@ -362,7 +359,7 @@ export function SearchBox({
       {/* Icon */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-3 flex items-center text-muted-foreground pointer-events-none"
+        className="absolute inset-y-0 start-3 flex items-center text-muted-foreground pointer-events-none"
       >
         {isLoading || searching ? (
           <Loader2 className="w-4 h-4 animate-spin" />
