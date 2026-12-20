@@ -640,7 +640,7 @@ export function EventPopover({
       >
         {/* Header */}
         <div className="px-4 py-4 pb-0 relative">
-          <div className="flex absolute right-1 top-1 gap-1">
+          <div className="flex absolute end-1 top-1 gap-1">
             <Button
               asChild
               size="icon"
