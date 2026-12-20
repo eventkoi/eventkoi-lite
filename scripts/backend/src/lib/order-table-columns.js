@@ -159,9 +159,10 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
               <a
                 key={id}
                 href={`#/events/${id}/sales-history`}
+                title={eventNames[id] ? undefined : `#${id}`}
                 className="text-foreground hover:underline hover:decoration-dotted underline-offset-4"
               >
-                {eventNames[id] || id}
+                {eventNames[id] || __("Event not found", "eventkoi-lite")}
               </a>
             ))}
           </div>

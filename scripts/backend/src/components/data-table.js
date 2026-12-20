@@ -352,7 +352,7 @@ export function DataTable({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="h-40 text-center text-muted-foreground text-sm"
+                  className="h-40 text-left sm:text-center text-muted-foreground text-sm"
                 >
                   {empty}
                 </TableCell>

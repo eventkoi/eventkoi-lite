@@ -59,7 +59,16 @@ export const Popover = forwardRef(function Popover(
   { step, def, position, onClose, onBack, onNext },
   ref
 ) {
-  const hasFooter = !!(def.counter || def.back || def.next || def.nextClicks);
+  // A step that asks for a click on a menu the screen hides (phones) gets a
+  // button to that page instead.
+  const goTo = def.goTo && position && !position.arrow ? def.goTo : null;
+  const hasFooter = !!(
+    def.counter ||
+    def.back ||
+    def.next ||
+    def.nextClicks ||
+    goTo
+  );
   const arrowStyle =
     position?.arrow === "left"
       ? { top: position.arrowOffset }
@@ -107,6 +116,17 @@ export const Popover = forwardRef(function Popover(
             {(def.next || def.nextClicks) && (
               <button type="button" className="ek-tour-next" onClick={onNext}>
                 {def.nextLabel || __("Next", "eventkoi-lite")}
+              </button>
+            )}
+            {goTo && !def.next && !def.nextClicks && (
+              <button
+                type="button"
+                className="ek-tour-next"
+                onClick={() => {
+                  window.location.hash = `#${goTo}`;
+                }}
+              >
+                {__("Next", "eventkoi-lite")}
               </button>
             )}
           </span>

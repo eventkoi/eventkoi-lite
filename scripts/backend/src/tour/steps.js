@@ -147,6 +147,8 @@ export const STEPS = {
   8: {
     on: isDemoEditor,
     anchor: () => submenu("calendars"),
+    // Phones hide the WordPress menu: go there from the card instead.
+    goTo: "/calendars",
     placement: "right",
     click: true,
     highlight: true,
@@ -178,6 +180,7 @@ export const STEPS = {
   12: {
     on: isCalendarsList,
     anchor: () => submenu("settings"),
+    goTo: "/settings",
     placement: "right",
     click: true,
     highlight: true,

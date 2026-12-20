@@ -245,7 +245,7 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
 
   return (
     <Box container className="gap-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
         <div className="grid gap-1">
           <div className="flex items-center gap-2">
             <Heading level={3}>

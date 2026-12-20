@@ -587,7 +587,7 @@ export function SettingsOverview() {
               <Tabs
                 value={timeFormat}
                 onValueChange={handleTimeFormatChange}
-                className="w-[350px]"
+                className="w-full max-w-[350px]"
               >
                 <TabsList className="border border-input rounded-lg w-full flex">
                   <TabsTrigger
@@ -618,7 +618,7 @@ export function SettingsOverview() {
                 onChange={(e) => setTimeFormatString(e.target.value)}
                 onBlur={commitTimeFormatString}
                 placeholder={eventkoi_params?.time_format_string || "g:i a"}
-                className="w-[350px]"
+                className="w-full max-w-[350px]"
                 disabled={isSaving}
               />
               <div className="text-muted-foreground text-sm">
@@ -636,7 +636,7 @@ export function SettingsOverview() {
                 onChange={(e) => setDateFormat(e.target.value)}
                 onBlur={commitDateFormat}
                 placeholder={eventkoi_params?.date_format || "F j, Y"}
-                className="w-[350px]"
+                className="w-full max-w-[350px]"
                 disabled={isSaving}
               />
               <div className="text-muted-foreground text-sm">

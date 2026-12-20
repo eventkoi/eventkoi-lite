@@ -609,3 +609,9 @@
     animation: none;
   }
 }
+
+/* Save messages show in the same corner as the help box: lift them above it
+   while it is open, the way the resume button already moves up. */
+body:has(#eventkoi-tour-root .ek-tour-help) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 222px !important;
+}

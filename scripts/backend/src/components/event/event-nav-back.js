@@ -11,9 +11,12 @@ export function EventNavBack() {
   const location = useLocation();
 
   const isEditingInstance = location.pathname.includes("/instances/edit/");
+  // A new event is saved as a draft right away, so it has an ID before the
+  // person has finished adding it: the route says what they are doing.
+  const isAdding = /^\/events\/add(\/|$)/.test(location.pathname);
   const heading = isEditingInstance
     ? __("Edit event instance", "eventkoi-lite")
-    : event?.id > 0
+    : event?.id > 0 && !isAdding
     ? __("Edit event", "eventkoi-lite")
     : __("Add event", "eventkoi-lite");
 
