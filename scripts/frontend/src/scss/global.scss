@@ -510,3 +510,8 @@ main.eventkoi-main > .eventkoi-front > .wp-block-group__inner-container > * {
   padding-left: 130px !important;
   padding-right: 12px !important;
 }
+
+// Back and forward arrows point the other way in right-to-left languages.
+[dir="rtl"] .eventkoi-front :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
+  transform: scaleX(-1);
+}

@@ -1468,7 +1468,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           }}
           disabled={allDisplayedSoldOut}
         >
-          <Ticket className="mr-2 size-5" aria-hidden="true" />
+          <Ticket className="me-2 size-5" aria-hidden="true" />
           {allDisplayedSoldOut
             ? __("Sold out", "eventkoi-lite")
             : allDisplayedUnavailable &&
