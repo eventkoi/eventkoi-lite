@@ -2333,14 +2333,6 @@ class Tickets {
 		$wp_user_id          = absint( get_current_user_id() );
 		$items_raw           = $request->get_param( 'items' );
 
-		$checkout_fields = \EventKoi\Core\Orders::sanitize_checkout_field_values(
-			$request->get_param( 'fields' ),
-			$event_id
-		);
-		if ( is_wp_error( $checkout_fields ) ) {
-			return $checkout_fields;
-		}
-
 		if ( ! $event_id ) {
 			return new WP_Error( 'invalid_event_id', __( 'Invalid event ID.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
@@ -2356,6 +2348,14 @@ class Tickets {
 			&& ! current_user_can( 'edit_post', $event_id )
 		) {
 			return new WP_Error( 'invalid_event', __( 'Invalid event.', 'eventkoi-lite' ), array( 'status' => 404 ) );
+		}
+
+		$checkout_fields = \EventKoi\Core\Orders::sanitize_checkout_field_values(
+			$request->get_param( 'fields' ),
+			$event_id
+		);
+		if ( is_wp_error( $checkout_fields ) ) {
+			return $checkout_fields;
 		}
 
 			$event = new Event( $event_id );
