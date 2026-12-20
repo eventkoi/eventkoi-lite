@@ -1783,14 +1783,14 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         </button>
                       </div>
                       {allDisplayedNotStarted && saleStartLabel ? (
-                        <div className="mt-1 text-sm font-medium text-destructive text-right">
+                        <div className="mt-1 text-sm font-medium text-destructive text-end">
                           {sprintf(
                             __("Ticket sales start on %s.", "eventkoi-lite"),
                             saleStartLabel,
                           )}
                         </div>
                       ) : allDisplayedSaleEnded ? (
-                        <div className="mt-1 text-sm font-medium text-destructive text-right">
+                        <div className="mt-1 text-sm font-medium text-destructive text-end">
                           {__("Ticket sales have ended.", "eventkoi-lite")}
                         </div>
                       ) : null}

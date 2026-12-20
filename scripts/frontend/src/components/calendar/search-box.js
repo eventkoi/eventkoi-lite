@@ -348,7 +348,7 @@ export function SearchBox({
           }
         }}
         onChange={(e) => setSearch(e.target.value)}
-        className="eventkoi-calendar-search-input pl-9 h-10 w-full min-w-0 shadow-none border border-solid border-border box-border rounded disabled:bg-background"
+        className="eventkoi-calendar-search-input ps-9 h-10 w-full min-w-0 shadow-none border border-solid border-border box-border rounded disabled:bg-background"
         autoComplete="off"
         // Only disable while the calendar is still loading. Never disable for an
         // empty result set: before any term is typed `events` is just the visible
@@ -362,7 +362,7 @@ export function SearchBox({
       {/* Icon */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-3 flex items-center text-muted-foreground pointer-events-none"
+        className="absolute inset-y-0 start-3 flex items-center text-muted-foreground pointer-events-none"
       >
         {isLoading || searching ? (
           <Loader2 className="w-4 h-4 animate-spin" />

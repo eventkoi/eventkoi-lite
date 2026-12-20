@@ -6,8 +6,11 @@ import * as React from "react";
 
 import { getEventkoiPortalContainer } from "@/lib/portal";
 import { cn } from "@/lib/utils";
+import { pageDirection } from "@/lib/page-direction";
 
-const DropdownMenu = DropdownMenuPrimitive.Root;
+const DropdownMenu = (props) => (
+  <DropdownMenuPrimitive.Root dir={pageDirection()} {...props} />
+);
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 

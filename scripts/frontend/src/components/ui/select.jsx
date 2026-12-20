@@ -6,8 +6,11 @@ import * as React from "react";
 
 import { getEventkoiPortalContainer } from "@/lib/portal";
 import { cn } from "@/lib/utils";
+import { pageDirection } from "@/lib/page-direction";
 
-const Select = SelectPrimitive.Root;
+const Select = (props) => (
+  <SelectPrimitive.Root dir={pageDirection()} {...props} />
+);
 
 const SelectGroup = SelectPrimitive.Group;
 

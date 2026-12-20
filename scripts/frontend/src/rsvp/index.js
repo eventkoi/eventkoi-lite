@@ -461,7 +461,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
               <div
                 className={cn(
                   "flex flex-col gap-1",
-                  showCount && "border-l border-input pl-4"
+                  showCount && "border-s border-input ps-4"
                 )}
               >
                 <div className="text-4xl font-semibold text-foreground tabular-nums">
@@ -527,7 +527,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
         <DialogContent
           className={`eventkoi-front ${dialogSheetClass} sm:max-w-[480px]`}
         >
-          <DialogHeader className="flex-none space-y-1 p-5 pr-12 text-left sm:p-6 sm:pr-12">
+          <DialogHeader className="flex-none space-y-1 p-5 pe-12 text-start sm:p-6 sm:pe-12">
             <DialogTitle>
               {eventTitle
                 ? sprintf(

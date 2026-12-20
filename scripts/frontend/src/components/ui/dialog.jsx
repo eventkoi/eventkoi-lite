@@ -51,7 +51,7 @@ const DialogContent = React.forwardRef(
         {children}
         <DialogPrimitive.Close
           className={cn(
-            "absolute right-4 top-3 inline-flex items-center justify-center",
+            "absolute end-4 top-3 inline-flex items-center justify-center",
             "rounded-full p-2 cursor-pointer bg-transparent shadow-none border-0",
             "text-muted-foreground opacity-70 transition-opacity",
             "hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0",
@@ -70,7 +70,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 const DialogHeader = ({ className, ...props }) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
+      "flex flex-col space-y-1.5 text-center sm:text-start",
       className
     )}
     {...props}
