@@ -2328,7 +2328,9 @@ class Tickets {
 		$email               = sanitize_email( (string) $request->get_param( 'email' ) );
 		$first_name          = sanitize_text_field( (string) $request->get_param( 'first_name' ) );
 		$last_name           = sanitize_text_field( (string) $request->get_param( 'last_name' ) );
-		$wp_user_id          = absint( $request->get_param( 'wp_user_id' ) );
+		// Never take the user ID from the request: anyone could tie the order to
+		// someone else's account. Guests are matched by email below.
+		$wp_user_id          = absint( get_current_user_id() );
 		$items_raw           = $request->get_param( 'items' );
 
 		$checkout_fields = \EventKoi\Core\Orders::sanitize_checkout_field_values(
@@ -2347,6 +2349,14 @@ class Tickets {
 			if ( ! ( $event_post instanceof \WP_Post ) || 'eventkoi_event' !== $event_post->post_type ) {
 				return new WP_Error( 'invalid_event', __( 'Invalid event.', 'eventkoi-lite' ), array( 'status' => 404 ) );
 			}
+
+		// Same rule as the public ticket list: no sales for an event the visitor can't open.
+		if (
+			( 'publish' !== $event_post->post_status || post_password_required( $event_post ) )
+			&& ! current_user_can( 'edit_post', $event_id )
+		) {
+			return new WP_Error( 'invalid_event', __( 'Invalid event.', 'eventkoi-lite' ), array( 'status' => 404 ) );
+		}
 
 			$event = new Event( $event_id );
 
