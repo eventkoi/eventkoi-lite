@@ -454,3 +454,24 @@ body.eventkoi-active
 		min-width: 0;
 	}
 }
+
+/* Drag lists: move buttons replace the drag handle on touch and narrow screens. */
+.ek-reorder-buttons {
+	display: none !important;
+}
+
+.ek-reorder-btn::after {
+	content: "";
+	position: absolute;
+	inset: -2px -6px;
+}
+
+@media (hover: none), (max-width: 782px) {
+	.ek-reorder-buttons {
+		display: flex !important;
+	}
+
+	.ek-drag-handle.ek-drag-handle {
+		display: none !important;
+	}
+}

@@ -1,4 +1,5 @@
 import { Box } from "@/components/box";
+import { ReorderButtons } from "@/components/reorder-buttons";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EventDatePackageSetting } from "@/components/event/event-date-package-setting";
 import { Heading } from "@/components/heading";
@@ -454,6 +455,15 @@ export function EventEditManageTickets() {
     e.preventDefault();
     if (draggingIndex === null) return;
     if (dragOverIndex !== index) setDragOverIndex(index);
+  };
+
+  const moveTicket = (from, to) => {
+    setTickets((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
   };
 
   const handleDrop = (index) => (e) => {
@@ -991,7 +1001,7 @@ export function EventEditManageTickets() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
+                        className="ek-drag-handle h-7 w-7 text-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
                         onClick={(e) => e.preventDefault()}
                         aria-label={__("Reorder ticket", "eventkoi-lite")}
                         title={__("Drag to reorder", "eventkoi-lite")}
@@ -1001,6 +1011,11 @@ export function EventEditManageTickets() {
                       >
                         <GripVertical className="h-4 w-4" aria-hidden="true" />
                       </Button>
+                      <ReorderButtons
+                        index={index}
+                        count={tickets.length}
+                        onMove={moveTicket}
+                      />
                       <Input
                         aria-label={__("Ticket name", "eventkoi-lite")}
                         placeholder={__("Enter ticket name", "eventkoi-lite")}
