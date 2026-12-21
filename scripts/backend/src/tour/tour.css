@@ -360,11 +360,23 @@
 
 /* Continue Tour, for an admin who left mid-tour */
 
-#eventkoi-tour-root .ek-tour-resume {
+#eventkoi-tour-root .ek-tour-dock {
   position: fixed;
   right: 24px;
   bottom: 24px;
   z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+#eventkoi-tour-root .ek-tour-dock .ek-tour-help,
+#eventkoi-tour-root .ek-tour-dock .ek-tour-help-pill {
+  position: static;
+}
+
+#eventkoi-tour-root .ek-tour-resume {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -383,10 +395,6 @@
   font-weight: 500;
   cursor: pointer;
   animation: ek-tour-in 0.16s ease-out;
-}
-
-#eventkoi-tour-root .ek-tour-resume--raised {
-  bottom: 222px;
 }
 
 #eventkoi-tour-root .ek-tour-resume:hover {
@@ -629,18 +637,9 @@
     bottom: 12px;
   }
 
-  #eventkoi-tour-root .ek-tour-resume {
+  #eventkoi-tour-root .ek-tour-dock {
     right: 12px;
     bottom: 12px;
-  }
-
-  /* Above the help button; higher only while the full help box is open. */
-  #eventkoi-tour-root .ek-tour-resume--raised {
-    bottom: 64px;
-  }
-
-  #eventkoi-tour-root:has(.ek-tour-help) .ek-tour-resume--raised {
-    bottom: 210px;
   }
 
   /* Cards that point at nothing: a sheet above the help button. */

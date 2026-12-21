@@ -221,11 +221,11 @@ export const WelcomePopover = forwardRef(function WelcomePopover(
  * Continue Tour, shown on EventKoi pages other than the one the current step
  * is on, so an admin who left mid-tour can pick it up again.
  */
-export function ResumeButton({ onClick, raised }) {
+export function ResumeButton({ onClick }) {
   return (
     <button
       type="button"
-      className={`ek-tour-resume${raised ? " ek-tour-resume--raised" : ""}`}
+      className="ek-tour-resume"
       onClick={onClick}
     >
       {__("Continue tour", "eventkoi-lite")}

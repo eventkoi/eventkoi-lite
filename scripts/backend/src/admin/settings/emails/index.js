@@ -926,7 +926,7 @@ export function SettingsEmails() {
                   <Label>{__("Email content", "eventkoi-lite")}</Label>
                   <ProBadge className="text-[11px] py-0 h-4" />
                 </div>
-                <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:items-start">
+                <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,520px)_minmax(240px,1fr)] xl:items-start">
                   <div className="grid w-full max-w-[520px] gap-2 opacity-60 pointer-events-none">
                     <RichTextEditor
                       key={`email-editor-${activeTemplate}`}
@@ -938,7 +938,7 @@ export function SettingsEmails() {
                     />
                   </div>
 
-                  <div className="flex flex-col rounded-lg border border-input p-0 lg:h-0 lg:min-h-full">
+                  <div className="flex flex-col rounded-lg border border-input p-0 xl:h-0 xl:min-h-full">
                     <div className="flex flex-col gap-1 border-b border-input p-4">
                       <Label className="text-base leading-tight">
                         {__("Available tags", "eventkoi-lite")}
@@ -951,7 +951,12 @@ export function SettingsEmails() {
                       </div>
                     </div>
                     <TooltipProvider delayDuration={120}>
-                      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
+                      <div
+                        className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto p-4 xl:flex-col xl:flex-nowrap"
+                        role="group"
+                        aria-label={__("Available tags", "eventkoi")}
+                        tabIndex={0}
+                      >
                         {activeConfig.tags.map((item) => (
                           <Tooltip key={item.tag} open={copiedTag === item.tag || undefined}>
                             <TooltipTrigger asChild>

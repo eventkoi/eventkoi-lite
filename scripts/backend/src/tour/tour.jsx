@@ -424,10 +424,10 @@ export function Tour() {
     };
 
     return (
-      <>
-        <ResumeButton onClick={resume} raised={!tour.helpHidden} />
+      <div className="ek-tour-dock">
+        <ResumeButton onClick={resume} />
         {!tour.helpHidden && <HelpBox />}
-      </>
+      </div>
     );
   }
 
