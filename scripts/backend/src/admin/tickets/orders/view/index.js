@@ -101,7 +101,7 @@ export function OrderView() {
 
       <Wrapper>
         <div className="mb-6">
-          <div className="flex items-center gap-2 text-2xl font-medium">
+          <div className="flex flex-wrap items-center gap-2 text-2xl font-medium">
             {order?.is_test && (
               <Badge
                 variant="outline"
@@ -110,7 +110,7 @@ export function OrderView() {
                 {__("Test", "eventkoi-lite")}
               </Badge>
             )}
-            <div className="flex items-center gap-4 text-2xl font-medium">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-2xl font-medium">
               {headerTitle}
               <CopyableOrderId id={order.id} />
               <OrderStatus order={order} />
@@ -125,8 +125,8 @@ export function OrderView() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          <div className="md:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div className="lg:col-span-2 space-y-6">
             <OrderSummary order={order} />
             <div
               className={

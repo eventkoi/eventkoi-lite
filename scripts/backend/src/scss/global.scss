@@ -229,8 +229,10 @@ body.eventkoi-active
       padding-bottom: 12px;
 
       > .justify-end {
-        flex: 1 0 auto;
+        flex: 1 1 auto;
         width: auto !important;
+        min-width: 0;
+        max-width: 100%;
       }
     }
 
