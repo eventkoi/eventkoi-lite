@@ -75,7 +75,7 @@ export function EventName({
           id="event-name"
           aria-label={__("Event name", "eventkoi-lite")}
           className={cn(
-            "inline-flex sm:w-full resize-none overflow-hidden focus:outline-none rounded-md px-3 py-2 font-medium text-2xl leading-tight min-h-0 w-full max-w-full",
+            "inline-flex sm:w-full resize-none overflow-hidden focus:outline-none rounded-md px-3 pe-10 py-2 font-medium text-2xl leading-tight min-h-0 w-full max-w-full",
             showBlankError && "border-red-500",
             !displayValue && "text-muted-foreground"
           )}
@@ -108,7 +108,7 @@ export function EventName({
                 textareaRef.current.value.length;
             }
           }}
-          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer bg-transparent border-0 p-0"
+          className="absolute end-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer bg-transparent border-0 p-0"
           aria-label={__("Edit event name", "eventkoi-lite")}
           tabIndex={0}
         >

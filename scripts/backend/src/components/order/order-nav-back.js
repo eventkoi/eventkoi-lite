@@ -15,7 +15,7 @@ export function OrderNavBack({ order, setOrder }) {
       : __("Add order", "eventkoi-lite");
 
   return (
-    <div className="space-y-[1px]">
+    <div className="ek-bar-title flex items-center gap-1 min-w-0 overflow-hidden sm:block sm:space-y-[1px] sm:overflow-visible sm:min-w-[auto]">
       {isRefundView && id ? (
         <div className="flex items-center gap-1 text-muted-foreground">
           <Button
@@ -34,13 +34,19 @@ export function OrderNavBack({ order, setOrder }) {
           className="p-0 h-auto text-muted-foreground font-normal"
           asChild
         >
-          <Link to="/tickets/orders">
-            <ChevronLeft className="mr-2 h-4 w-4" />
-            {__("Back to all orders", "eventkoi-lite")}
+          <Link
+            to="/tickets/orders"
+            aria-label={__("Back to all orders", "eventkoi-lite")}
+            className="min-h-[32px] min-w-[32px] justify-start sm:min-h-0 sm:min-w-0 text-foreground sm:text-muted-foreground"
+          >
+            <ChevronLeft className="h-5 w-5 sm:mr-2 sm:h-4 sm:w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">
+              {__("Back to all orders", "eventkoi-lite")}
+            </span>
           </Link>
         </Button>
       )}
-      <Heading level={3} pageTitle className={isRefundView ? "" : "pl-6"}>
+      <Heading level={3} pageTitle className={isRefundView ? "min-w-0" : "min-w-0 sm:pl-6"}>
         {heading}
       </Heading>
     </div>

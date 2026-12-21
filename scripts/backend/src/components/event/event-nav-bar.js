@@ -277,6 +277,7 @@ export function EventNavBar() {
           {event?.wp_status === "draft" && (
             <Button
               variant="ghost"
+              className="hidden sm:inline-flex"
               disabled={isDisabled}
               onClick={() => saveEvent("draft")}
             >
@@ -327,6 +328,15 @@ export function EventNavBar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56 z-[510000]" align="end">
                 {/* <DropdownMenuItem>Schedule publish</DropdownMenuItem> */}
+                {event?.wp_status === "draft" && (
+                  <DropdownMenuItem
+                    className="sm:hidden"
+                    disabled={isDisabled}
+                    onClick={() => saveEvent("draft")}
+                  >
+                    {__("Save draft", "eventkoi-lite")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   disabled={!event?.id}
                   onClick={duplicateEvent}

@@ -21,7 +21,7 @@ export function EventNavBack() {
     : __("Add event", "eventkoi-lite");
 
   return (
-    <div className="flex flex-col gap-[1px] flex-shrink-0 min-w-0 overflow-hidden">
+    <div className="ek-bar-title flex flex-row items-center gap-1 sm:flex-col sm:items-start sm:gap-[1px] min-w-0 overflow-hidden sm:flex-shrink-0">
       {/* Desktop breadcrumb (hidden on small screens) */}
       <div className="flex items-center gap-1 text-muted-foreground text-sm font-normal">
         {isEditingInstance ? (
@@ -48,9 +48,15 @@ export function EventNavBack() {
             className="p-0 h-auto text-muted-foreground font-normal"
             asChild
           >
-            <Link to="/events">
-              <ChevronLeft className="mr-2 h-4 w-4" />
-              {__("Back to all events", "eventkoi-lite")}
+            <Link
+              to="/events"
+              aria-label={__("Back to all events", "eventkoi-lite")}
+              className="min-h-[32px] min-w-[32px] justify-start sm:min-h-0 sm:min-w-0 text-foreground sm:text-muted-foreground"
+            >
+              <ChevronLeft className="h-5 w-5 sm:mr-2 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {__("Back to all events", "eventkoi-lite")}
+              </span>
             </Link>
           </Button>
         )}
@@ -77,7 +83,7 @@ export function EventNavBack() {
           className={
             isEditingInstance
               ? "mt-[2px] pl-2 xl:pl-6 truncate"
-              : "mt-[2px] pl-6 truncate"
+              : "mt-[2px] min-w-0 sm:pl-6 truncate"
           }
         >
           {heading}
