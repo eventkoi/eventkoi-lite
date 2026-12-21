@@ -70,10 +70,13 @@ class Menus {
 			if ( apply_filters( 'eventkoi_remove_all_admin_notices', true ) ) {
 				global $wp_filter;
 
-				if ( isset( $wp_filter['admin_notices'] ) && ! empty( $wp_filter['admin_notices']->callbacks ) ) {
-					foreach ( $wp_filter['admin_notices']->callbacks as $priority => $callbacks ) {
-						foreach ( $callbacks as $id => $callback ) {
-							unset( $wp_filter['admin_notices']->callbacks[ $priority ][ $id ] );
+				// Some plugins print through all_admin_notices (Rank Math does), not only admin_notices.
+				foreach ( array( 'admin_notices', 'all_admin_notices' ) as $hook ) {
+					if ( isset( $wp_filter[ $hook ] ) && ! empty( $wp_filter[ $hook ]->callbacks ) ) {
+						foreach ( $wp_filter[ $hook ]->callbacks as $priority => $callbacks ) {
+							foreach ( $callbacks as $id => $callback ) {
+								unset( $wp_filter[ $hook ]->callbacks[ $priority ][ $id ] );
+							}
 						}
 					}
 				}
