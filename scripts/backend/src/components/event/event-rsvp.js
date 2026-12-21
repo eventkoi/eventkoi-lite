@@ -10,8 +10,8 @@ import { ensureUtcZ, getDateInTimezone } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { isValid } from "date-fns";
 import { DateTime } from "luxon";
-import { MoveRight } from "lucide-react";
 import { useMemo } from "react";
+import { RangeArrow } from "@/components/range-arrow";
 
 function SettingToggle({ id, label, description, checked, onCheckedChange }) {
   return (
@@ -129,10 +129,7 @@ function RsvpWindowPicker({ event, setEvent }) {
           </div>
         </div>
 
-        <MoveRight
-          className="w-6 h-6 text-muted-foreground mt-[34px]"
-          strokeWidth={1.5}
-        />
+        <RangeArrow className="w-6 h-6 text-muted-foreground mt-[34px]" />
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2 min-h-[18px]">

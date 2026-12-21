@@ -31,10 +31,11 @@ import {
   recurrenceUntilWall,
 } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
-import { CheckCheck, Copy, MoveRight, Plus, Trash2, X } from "lucide-react";
+import { CheckCheck, Copy, Plus, Trash2, X } from "lucide-react";
 import { DateTime } from "luxon";
 import { memo, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { RangeArrow } from "@/components/range-arrow";
 
 const WEEKDAY_NAMES = [
   __("Sunday", "eventkoi-lite"),
@@ -593,10 +594,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                     disabled={tbc}
                   />
 
-                  <MoveRight
-                    className="w-6 h-6 text-muted-foreground"
-                    strokeWidth={1.5}
-                  />
+                  <RangeArrow className="w-6 h-6 text-muted-foreground" />
 
                   <TimeInput
                     date={end}

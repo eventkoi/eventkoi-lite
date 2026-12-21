@@ -27,7 +27,6 @@ import {
   ChevronDown,
   ChevronUp,
   GripVertical,
-  MoveRight,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -35,6 +34,7 @@ import { DateTime } from "luxon";
 import { isValid } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { RangeArrow } from "@/components/range-arrow";
 
 const DEFAULT_CURRENCY = "USD";
 
@@ -1210,10 +1210,7 @@ export function EventEditManageTickets() {
                             </div>
                           </div>
 
-                          <MoveRight
-                            className="w-6 h-6 text-muted-foreground mt-[22px]"
-                            strokeWidth={1.5}
-                          />
+                          <RangeArrow className="w-6 h-6 text-muted-foreground mt-[22px]" />
 
                           <div className="grid gap-2">
                             <div className="flex items-center justify-between gap-2 min-h-[18px]">
