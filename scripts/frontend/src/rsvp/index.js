@@ -188,6 +188,8 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
   const guestDetailsMode = ["optional", "required"].includes(summary?.guest_details)
     ? summary.guest_details
     : "off";
+  const guestEmailRequired =
+    guestDetailsMode !== "off" && !!summary?.guest_email_required;
   const capacity = summary?.capacity || 0;
   const showCount = summary?.show_count !== false;
   const showRemaining = summary?.show_remaining !== false;
@@ -271,6 +273,9 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
       guestEntries.some((g) => g.name.trim() === "")
     ) {
       return __("Please enter a name for each guest.", "eventkoi-lite");
+    }
+    if (guestEmailRequired && guestEntries.some((g) => g.email.trim() === "")) {
+      return __("Please enter an email address for each guest.", "eventkoi-lite");
     }
     if (guestEntries.some((g) => g.email.trim() !== "" && !isValidEmail(g.email.trim()))) {
       return __("Please enter a valid email address for each guest.", "eventkoi-lite");
@@ -730,9 +735,13 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
             {collectGuestDetails && (
               <div className="grid gap-3">
                 <div className="text-xs text-muted-foreground">
-                  {guestDetailsMode === "required"
-                    ? __("Enter the name of each guest.", "eventkoi-lite")
-                    : __("Optional. Tell us who your guests are.", "eventkoi-lite")}
+                  {guestDetailsMode === "required" && guestEmailRequired
+                    ? __("Enter the name and email address of each guest.", "eventkoi-lite")
+                    : guestDetailsMode === "required"
+                      ? __("Enter the name of each guest.", "eventkoi-lite")
+                      : guestEmailRequired
+                        ? __("Enter the email address of each guest.", "eventkoi-lite")
+                        : __("Optional. Tell us who your guests are.", "eventkoi-lite")}
                 </div>
                 {guestEntries.map((guest, index) => (
                   <div
@@ -764,11 +773,15 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
                       <div className="grid gap-2">
                         <Label htmlFor={`eventkoi-rsvp-guest-${index}-email`}>
                           {__("Email", "eventkoi-lite")}
+                          {guestEmailRequired ? (
+                            <span aria-hidden="true" className="text-destructive"> *</span>
+                          ) : null}
                         </Label>
                         <Input
                           id={`eventkoi-rsvp-guest-${index}-email`}
                           type="email"
                           value={guest.email}
+                          required={guestEmailRequired}
                           onChange={(e) => setGuestField(index, "email", e.target.value)}
                         />
                       </div>

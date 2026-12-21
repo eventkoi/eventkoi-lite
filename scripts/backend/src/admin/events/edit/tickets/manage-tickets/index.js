@@ -12,7 +12,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RequiredDetailsFields } from "@/components/event/required-details-fields";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -153,6 +153,7 @@ export function EventEditManageTickets() {
         )
           ? event.tickets_attendee_details
           : "off",
+        attendee_email_required: !!event.tickets_attendee_email_required,
       });
     }
   }, [event]);
@@ -312,6 +313,15 @@ export function EventEditManageTickets() {
     updateEvent(newSettings);
   };
 
+  const handleAttendeeEmailRequiredChange = (value) => {
+    const newSettings = {
+      ...ticketSettings,
+      attendee_email_required: value,
+    };
+    setTicketSettings(newSettings);
+    updateEvent(newSettings);
+  };
+
   const handleCapacityChange = (e) => {
     const digits = String(e.target.value || "").replace(/[^0-9]/g, "");
     const newSettings = {
@@ -348,6 +358,7 @@ export function EventEditManageTickets() {
           : Math.max(0, parseInt(newSettings.event_capacity, 10) || 0),
       tickets_display_mode: "cards",
       tickets_attendee_details: newSettings.attendee_details || "off",
+      tickets_attendee_email_required: !!newSettings.attendee_email_required,
     };
 
     setEvent?.(updatedEvent);
@@ -819,52 +830,20 @@ export function EventEditManageTickets() {
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
             {__(
-              "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email.",
+              "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email. Check which fields are required.",
               "eventkoi-lite",
             )}
           </p>
 
-          <RadioGroup
-            value={ticketSettings.attendee_details}
-            onValueChange={handleAttendeeDetailsChange}
-            className="grid gap-4"
-          >
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="off" id="tickets-attendee-off" className="mt-1" />
-              <Label htmlFor="tickets-attendee-off" className="cursor-pointer flex-1">
-                <div className="font-medium">{__("Off", "eventkoi-lite")}</div>
-                <div className="text-sm text-muted-foreground mt-1">
-                  {__("Only the buyer's details are collected.", "eventkoi-lite")}
-                </div>
-              </Label>
-            </div>
-
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="optional" id="tickets-attendee-optional" className="mt-1" />
-              <Label htmlFor="tickets-attendee-optional" className="cursor-pointer flex-1">
-                <div className="font-medium">{__("Optional", "eventkoi-lite")}</div>
-                <div className="text-sm text-muted-foreground mt-1">
-                  {__(
-                    "Checkout shows a name and email field for each ticket. Buyers can leave them empty.",
-                    "eventkoi-lite",
-                  )}
-                </div>
-              </Label>
-            </div>
-
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="required" id="tickets-attendee-required" className="mt-1" />
-              <Label htmlFor="tickets-attendee-required" className="cursor-pointer flex-1">
-                <div className="font-medium">{__("Required", "eventkoi-lite")}</div>
-                <div className="text-sm text-muted-foreground mt-1">
-                  {__(
-                    "Every ticket needs an attendee name before checkout. Emails stay optional.",
-                    "eventkoi-lite",
-                  )}
-                </div>
-              </Label>
-            </div>
-          </RadioGroup>
+          <RequiredDetailsFields
+            idPrefix="tickets-attendee"
+            nameRequired={ticketSettings.attendee_details === "required"}
+            emailRequired={!!ticketSettings.attendee_email_required}
+            onNameRequiredChange={(value) =>
+              handleAttendeeDetailsChange(value ? "required" : "optional")
+            }
+            onEmailRequiredChange={handleAttendeeEmailRequiredChange}
+          />
         </div>
       </Box>
 

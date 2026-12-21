@@ -2263,6 +2263,7 @@ class Tickets {
 				'tickets_event_remaining'     => $event_remaining,
 				'tickets_display_mode'        => $event::get_tickets_display_mode(),
 				'tickets_attendee_details'    => $event::get_tickets_attendee_details(),
+				'tickets_attendee_email_required' => $event::get_tickets_attendee_email_required(),
 				'event_ended'                 => $event_ended,
 				'tickets'                     => $tickets,
 			),
@@ -2600,7 +2601,8 @@ class Tickets {
 			$request->get_param( 'attendees' ),
 			$sanitized_items,
 			$event::get_tickets_attendee_details(),
-			$email_attendees
+			$email_attendees,
+			$event::get_tickets_attendee_email_required()
 		);
 		if ( is_wp_error( $attendees ) ) {
 			return $attendees;

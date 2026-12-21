@@ -304,7 +304,7 @@ class Rsvps {
 
 		// Who the guests are. Only the dialog sends this list; older clients
 		// just send a number and get unnamed guest rows.
-		$guest_details = self::sanitize_guest_details( $guest_input, $guests, Event::get_rsvp_guest_details() );
+		$guest_details = self::sanitize_guest_details( $guest_input, $guests, Event::get_rsvp_guest_details(), Event::get_rsvp_guest_email_required() );
 		if ( is_wp_error( $guest_details ) ) {
 			return $guest_details;
 		}
@@ -642,9 +642,10 @@ class Rsvps {
 	 * @param array|null $raw    Request value: list of { name, email }.
 	 * @param int        $guests Guest count after clamping.
 	 * @param string     $mode   Event guest details mode (off|optional|required).
+	 * @param bool       $email_required Whether every guest must give an email address.
 	 * @return array|null|\WP_Error
 	 */
-	public static function sanitize_guest_details( $raw, $guests, $mode ) {
+	public static function sanitize_guest_details( $raw, $guests, $mode, $email_required = false ) {
 		if ( ! is_array( $raw ) || 'off' === $mode ) {
 			return null;
 		}
@@ -679,6 +680,14 @@ class Rsvps {
 			foreach ( $clean as $entry ) {
 				if ( '' === $entry['name'] ) {
 					return new \WP_Error( 'eventkoi_rsvp_guest_name', __( 'Please enter a name for each guest.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+				}
+			}
+		}
+
+		if ( $email_required && 'off' !== $mode ) {
+			foreach ( $clean as $entry ) {
+				if ( '' === $entry['email'] ) {
+					return new \WP_Error( 'eventkoi_rsvp_guest_email_missing', __( 'Please enter an email address for each guest.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 				}
 			}
 		}

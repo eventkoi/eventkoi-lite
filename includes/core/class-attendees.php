@@ -55,9 +55,10 @@ class Attendees {
 	 * @param array  $items Sanitized items: list of { ticket_id, quantity }.
 	 * @param string $mode  Event collection mode.
 	 * @param bool   $email_each Whether every attendee should get their own ticket email.
+	 * @param bool   $email_required Whether every attendee must give an email address.
 	 * @return array|\WP_Error Map ticket_id => list of { name, email }.
 	 */
-	public static function sanitize_checkout_attendees( $raw, array $items, string $mode, bool $email_each = false ) {
+	public static function sanitize_checkout_attendees( $raw, array $items, string $mode, bool $email_each = false, bool $email_required = false ) {
 		$mode = self::normalize_mode( $mode );
 		if ( 'off' === $mode || ! is_array( $raw ) ) {
 			return array();
@@ -120,6 +121,20 @@ class Attendees {
 						return new \WP_Error(
 							'attendee_name_required',
 							__( 'Please enter a name for each ticket.', 'eventkoi-lite' ),
+							array( 'status' => 400 )
+						);
+					}
+				}
+			}
+		}
+
+		if ( $email_required && 'off' !== $mode ) {
+			foreach ( $grouped as $entries ) {
+				foreach ( $entries as $entry ) {
+					if ( '' === $entry['email'] ) {
+						return new \WP_Error(
+							'attendee_email_missing',
+							__( 'Please enter an email address for each ticket.', 'eventkoi-lite' ),
 							array( 'status' => 400 )
 						);
 					}
