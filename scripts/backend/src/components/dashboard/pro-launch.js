@@ -16,7 +16,7 @@ function ZapFilled({ className }) {
       stroke="none"
       width={20}
       height={20}
-      className={cn("inline-block align-middle text-foreground", className)}
+      className={cn("inline-block align-middle text-foreground shrink-0", className)}
       aria-hidden="true"
     >
       <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
@@ -48,7 +48,7 @@ export function ProLaunch({
 }) {
   return (
     <Box container className={cn("border-[#B8D7D4] gap-8", className)}>
-      <div className="flex gap-4">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
         {/* Left: Text + Button + Features */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-[6px] mb-3">
@@ -81,9 +81,9 @@ export function ProLaunch({
           </Button>
         </div>
         {/* Right: 10% Discount */}
-        <div className="flex flex-col items-center min-w-[82px] select-none">
+        <div className="flex flex-row items-end gap-2 sm:flex-col sm:items-center sm:gap-0 min-w-[82px] select-none">
           <span
-            className="text-[60px] leading-[1] tracking-[-3px] block font-bold"
+            className="text-[44px] sm:text-[60px] leading-[1] tracking-[-3px] block font-bold"
             style={{
               background:
                 "linear-gradient(103deg, #2B4244 29.71%, #8CBCB9 57.08%, #4E8888 80.54%)",
@@ -94,7 +94,7 @@ export function ProLaunch({
           >
             10%
           </span>
-          <span className="font-bold uppercase tracking-wide text-[16px] text-[#3A6667] mt-[4px]">
+          <span className="font-bold uppercase tracking-wide text-[16px] text-[#3A6667] mb-1 sm:mb-0 sm:mt-[4px]">
             {__("Discount", "eventkoi-lite")}
           </span>
         </div>

@@ -71,6 +71,7 @@ export function DataTable({
   getSubRows,
   rowClassName,
   enableRowSelection = true,
+  hideToolbar = false,
 }) {
   const [sorting, setSorting] = useState(defaultSort);
   const [expanded, setExpanded] = useState({});
@@ -117,6 +118,8 @@ export function DataTable({
         gap ? `gap-${gap}` : "gap-6"
       )}
     >
+      {!hideToolbar && (
+        <>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           {customTopLeft ? (
@@ -219,6 +222,9 @@ export function DataTable({
             </div>
           )}
         </div>
+      )}
+
+        </>
       )}
 
       <div

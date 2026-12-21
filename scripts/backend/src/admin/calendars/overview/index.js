@@ -43,32 +43,33 @@ function CalendarNameCell({ row }) {
     : { backgroundColor: color };
 
   return (
-    <div className="grid space-y-1">
-      <div className="flex gap-2 items-start text-foreground">
-        <span className="inline">
-          <span
-            aria-hidden="true"
-            style={dotStyle}
-            className="inline-block w-3 h-3 rounded-full shrink-0 mr-2 align-middle relative -top-0.5"
-          />
-          <a
-            href={url}
-            className="inline font-medium hover:underline hover:decoration-dotted underline-offset-4"
-          >
-            {row.getValue("name")}
-          </a>
-          <CalendarLinkIcon
-            url={row.original.url}
-            isDefaultCal={isDefaultCal}
-            calendarId={row.original.id}
-          />
-        </span>
-        {isDefaultCal && (
-          <Badge variant="outline" className="font-normal">
-            Default
-          </Badge>
-        )}
-      </div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground">
+      <span className="inline-flex items-center gap-2 min-w-0">
+        <span
+          aria-hidden="true"
+          style={dotStyle}
+          className="inline-block w-3 h-3 rounded-full shrink-0"
+        />
+        <a
+          href={url}
+          className="min-w-0 break-words font-medium hover:underline hover:decoration-dotted underline-offset-4"
+        >
+          {row.getValue("name")}
+        </a>
+      </span>
+      {isDefaultCal && (
+        <Badge
+          variant="outline"
+          className="shrink-0 bg-white hover:bg-white border-ring/25 font-normal"
+        >
+          {__("Default", "eventkoi-lite")}
+        </Badge>
+      )}
+      <CalendarLinkIcon
+        url={row.original.url}
+        isDefaultCal={isDefaultCal}
+        calendarId={row.original.id}
+      />
     </div>
   );
 }
@@ -130,6 +131,7 @@ function ShortcodeCell({ row }) {
 const columns = [
   {
     accessorKey: "name",
+    meta: { cellClassName: "min-w-[11rem]" },
     header: ({ column }) => (
       <SortButton title={__("Calendar name", "eventkoi-lite")} column={column} />
     ),
@@ -141,7 +143,7 @@ const columns = [
     accessorKey: "slug",
     header: ({ column }) => <SortButton title={__("Slug", "eventkoi-lite")} column={column} />,
     cell: ({ row }) => (
-      <div className="text-foreground">{row.getValue("slug")}</div>
+      <div className="text-foreground whitespace-nowrap">{row.getValue("slug")}</div>
     ),
     filterFn: multiColumnSearch,
     sortingFn: "alphanumeric",
@@ -238,6 +240,7 @@ export function CalendarsOverview() {
         hideDateRange
         hideSearchBox
         hideBottomBar
+        hideToolbar
         customTopLeft={() => null}
       />
       <ProLaunch
