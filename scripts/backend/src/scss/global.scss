@@ -268,3 +268,94 @@ body.eventkoi-active
     inset: -4px -8px;
   }
 }
+
+// Table toolbars lay out by the table's own width, because the same table can
+// sit full width or beside a side menu. From 900px up nothing changes.
+#eventkoi-admin .ek-data-table {
+  container-type: inline-size;
+  container-name: ektable;
+}
+
+// Counts and page numbers never break in the middle of a phrase.
+#eventkoi-admin .ek-tb-count,
+#eventkoi-admin .ek-tb-pages {
+  white-space: nowrap;
+}
+
+@container ektable (max-width: 899px) {
+  // Actions wrap as one tidy row.
+  #eventkoi-admin .ek-tb-row1 {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  #eventkoi-admin .ek-tb-right {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+  }
+
+  // Status tabs get their own line, then the count on the left and the
+  // pages on the right, dropping below only when they cannot share a line.
+  #eventkoi-admin .ek-tb-row2,
+  #eventkoi-admin .ek-tb-row2b {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px 16px !important;
+  }
+
+  #eventkoi-admin .ek-tb-row2-left {
+    display: contents !important;
+  }
+
+  // Screens that group their own buttons in a wrapper hand them to the
+  // toolbar, so they wrap with everything else instead of stacking.
+  #eventkoi-admin .ek-tb-right > div:not(.ek-tb-search) {
+    display: contents !important;
+  }
+
+  #eventkoi-admin .ek-tb-row2 .ek-tb-status {
+    flex: 1 1 100%;
+  }
+
+  #eventkoi-admin .ek-tb-row2 .ek-tb-pages,
+  #eventkoi-admin .ek-tb-row2b .ek-tb-pages {
+    margin-left: auto;
+  }
+}
+
+@container ektable (max-width: 599px) {
+  // Two controls per row, with the search box across the full width.
+  #eventkoi-admin .ek-tb-row1 {
+    gap: 8px !important;
+  }
+
+  #eventkoi-admin .ek-tb-left,
+  #eventkoi-admin .ek-tb-right {
+    display: contents !important;
+  }
+
+  #eventkoi-admin .ek-tb-left > *,
+  #eventkoi-admin .ek-tb-right > *,
+  #eventkoi-admin .ek-tb-right > div:not(.ek-tb-search) > * {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+
+  #eventkoi-admin .ek-tb-row1 .ek-tb-search {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    order: 99;
+  }
+
+  #eventkoi-admin .ek-tb-row1 .ek-tb-search input {
+    width: 100% !important;
+  }
+}

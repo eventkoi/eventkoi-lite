@@ -9,7 +9,7 @@ export function SearchBox(props) {
   const defaultCol = cols[1]["id"];
 
   return (
-    <div className="relative w-full sm:w-auto">
+    <div className="ek-tb-search relative w-full sm:w-auto">
       <Search className="absolute left-2.5 top-3 w-4 h-4 text-muted-foreground" aria-hidden="true" />
       <Input
         type="search"

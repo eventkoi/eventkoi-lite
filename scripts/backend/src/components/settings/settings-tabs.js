@@ -1,5 +1,6 @@
 import { SIDE_TABS_ITEM_CLASS, SideTabs } from "@/components/ui/side-tabs";
 import { ProBadge } from "@/components/pro-badge";
+import { CollapsibleSideNav } from "@/components/collapsible-side-nav";
 import { __ } from "@wordpress/i18n";
 
 // Pro features show in Lite as locked previews, marked with the Pro badge.
@@ -15,6 +16,7 @@ const tabs = [
   {
     key: "custom-data",
     label: proLabel(__("Custom data", "eventkoi-lite")),
+    text: __("Custom data", "eventkoi-lite"),
     to: "fields",
     cap: "eventkoi_settings_fields",
     children: [
@@ -34,6 +36,7 @@ const tabs = [
   {
     key: "submissions",
     label: proLabel(__("Frontend submissions", "eventkoi-lite")),
+    text: __("Frontend submissions", "eventkoi-lite"),
     to: "submissions",
     cap: "eventkoi_settings_fields",
   },
@@ -44,6 +47,7 @@ const tabs = [
   {
     key: "permissions",
     label: proLabel(__("User permissions", "eventkoi-lite")),
+    text: __("User permissions", "eventkoi-lite"),
     to: "permissions",
     cap: "eventkoi_settings_defaults",
   },
@@ -114,9 +118,26 @@ export function SettingsTabs({ settings, setSettings, location }) {
     );
   };
 
+  // The open trail of the menu, deepest last ("Custom fields", "Groups").
+  const trail = [];
+  const collect = (list) => {
+    const current = (list || []).find((item) => isCurrent(item));
+    if (current) {
+      trail.push(typeof current.label === "string" ? current.label : current.text);
+      collect(current.children);
+    }
+  };
+  collect(visibleTabs);
+  const currentLabel = trail.filter(Boolean).slice(-2).join(" › ") || __("Settings", "eventkoi-lite");
+
   return (
-    <div className="grid gap-2 text-sm text-muted-foreground">
-      {visibleTabs.map((item) => renderItem(item))}
-    </div>
+    <CollapsibleSideNav
+      currentLabel={currentLabel}
+      label={__("Settings menu", "eventkoi-lite")}
+    >
+      <div className="grid gap-2 text-sm text-muted-foreground">
+        {visibleTabs.map((item) => renderItem(item))}
+      </div>
+    </CollapsibleSideNav>
   );
 }

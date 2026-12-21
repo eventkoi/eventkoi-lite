@@ -114,14 +114,14 @@ export function DataTable({
     // of stretching the page.
     <div
       className={cn(
-        "w-full grid grid-cols-1 self-start",
+        "ek-data-table w-full grid grid-cols-1 self-start",
         gap ? `gap-${gap}` : "gap-6"
       )}
     >
       {!hideToolbar && (
         <>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="ek-tb-row1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="ek-tb-left flex items-center gap-3">
           {customTopLeft ? (
             typeof customTopLeft === "function" ? (
               customTopLeft(table)
@@ -144,7 +144,7 @@ export function DataTable({
               : topLeftExtra
             : null}
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end">
+        <div className="ek-tb-right flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end">
           {customTopRight ? (
             typeof customTopRight === "function" ? (
               customTopRight(table)
@@ -172,21 +172,21 @@ export function DataTable({
 
       {statusFiltersBelowControls ? (
         <div className="grid gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+          <div className="ek-tb-row2b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
             {!hideBottomBar && (
-              <div className="text-sm text-muted-foreground">
+              <div className="ek-tb-count text-sm text-muted-foreground">
                 <TableSelectedRows table={table} compact={compact} />
               </div>
             )}
             {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
-              <div className="flex items-center gap-4 text-foreground">
+              <div className="ek-tb-pages flex items-center gap-4 text-foreground">
                 <TablePage table={table} />
                 <Pagination table={table} />
               </div>
             )}
           </div>
           {!hideStatusFilters && (
-            <div className="flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
+            <div className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
               <StatusFilters
                 statusFilters={statusFilters}
                 base={base}
@@ -197,10 +197,10 @@ export function DataTable({
           )}
         </div>
       ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        <div className="ek-tb-row2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+          <div className="ek-tb-row2-left flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             {!hideStatusFilters && (
-              <div className="flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
+              <div className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
                 <StatusFilters
                   statusFilters={statusFilters}
                   base={base}
@@ -210,13 +210,13 @@ export function DataTable({
               </div>
             )}
             {!hideBottomBar && (
-              <div className="text-sm text-muted-foreground">
+              <div className="ek-tb-count text-sm text-muted-foreground">
                 <TableSelectedRows table={table} compact={compact} />
               </div>
             )}
           </div>
           {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
-            <div className="flex items-center gap-4 text-foreground">
+            <div className="ek-tb-pages flex items-center gap-4 text-foreground">
               <TablePage table={table} />
               <Pagination table={table} />
             </div>
