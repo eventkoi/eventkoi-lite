@@ -55,7 +55,7 @@ export function StatusFilters({ statusFilters, base, data, counts }) {
             }}
             {...(selected ? { "aria-current": "page" } : {})}
             className={cn(
-              "flex items-center hover:underline hover:decoration-dotted underline-offset-4 text-foreground",
+              "ek-status-filter flex items-center hover:underline hover:decoration-dotted underline-offset-4 text-foreground",
               selected &&
                 "underline decoration-dotted underline-offset-4 font-medium"
             )}

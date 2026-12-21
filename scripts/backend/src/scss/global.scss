@@ -247,3 +247,24 @@ body.eventkoi-active
     top: 0 !important;
   }
 }
+
+// Phones: larger invisible tap areas for small list controls. Nothing moves
+// on screen; only the area that reacts to a tap grows.
+@media screen and (max-width: 639px) {
+  #eventkoi-admin table [role="checkbox"],
+  #eventkoi-admin .ek-status-filter {
+    position: relative;
+  }
+
+  #eventkoi-admin table [role="checkbox"]::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  #eventkoi-admin .ek-status-filter::after {
+    content: "";
+    position: absolute;
+    inset: -4px -8px;
+  }
+}
