@@ -8,6 +8,7 @@ import { createOrderColumns } from "@/lib/order-table-columns";
 import { normalizeOrders } from "@/lib/orders";
 import { formatCurrency } from "@/lib/utils";
 import apiRequest from "@wordpress/api-fetch";
+import { LoadError } from "@/components/empty-state/LoadError";
 import { __ } from "@wordpress/i18n";
 import { ArrowDownToLine } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -89,6 +90,7 @@ const buildOrderStatusCounts = (rows) =>
 export function Orders() {
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [timeRange, setTimeRange] = useState("all");
   const [searchParams] = useSearchParams();
@@ -110,11 +112,13 @@ export function Orders() {
       });
       const normalized = normalizeOrders(json);
       setData(normalized);
+      setLoadFailed(false);
       if (emitUpdateEvent) {
         window.dispatchEvent(new CustomEvent("eventkoi-orders-updated"));
       }
     } catch (error) {
       console.error("Orders fetch error:", error);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -205,32 +209,43 @@ export function Orders() {
         </div>
       </div>
       <OrderStats timeRange={timeRange} onTimeRangeChange={setTimeRange} />
-      <DataTable
-        data={filteredData}
-        columns={columns}
-        empty={queryStatus === "archived" ? "No archived orders are found." : "No orders are found."}
-        base="tickets"
-        statusFilters={ORDER_STATUS_FILTERS}
-        isLoading={isLoading}
-        fetchResults={fetchResults}
-        queryStatus={queryStatus}
-        statusCounts={statusCounts}
-        hideFiltersControl
-        defaultSort={[{ id: "created_at", desc: true }]}
-        customTopRight={(table) => (
-          <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-            <SearchBox table={table} />
-            <Button variant="outline" disabled={isExporting} onClick={() => exportOrdersCsv(table)}>
-              <ArrowDownToLine className="mr-2 h-4 w-4" />
-              {isExporting
-                ? __("Exporting...", "eventkoi-lite")
-                : __("Export", "eventkoi-lite")}
-            </Button>
-          </div>
-        )}
-        hideCategories
-        hideDateRange
-      />
+      {loadFailed ? (
+        <LoadError
+          message={__("Failed to load orders.", "eventkoi-lite")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setIsLoading(true);
+            fetchResults();
+          }}
+        />
+      ) : (
+        <DataTable
+          data={filteredData}
+          columns={columns}
+          empty={queryStatus === "archived" ? "No archived orders are found." : "No orders are found."}
+          base="tickets"
+          statusFilters={ORDER_STATUS_FILTERS}
+          isLoading={isLoading}
+          fetchResults={fetchResults}
+          queryStatus={queryStatus}
+          statusCounts={statusCounts}
+          hideFiltersControl
+          defaultSort={[{ id: "created_at", desc: true }]}
+          customTopRight={(table) => (
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+              <SearchBox table={table} />
+              <Button variant="outline" disabled={isExporting} onClick={() => exportOrdersCsv(table)}>
+                <ArrowDownToLine className="mr-2 h-4 w-4" />
+                {isExporting
+                  ? __("Exporting...", "eventkoi-lite")
+                  : __("Export", "eventkoi-lite")}
+              </Button>
+            </div>
+          )}
+          hideCategories
+          hideDateRange
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { NewTabNote } from "@/components/new-tab-note";
 import apiRequest from "@wordpress/api-fetch";
+import { LoadError } from "@/components/empty-state/LoadError";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -199,6 +200,7 @@ export function CalendarsOverview() {
 
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fetchResults = async () => {
     try {
@@ -211,8 +213,10 @@ export function CalendarsOverview() {
         ? response.filter((cal) => parseInt(cal.id, 10) === defaultCalId)
         : response;
       setData(filtered);
+      setLoadFailed(false);
     } catch (error) {
       console.error("Failed to load calendars:", error);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -233,21 +237,32 @@ export function CalendarsOverview() {
         </Heading>
         <AddButton title={__("Add calendar", "eventkoi-lite")} url="/calendars/add" locked />
       </div>
-      <DataTable
-        data={data}
-        columns={columns}
-        empty={__("No calendars are found.", "eventkoi-lite")}
-        base="calendars"
-        hideStatusFilters
-        isLoading={isLoading}
-        fetchResults={fetchResults}
-        hideCategories
-        hideDateRange
-        hideSearchBox
-        hideBottomBar
-        hideToolbar
-        customTopLeft={() => null}
-      />
+      {loadFailed ? (
+        <LoadError
+          message={__("Failed to load calendars.", "eventkoi-lite")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setIsLoading(true);
+            fetchResults();
+          }}
+        />
+      ) : (
+        <DataTable
+          data={data}
+          columns={columns}
+          empty={__("No calendars are found.", "eventkoi-lite")}
+          base="calendars"
+          hideStatusFilters
+          isLoading={isLoading}
+          fetchResults={fetchResults}
+          hideCategories
+          hideDateRange
+          hideSearchBox
+          hideBottomBar
+          hideToolbar
+          customTopLeft={() => null}
+        />
+      )}
       <ProLaunch
         headline={__("Upgrade to access Unlimited Calendars", "eventkoi-lite")}
         minimal

@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/empty-state/LoadError";
 import { EventHeader } from "@/components/event/event-header";
 import { EventTabs } from "@/components/event/event-tabs";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ export function EventEdit() {
     setEvent,
     settings,
     notFound,
+    loadFailed,
     restoreEvent,
   } = useEventEdit();
 
@@ -163,6 +165,10 @@ export function EventEdit() {
   }, [isEditingInstance, event, timestamp]);
 
   if (!event || (isEditingInstance && !originalInstanceData)) {
+    if (loadFailed) {
+      return <LoadError message={__("Failed to load the event.", "eventkoi-lite")} />;
+    }
+
     if (notFound) {
       return (
         <div className="flex-1 flex items-center justify-center w-full min-h-[60vh] px-4">

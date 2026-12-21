@@ -1,6 +1,8 @@
 import { CalendarHeader } from "@/components/calendar/calendar-header";
 import { CalendarTabs } from "@/components/calendar/calendar-tabs";
+import { LoadError } from "@/components/empty-state/LoadError";
 import { NotFound } from "@/components/empty-state/NotFound";
+import { isMissingError } from "@/lib/is-missing-error";
 import { Wrapper } from "@/components/wrapper";
 import { useSettings } from "@/hooks/SettingsContext";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,7 @@ export function CalendarEdit() {
   const [loading, setLoading] = useState(true);
   const [calendar, setCalendar] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Panels that keep their own unsaved state (the plugin fields embed) save
   // before the calendar does, so one Save covers everything.
@@ -74,7 +77,11 @@ export function CalendarEdit() {
       });
       setCalendar(response);
     } catch (error) {
-      setNotFound(true);
+      if (isMissingError(error)) {
+        setNotFound(true);
+      } else {
+        setLoadFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -125,6 +132,10 @@ export function CalendarEdit() {
   // BLOCK render until everything is ready
   if (loading || !settings || (!calendar && !calendarId)) {
     return null;
+  }
+
+  if (loadFailed) {
+    return <LoadError message={__("Failed to load the calendar.", "eventkoi-lite")} />;
   }
 
   if (notFound || (calendarId && !calendar?.id)) {

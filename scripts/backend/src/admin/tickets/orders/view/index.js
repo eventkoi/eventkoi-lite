@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/empty-state/LoadError";
 import { NotFound } from "@/components/empty-state/NotFound";
 import { CopyableOrderId } from "@/components/order/CopyableOrderId";
 import { CustomerInfo } from "@/components/order/CustomerInfo";
@@ -79,6 +80,10 @@ export function OrderView() {
         <OrderSkeleton />
       </>
     );
+  }
+
+  if (!order && error === "failed") {
+    return <LoadError message={__("Failed to load the order.", "eventkoi-lite")} />;
   }
 
   if (!order && error) {

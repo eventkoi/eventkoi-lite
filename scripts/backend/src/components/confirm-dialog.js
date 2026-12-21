@@ -1,4 +1,5 @@
 import { __ } from "@wordpress/i18n";
+import { useRef } from "react";
 
 import {
   AlertDialog,
@@ -49,11 +50,24 @@ export function ConfirmDialog({
   tone = "destructive",
 }) {
   const neutral = tone === "default";
+  const openerRef = useRef(null);
   const iconEl = typeof icon === "string" ? icons[icon] : icon;
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-[320px] rounded-xl p-6 gap-0">
+      <AlertDialogContent
+        className="max-w-[320px] rounded-xl p-6 gap-0"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement;
+        }}
+        // Opened from state, so there is no trigger to hand focus back to.
+        onCloseAutoFocus={(event) => {
+          if (openerRef.current?.isConnected) {
+            event.preventDefault();
+            openerRef.current.focus();
+          }
+        }}
+      >
         <AlertDialogHeader className="text-center gap-2">
           {iconEl && (
             <div
