@@ -25,7 +25,7 @@ export function EventNavBack() {
       {/* Desktop breadcrumb (hidden on small screens) */}
       <div className="flex items-center gap-1 text-muted-foreground text-sm font-normal">
         {isEditingInstance ? (
-          <div className="hidden md:flex items-center gap-2 pl-6">
+          <div className="hidden xl:flex items-center gap-2 pl-6">
             <Link
               to="/events"
               className="text-foreground hover:underline flex items-center gap-1"
@@ -58,7 +58,7 @@ export function EventNavBack() {
 
       {/* Mobile back link (only visible on small screens) */}
       {isEditingInstance && (
-        <div className="flex sm:hidden items-center text-sm text-muted-foreground font-normal pl-0">
+        <div className="flex xl:hidden items-center text-sm text-muted-foreground font-normal pl-0">
           <Link
             to={`/events/${event?.id}/instances`}
             className="hover:underline flex items-center gap-1"
@@ -75,7 +75,7 @@ export function EventNavBack() {
           level={3}
           className={
             isEditingInstance
-              ? "mt-[2px] pl-2 md:pl-6 truncate"
+              ? "mt-[2px] pl-2 xl:pl-6 truncate"
               : "mt-[2px] pl-6 truncate"
           }
         >
