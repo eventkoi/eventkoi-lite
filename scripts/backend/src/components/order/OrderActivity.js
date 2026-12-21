@@ -122,9 +122,9 @@ export function OrderActivity({
 }) {
   return (
     <div className="rounded-xl border bg-white p-6 flex flex-col h-full">
-      <h3 className="text-base font-medium mb-4">
+      <h2 className="text-base font-medium mb-4">
         {__("Activity", "eventkoi-lite")}
-      </h3>
+      </h2>
       <div className="grow overflow-y-auto text-sm pr-1">
         <AnimatePresence initial={false}>
           {[...order.notes].reverse().map((note, index) => {

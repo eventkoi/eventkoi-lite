@@ -174,9 +174,9 @@ export function EventEdit() {
               />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-lg font-semibold tracking-tight">
+              <h1 className="text-lg font-semibold tracking-tight">
                 {__("Event not found", "eventkoi-lite")}
-              </h3>
+              </h1>
               <p className="text-sm text-muted-foreground">
                 {__(
                   "This event may have been deleted, or the link points to an ID that doesn't exist.",
@@ -209,9 +209,9 @@ export function EventEdit() {
             />
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-lg font-semibold tracking-tight">
+            <h1 className="text-lg font-semibold tracking-tight">
               {__("Event is in Trash", "eventkoi-lite")}
-            </h3>
+            </h1>
             <p className="text-sm text-muted-foreground">
               {__(
                 "Restore this event to make changes. While trashed it stays hidden from the public calendar.",

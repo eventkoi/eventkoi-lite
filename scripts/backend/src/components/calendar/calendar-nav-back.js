@@ -21,7 +21,7 @@ export function CalendarNavBack({ calendar, setCalendar }) {
           {__("Back to all calendars", "eventkoi-lite")}
         </Link>
       </Button>
-      <Heading level={3} className="pl-6">
+      <Heading level={3} pageTitle className="pl-6">
         {heading}
       </Heading>
     </div>

@@ -154,9 +154,9 @@ export function OrderSummary({ order }) {
 
   return (
     <div className="rounded-xl border bg-white p-6">
-      <h3 className="text-lg font-medium mb-4">
+      <h2 className="text-lg font-medium mb-4">
         {__("Order summary", "eventkoi-lite")}
-      </h3>
+      </h2>
       <div role="row" aria-hidden="true" className="grid grid-cols-[3fr_1fr_1fr_1fr] py-3 text-xs font-medium text-muted-foreground border-b">
         <div>{__("Ticket", "eventkoi-lite")}</div>
         <div className="text-center">{__("Price", "eventkoi-lite")}</div>

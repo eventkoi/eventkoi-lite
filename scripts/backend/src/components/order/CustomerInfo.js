@@ -18,9 +18,9 @@ export function CustomerInfo({ order, onUpdated }) {
   return (
     <div className="rounded-xl border bg-white p-6">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h3 className="text-base font-medium m-0">
+        <h2 className="text-base font-medium m-0">
           {__("Customer", "eventkoi-lite")}
-        </h3>
+        </h2>
         {onUpdated && !order?.is_archived && (
           <Button
             type="button"

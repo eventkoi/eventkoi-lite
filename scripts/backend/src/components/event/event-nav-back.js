@@ -73,6 +73,7 @@ export function EventNavBack() {
       <div>
         <Heading
           level={3}
+          pageTitle
           className={
             isEditingInstance
               ? "mt-[2px] pl-2 xl:pl-6 truncate"

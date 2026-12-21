@@ -40,7 +40,7 @@ export function OrderNavBack({ order, setOrder }) {
           </Link>
         </Button>
       )}
-      <Heading level={3} className={isRefundView ? "" : "pl-6"}>
+      <Heading level={3} pageTitle className={isRefundView ? "" : "pl-6"}>
         {heading}
       </Heading>
     </div>
