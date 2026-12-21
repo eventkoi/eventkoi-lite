@@ -485,7 +485,7 @@ export function SettingsOverview() {
               )}
             </p>
           </Panel>
-          <Panel className="gap-10 pt-2">
+          <Panel className="gap-8 pt-2">
             {/* Week Start Dropdown */}
             <div className="grid gap-2">
               <Label htmlFor="week-start">{__("Week starts on", "eventkoi-lite")}</Label>
@@ -577,17 +577,17 @@ export function SettingsOverview() {
       {/* Dates & times */}
       <Box>
         <div className="grid w-full">
-          <Panel variant="header">
+          <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Dates & times", "eventkoi-lite")}</Heading>
           </Panel>
-          <Panel className="gap-10 pt-2">
+          <Panel className="gap-8 pt-2">
             {/* Time format */}
             <div className="grid gap-2">
               <Label className="text-sm font-medium">{__("Time format", "eventkoi-lite")}</Label>
               <Tabs
                 value={timeFormat}
                 onValueChange={handleTimeFormatChange}
-                className="w-full max-w-[350px]"
+                className="w-full max-w-[360px]"
               >
                 <TabsList className="border border-input rounded-lg w-full flex">
                   <TabsTrigger aria-controls={undefined}
@@ -618,7 +618,7 @@ export function SettingsOverview() {
                 onChange={(e) => setTimeFormatString(e.target.value)}
                 onBlur={commitTimeFormatString}
                 placeholder={eventkoi_params?.time_format_string || "g:i a"}
-                className="w-full max-w-[350px]"
+                className="w-full max-w-[360px]"
                 disabled={isSaving}
               />
               <div className="text-muted-foreground text-sm">
@@ -636,7 +636,7 @@ export function SettingsOverview() {
                 onChange={(e) => setDateFormat(e.target.value)}
                 onBlur={commitDateFormat}
                 placeholder={eventkoi_params?.date_format || "F j, Y"}
-                className="w-full max-w-[350px]"
+                className="w-full max-w-[360px]"
                 disabled={isSaving}
               />
               <div className="text-muted-foreground text-sm">
@@ -667,13 +667,13 @@ export function SettingsOverview() {
                 disabled={isSaving}
               >
                 <label className="flex items-start gap-3 text-sm text-foreground">
-                  <RadioGroupItem value="local" id="auto-tz-local" />
+                  <RadioGroupItem value="local" id="auto-tz-local" className="mt-0.5" />
                   <span className="leading-snug">
                     {__("Visitors see event times in their local timezone.", "eventkoi-lite")}
                   </span>
                 </label>
                 <label className="flex items-start gap-3 text-sm text-foreground">
-                  <RadioGroupItem value="site" id="auto-tz-site" />
+                  <RadioGroupItem value="site" id="auto-tz-site" className="mt-0.5" />
                   <span className="leading-snug">
                     {__("Event times use the site's timezone.", "eventkoi-lite")}
                   </span>
@@ -690,10 +690,10 @@ export function SettingsOverview() {
       {/* Event URLs */}
       <Box>
         <div className="grid w-full">
-          <Panel variant="header">
+          <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Event URLs", "eventkoi-lite")}</Heading>
           </Panel>
-          <Panel className="gap-10 pt-2">
+          <Panel className="gap-8 pt-2">
             <div className="grid gap-4">
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="grid gap-2">
@@ -704,7 +704,7 @@ export function SettingsOverview() {
                     onChange={(e) => setEventBase(e.target.value)}
                     onBlur={commitPermalinks}
                     placeholder="event"
-                    className="max-w-[350px]"
+                    className="max-w-[360px]"
                     disabled={isSaving}
                   />
                   <div className="text-muted-foreground text-sm">
@@ -724,7 +724,7 @@ export function SettingsOverview() {
                     onChange={(e) => setCalendarBase(e.target.value)}
                     onBlur={commitPermalinks}
                     placeholder="calendar"
-                    className="max-w-[350px]"
+                    className="max-w-[360px]"
                     disabled={isSaving}
                   />
                   <div className="text-muted-foreground text-sm">
@@ -746,10 +746,10 @@ export function SettingsOverview() {
       {/* Single event pages */}
       <Box>
         <div className="grid w-full">
-          <Panel variant="header">
+          <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Single event pages", "eventkoi-lite")}</Heading>
           </Panel>
-          <Panel className="gap-10 pt-2">
+          <Panel className="gap-8 pt-2">
             <BuilderNotice usingDefaultTemplates={usingDefaultTemplates} />
 
             {renderTemplatePicker({

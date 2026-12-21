@@ -5,7 +5,6 @@ import { ProLaunch } from "@/components/dashboard/pro-launch";
 import { Heading } from "@/components/heading";
 import { Panel } from "@/components/panel";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 
 /**
@@ -29,9 +28,9 @@ export function SettingsSubmissions() {
           className="grid w-full opacity-60 select-none pointer-events-none"
           aria-hidden="true"
         >
-          <Panel variant="header">
+          <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Frontend submissions", "eventkoi-lite")}</Heading>
-            <p className="text-muted-foreground text-sm mt-1">
+            <p className="text-muted-foreground text-sm">
               {__(
                 "Let logged-in users submit events from the frontend with the EventKoi event submission block or [eventkoi_event_submission] shortcode.",
                 "eventkoi-lite"
@@ -39,9 +38,7 @@ export function SettingsSubmissions() {
             </p>
           </Panel>
 
-          <Separator />
-
-          <Panel className="gap-10">
+          <Panel className="gap-8 pt-2">
             <div className="grid gap-2">
               <Label>{__("Who can submit", "eventkoi-lite")}</Label>
               <div className="rounded-md border border-input bg-background min-h-10 flex flex-wrap items-center gap-1.5 p-1.5">

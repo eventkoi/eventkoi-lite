@@ -35,8 +35,8 @@ export function AttendanceModeSelector({ event, setEvent }) {
           className="grid gap-4"
         >
           <div className="flex items-start space-x-3">
-            <RadioGroupItem value="none" id="none" className="mt-1" />
-            <Label htmlFor="none" className="cursor-pointer flex-1">
+            <RadioGroupItem value="none" id="none" className="mt-0.5" />
+            <Label htmlFor="none" className="cursor-pointer flex-1 leading-5">
               <div className="font-medium">{__("None", "eventkoi-lite")}</div>
               <div className="text-sm text-muted-foreground mt-1">
                 {__("No registration required for this event.", "eventkoi-lite")}
@@ -45,8 +45,8 @@ export function AttendanceModeSelector({ event, setEvent }) {
           </div>
 
           <div className="flex items-start space-x-3">
-            <RadioGroupItem value="rsvp" id="rsvp" className="mt-1" />
-            <Label htmlFor="rsvp" className="cursor-pointer flex-1">
+            <RadioGroupItem value="rsvp" id="rsvp" className="mt-0.5" />
+            <Label htmlFor="rsvp" className="cursor-pointer flex-1 leading-5">
               <div className="font-medium">{__("RSVP (Free)", "eventkoi-lite")}</div>
               <div className="text-sm text-muted-foreground mt-1">
                 {__(
@@ -59,8 +59,8 @@ export function AttendanceModeSelector({ event, setEvent }) {
 
           {ticketsEnabled && (
             <div className="flex items-start space-x-3">
-              <RadioGroupItem value="tickets" id="tickets" className="mt-1" />
-              <Label htmlFor="tickets" className="cursor-pointer flex-1">
+              <RadioGroupItem value="tickets" id="tickets" className="mt-0.5" />
+              <Label htmlFor="tickets" className="cursor-pointer flex-1 leading-5">
                 <div className="flex items-center gap-2 font-medium">
                   {__("Tickets (Paid)", "eventkoi-lite")}
                 </div>
@@ -79,8 +79,8 @@ export function AttendanceModeSelector({ event, setEvent }) {
               it (so existing setups stay editable). Back end is untouched. */}
           {(priceFromEnabled || attendanceMode === "price_from") && (
             <div className="flex items-start space-x-3">
-              <RadioGroupItem value="price_from" id="price_from" className="mt-1" />
-              <Label htmlFor="price_from" className="cursor-pointer flex-1">
+              <RadioGroupItem value="price_from" id="price_from" className="mt-0.5" />
+              <Label htmlFor="price_from" className="cursor-pointer flex-1 leading-5">
                 <div className="font-medium">{__("Price from", "eventkoi-lite")}</div>
                 <div className="text-sm text-muted-foreground mt-1">
                   {__(

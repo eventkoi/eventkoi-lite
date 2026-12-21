@@ -7,7 +7,6 @@ import { Box } from "@/components/box";
 import { Heading } from "@/components/heading";
 import { Panel } from "@/components/panel";
 import { ProBadge } from "@/components/pro-badge";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { upgradeUrl } from "@/lib/upgrade-url";
 import { showToast, showToastError } from "@/lib/toast";
@@ -118,15 +117,13 @@ export function SettingsCheckoutMethod({ settings, setSettings }) {
   return (
     <Box>
       <div className="grid w-full">
-        <Panel variant="header">
+        <Panel variant="header" className="gap-1">
           <Heading level={3}>{__("Checkout method", "eventkoi-lite")}</Heading>
-        </Panel>
-        <Separator />
-        <Panel className="gap-6">
           <p className="text-sm text-muted-foreground">
             {__("Select a checkout method for processing ticket payments.", "eventkoi-lite")}
           </p>
-
+        </Panel>
+        <Panel className="gap-8 pt-2">
           <div className="grid gap-4 sm:grid-cols-3">
             <a
               href={upgradeUrl("pro-feature-card", "checkout-stripe")}

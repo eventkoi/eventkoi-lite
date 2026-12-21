@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { NewTabNote } from "@/components/new-tab-note";
 import { AddButton } from "@/components/add-button";
 import { DataTable } from "@/components/data-table";
@@ -544,52 +545,24 @@ export function EventsOverview() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Dialog open={emptyTrashOpen} onOpenChange={setEmptyTrashOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {__("Empty trash?", "eventkoi-lite")}
-            </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">
-              {sprintf(
-                /* translators: %d: number of events. */
-                _n(
-                  "This will permanently delete %d event in the trash. This action cannot be undone.",
-                  "This will permanently delete %d events in the trash. This action cannot be undone.",
-                  trashCount,
-                  "eventkoi-lite"
-                ),
-                trashCount
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-2">
-            <DialogClose asChild>
-              <Button variant="outline" className="cursor-pointer shadow-none border-solid">
-                {__("Cancel", "eventkoi-lite")}
-              </Button>
-            </DialogClose>
-            <Button
-              onClick={handleEmptyTrash}
-              disabled={emptyingTrash}
-              className="gap-1.5 cursor-pointer shadow-none"
-              style={{ border: "1px solid transparent" }}
-            >
-              {emptyingTrash ? (
-                <>
-                  <span className="h-3.5 w-3.5 mr-1.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  {__("Emptying…", "eventkoi-lite")}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {__("Empty trash", "eventkoi-lite")}
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={emptyTrashOpen}
+        onOpenChange={setEmptyTrashOpen}
+        title={__("Empty trash?", "eventkoi-lite")}
+        description={sprintf(
+          /* translators: %d: number of events. */
+          _n(
+            "This will permanently delete %d event in the trash. This action cannot be undone.",
+            "This will permanently delete %d events in the trash. This action cannot be undone.",
+            trashCount,
+            "eventkoi-lite"
+          ),
+          trashCount
+        )}
+        confirmLabel={__("Empty trash", "eventkoi-lite")}
+        onConfirm={handleEmptyTrash}
+        disabled={emptyingTrash}
+      />
 
       <div className="mx-auto flex w-full gap-2 justify-between">
         <Heading>

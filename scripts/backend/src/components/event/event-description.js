@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -7,7 +8,8 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useEventEditContext } from "@/hooks/EventEditContext";
 import { showStaticToast } from "@/lib/toast";
 import { __ } from "@wordpress/i18n";
-import { useEffect, useRef } from "react";
+import { FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 export function EventDescription({ isInstance = false, value, onChange }) {
   const { event: contextEvent, setEvent: contextSetEvent } =
@@ -68,19 +70,8 @@ export function EventDescription({ isInstance = false, value, onChange }) {
     window.open(blockEditorUrl, "_blank", "noopener");
   };
 
-  const useSimpleEditor = () => {
-    if (
-      !window.confirm(
-        __(
-          "Go back to the simple editor? The text is kept, and the blocks are removed when you save the event.",
-          "eventkoi-lite"
-        )
-      )
-    ) {
-      return;
-    }
-    setEvent?.((p) => ({ ...p, clear_block_description: true }));
-  };
+  const [confirmSimple, setConfirmSimple] = useState(false);
+  const useSimpleEditor = () => setConfirmSimple(true);
 
   return (
     <Panel className="p-0">
@@ -112,6 +103,22 @@ export function EventDescription({ isInstance = false, value, onChange }) {
           onEditInBlocks={blockEditorUrl ? openBlockEditor : undefined}
         />
       )}
+      <ConfirmDialog
+        open={confirmSimple}
+        onOpenChange={setConfirmSimple}
+        tone="default"
+        icon={<FileText className="h-5 w-5 text-foreground" aria-hidden="true" />}
+        title={__("Go back to the simple editor?", "eventkoi-lite")}
+        description={__(
+          "The text is kept, and the blocks are removed when you save the event.",
+          "eventkoi-lite"
+        )}
+        confirmLabel={__("Use the simple editor", "eventkoi-lite")}
+        onConfirm={() => {
+          setConfirmSimple(false);
+          setEvent?.((p) => ({ ...p, clear_block_description: true }));
+        }}
+      />
     </Panel>
   );
 }

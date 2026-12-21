@@ -99,9 +99,10 @@ export function SettingsTaxonomies() {
               </Table>
             </div>
 
-            <div className="flex items-start justify-between gap-4 rounded-lg border bg-card p-6">
-              <div className="space-y-1">
-                <Label className="font-semibold">
+            <div className="flex items-start gap-3 rounded-lg border bg-card p-6">
+              <Switch checked={false} disabled id="location-taxonomy-enabled" />
+              <div className="grid gap-1">
+                <Label htmlFor="location-taxonomy-enabled">
                   {__("Replace default location fields with a custom taxonomy", "eventkoi-lite")}
                 </Label>
                 <p className="m-0 text-sm text-muted-foreground max-w-2xl">
@@ -111,7 +112,6 @@ export function SettingsTaxonomies() {
                   )}
                 </p>
               </div>
-              <Switch checked={false} disabled className="mt-1" />
             </div>
           </div>
         </Panel>

@@ -81,25 +81,27 @@ body.eventkoi-active
     box-sizing: border-box;
   }
 
-  /* Toolbar container — single row with horizontal scroll on overflow. */
+  /* Toolbar: buttons wrap onto a second row when the editor is narrow, so
+     none hide behind a sideways scroll. */
   .mce-container-body .mce-toolbar-grp {
     background-color: #f9fafb;
     border-bottom: 0;
     padding: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
+    height: auto !important;
   }
-  .mce-container-body .mce-toolbar-grp::-webkit-scrollbar {
-    height: 4px;
-  }
-  .mce-container-body .mce-toolbar-grp::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.18);
-    border-radius: 2px;
+  .mce-top-part,
+  .mce-top-part > .mce-container-body,
+  .mce-toolbar-grp > .mce-container-body,
+  .mce-toolbar,
+  .mce-toolbar > .mce-container-body {
+    height: auto !important;
   }
 
   .mce-container-body.mce-flow-layout {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    row-gap: 2px;
     .mce-btn-group {
       flex-shrink: 0;
     }

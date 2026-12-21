@@ -2,6 +2,7 @@ import { Box } from "@/components/box";
 import { Heading } from "@/components/heading";
 import { Button } from "@/components/ui/button";
 import { showToast, showToastError } from "@/lib/toast";
+import { useUnsavedChangesGuard } from "@/components/unsaved-changes";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 
@@ -130,47 +131,12 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
     }
   }, [modal, modalHeight]);
 
-  // Edits live in the embedded form until it is saved.
-  useEffect(() => {
-    if (!dirty) return undefined;
 
-    const onBeforeUnload = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
-
-  // Switching tabs unmounts the panel without a beforeunload.
-  useEffect(() => {
-    if (!dirty) return undefined;
-
-    const onLinkCapture = (e) => {
-      const link = e.target?.closest?.("a[href]");
-      if (!link) return;
-
-      const href = link.getAttribute("href") || "";
-      const hashAt = href.indexOf("#/");
-      if (hashAt < 0) return;
-      if (href.slice(hashAt) === window.location.hash) return;
-
-      const leave = window.confirm(
-        __(
-          "The plugin fields have unsaved changes. Leave this tab and lose them?",
-          "eventkoi-lite"
-        )
-      );
-      if (!leave) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-
-    document.addEventListener("click", onLinkCapture, true);
-    return () => document.removeEventListener("click", onLinkCapture, true);
-  }, [dirty]);
+  // Edits live in the embedded form until its own Save runs: ask before a
+  // link, a reload or leaving the page drops them.
+  const { dialog: leaveDialog } = useUnsavedChangesGuard(dirty, {
+    description: __("The plugin fields have unsaved changes.", "eventkoi-lite"),
+  });
 
   const postSubmit = () => {
     setSaving(true);
@@ -294,6 +260,7 @@ export function CalendarFieldsEmbed({ calendar, registerBeforeSave }) {
           </Button>
         </div>
       )}
+      {leaveDialog}
     </Box>
   );
 }
