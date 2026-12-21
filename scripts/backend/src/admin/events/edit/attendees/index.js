@@ -2022,7 +2022,7 @@ export function EventEditAttendees() {
               ).toISOString()
             : "";
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(created)}
             </div>
           );
@@ -2299,7 +2299,7 @@ export function EventEditAttendees() {
               }
             }
             return (
-              <div className="text-foreground whitespace-pre-line">
+              <div className="text-foreground whitespace-pre">
                 {formatWPtime(created)}
               </div>
             );

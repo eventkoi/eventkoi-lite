@@ -154,7 +154,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
         const eventNames = row.original.event_names || {};
 
         return (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 min-w-[11rem] sm:min-w-[14rem]">
             {eventIds.map((id) => (
               <a
                 key={id}
@@ -230,7 +230,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
       accessorKey: "created_at",
       header: ({ column }) => <SortButton title={__("Order date", "eventkoi-lite")} column={column} />,
       cell: ({ row }) => (
-        <div className="text-foreground whitespace-pre-line">
+        <div className="text-foreground whitespace-pre">
           {formatWPtime(row.original.created_at)}
         </div>
       ),

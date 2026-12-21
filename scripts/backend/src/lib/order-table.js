@@ -227,7 +227,7 @@ export function createOrderColumns({ includeEventColumn = false } = {}) {
       accessorKey: "created_at",
       header: ({ column }) => <SortButton title={__("Order date", "eventkoi-lite")} column={column} />,
       cell: ({ row }) => (
-        <div className="text-foreground whitespace-pre-line">
+        <div className="text-foreground whitespace-pre">
           {formatWPtime(row.original.created_at)}
         </div>
       ),

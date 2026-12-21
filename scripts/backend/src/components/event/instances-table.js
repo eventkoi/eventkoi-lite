@@ -289,7 +289,7 @@ export function EventInstancesTable({
           const raw = row.getValue("start_date");
           const isAllDay = row.original.all_day;
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(raw, {
                 timezone,
                 format: isAllDay ? "date" : "date-time",
@@ -306,7 +306,7 @@ export function EventInstancesTable({
           const raw = row.getValue("end_date");
           const isAllDay = row.original.all_day;
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(raw, {
                 timezone,
                 format: isAllDay ? "date" : "date-time",
@@ -324,7 +324,7 @@ export function EventInstancesTable({
         cell: ({ row }) => {
           const raw = row.original.override?.modified_at;
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(raw, { timezone })}
             </div>
           );

@@ -294,6 +294,7 @@ export function EventsOverview() {
       },
       {
         accessorKey: "title",
+        meta: { cellClassName: "min-w-[11rem] sm:min-w-[16rem]" },
         header: ({ column }) => (
           <SortButton title={__("Event name", "eventkoi-lite")} column={column} />
         ),
@@ -301,11 +302,11 @@ export function EventsOverview() {
           const { id, wp_status, url } = row.original;
           return (
             <div className="grid space-y-1 min-w-0">
-              <div className="flex items-center gap-2 text-foreground min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground min-w-0">
                 {/* Title + frontend link icon */}
                 <a
                   href={`#/events/${parseInt(id, 10)}/main`}
-                  className="inline min-w-[4.5rem] font-medium hover:underline hover:decoration-dotted underline-offset-4 truncate"
+                  className="min-w-0 font-medium hover:underline hover:decoration-dotted underline-offset-4 line-clamp-2 break-words"
                   title={row.getValue("title")}
                   data-ek-tour="event-title"
                   data-ek-event-id={parseInt(id, 10)}
@@ -326,13 +327,13 @@ export function EventsOverview() {
 
                 {/* Status badges inline with title */}
                 {["draft", "trash"].includes(wp_status) && (
-                  <Badge variant="outline" className="font-normal">
+                  <Badge variant="outline" className="shrink-0 font-normal">
                     {wp_status.charAt(0).toUpperCase() + wp_status.slice(1)}
                   </Badge>
                 )}
 
                 {row.original.date_type === "recurring" && (
-                  <span className="text-xs font-normal px-2 py-0.5 rounded-full border border-[#D0E6FB] bg-[#F0F8FF] text-foreground">
+                  <span className="shrink-0 whitespace-nowrap text-xs font-normal px-2 py-0.5 rounded-full border border-[#D0E6FB] bg-[#F0F8FF] text-foreground">
                     Recurring
                   </span>
                 )}
@@ -426,7 +427,7 @@ export function EventsOverview() {
           const allDayStart = event_days?.[0]?.all_day_start_date;
 
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {isAllDay && allDayStart
                 ? formatAllDayDate(allDayStart)
                 : formatWPtime(start_date_iso, {
@@ -468,7 +469,7 @@ export function EventsOverview() {
             event_days?.[event_days.length - 1]?.all_day_end_date;
 
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {isInfiniteRecurring
                 ? "Never"
                 : isAllDay && allDayEnd
@@ -512,7 +513,7 @@ export function EventsOverview() {
           const raw = row.getValue("modified_date");
           const { timezone } = row.original;
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(raw, { timezone })}
             </div>
           );

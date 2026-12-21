@@ -336,7 +336,8 @@ export function DataTable({
                             cell.id.indexOf("name") >= 1 &&
                             "font-medium underline decoration-dotted",
                           cell.id.indexOf("modified") >= 1 && "text-right",
-                          cell.id.indexOf("created") >= 1 && "text-right"
+                          cell.id.indexOf("created") >= 1 && "text-right",
+                          cell.column.columnDef?.meta?.cellClassName
                         )}
                       >
                         {flexRender(
