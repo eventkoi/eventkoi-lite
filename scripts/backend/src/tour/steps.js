@@ -172,8 +172,14 @@ export const STEPS = {
   },
   10: {
     on: isCalendarsList,
+    // The default calendar when it is on this page, else the first one.
+    // A selector list matches in page order, so pick the default first.
     anchor: () =>
-      '[data-ek-tour="calendar-link"][data-default-cal-link="true"], [data-ek-tour="calendar-link"]',
+      document.querySelector(
+        '[data-ek-tour="calendar-link"][data-default-cal-link="true"]'
+      )
+        ? '[data-ek-tour="calendar-link"][data-default-cal-link="true"]'
+        : '[data-ek-tour="calendar-link"]',
     placement: "right",
     click: true,
     highlight: true,
