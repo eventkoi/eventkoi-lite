@@ -389,6 +389,7 @@ class Onboarding {
 			'signature'   => $base . 'lesley-sim-signature.png',
 			'guideUrl'    => self::GUIDE_URL,
 			'supportUrl'  => self::SUPPORT_URL,
+			'signup'      => '' !== self::newsletter_url(),
 		);
 	}
 

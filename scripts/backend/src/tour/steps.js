@@ -79,10 +79,15 @@ export const STEPS = {
     anchor: () => "#toplevel_page_eventkoi > a",
     placement: "right",
     title: __("Welcome to EventKoi! 👋", "eventkoi-lite"),
-    body: __(
-      "To get you started, I’ve created a short tour to help you publish your first event and get familiar with our features.",
-      "eventkoi-lite"
-    ),
+    body: (window.eventkoiTour || {}).setupUrl
+      ? __(
+          "To get you started, activate your license first. Then I’ll take you on a short tour to publish your first event and get familiar with our features.",
+          "eventkoi-lite"
+        )
+      : __(
+          "To get you started, I’ve created a short tour to help you publish your first event and get familiar with our features.",
+          "eventkoi-lite"
+        ),
   },
   2: {
     on: isEventsList,

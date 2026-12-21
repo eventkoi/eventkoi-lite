@@ -250,6 +250,12 @@
   cursor: pointer;
 }
 
+#eventkoi-tour-root .ek-tour-done {
+  width: auto;
+  min-width: 120px;
+  margin-top: 24px;
+}
+
 #eventkoi-tour-root .ek-tour-begin:hover {
   background: #000000;
 }
@@ -408,6 +414,12 @@
 /* Admin menu rows touch the edge of the menu: draw the outline inside. */
 #adminmenu .ek-tour-target {
   outline-offset: -3px !important;
+}
+
+/* Row link icons that only show on hover stay visible while the tour
+   points at them. */
+.ek-row-link.ek-tour-target {
+  opacity: 1 !important;
 }
 
 /* Final step */

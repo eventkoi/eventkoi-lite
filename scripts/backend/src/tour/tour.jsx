@@ -88,10 +88,11 @@ function place(anchor, placement, width, height) {
   const rect = anchor.getBoundingClientRect();
   const centerY = rect.top + rect.height / 2;
 
-  // Small screens: under the anchor, full width, arrow pointing up at it.
+  // Small screens: under the anchor, arrow pointing up at it. Phones fill the
+  // width; tablets centre the card under the anchor so the arrow reaches it.
   if (vp.width < MOBILE && placement !== "corner") {
     const centerX = rect.left + rect.width / 2;
-    const left = MARGIN;
+    const left = clampLeft(centerX - width / 2);
     return {
       top: rect.bottom + GAP,
       left,
@@ -286,6 +287,12 @@ function Welcome({ def, onClose }) {
   const begin = async () => {
     setStarting(true);
     setError(false);
+    // Pro sets up the licence first; its wizard starts the tour at the end.
+    const setupUrl = tourContext().setupUrl;
+    if (setupUrl) {
+      window.location.href = setupUrl;
+      return;
+    }
     try {
       await beginTour();
     } catch {

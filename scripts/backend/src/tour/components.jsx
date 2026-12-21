@@ -180,7 +180,9 @@ export const WelcomePopover = forwardRef(function WelcomePopover(
         aria-busy={starting}
       >
         {starting && <Loader2 className="ek-tour-spin" aria-hidden="true" />}
-        {__("Begin tour", "eventkoi-lite")}
+        {ctx.setupUrl
+          ? __("Get started", "eventkoi-lite")
+          : __("Begin tour", "eventkoi-lite")}
       </button>
       {error && (
         <p className="ek-tour-error" role="alert">
@@ -253,6 +255,10 @@ export function HelpBox() {
  */
 export function FinalModal({ onClose, onDone }) {
   const ctx = tourContext();
+  // WordPress hands booleans over as "1" or "", so read the flag loosely.
+  // Older pages without the flag keep the signup.
+  const signupOn =
+    ctx.signup === undefined || (!!ctx.signup && ctx.signup !== "0");
   const [email, setEmail] = useState(ctx.email || "");
   const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("");
@@ -325,6 +331,16 @@ export function FinalModal({ onClose, onDone }) {
             height="28"
           />
           <p className="ek-tour-sign-name">{__("Lesley Sim", "eventkoi-lite")}</p>
+          {!signupOn ? (
+            <button
+              type="button"
+              className="ek-tour-begin ek-tour-done"
+              onClick={onClose}
+            >
+              {__("Done", "eventkoi-lite")}
+            </button>
+          ) : (
+          <>
           <p>
             {__(
               "P.S. I’ve handpicked a list of our best tutorials to help you get the most out of EventKoi.",
@@ -361,6 +377,8 @@ export function FinalModal({ onClose, onDone }) {
                 </p>
               )}
             </form>
+          )}
+          </>
           )}
         </div>
       </div>
