@@ -69,10 +69,10 @@ export function SettingsTaxonomies() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[30%]">{__("Taxonomy", "eventkoi-lite")}</TableHead>
-                    <TableHead>{__("Slug", "eventkoi-lite")}</TableHead>
-                    <TableHead>{__("Hierarchical", "eventkoi-lite")}</TableHead>
-                    <TableHead>{__("In admin menu", "eventkoi-lite")}</TableHead>
-                    <TableHead className="text-right">{__("Terms", "eventkoi-lite")}</TableHead>
+                    <TableHead className="whitespace-nowrap">{__("Slug", "eventkoi-lite")}</TableHead>
+                    <TableHead className="whitespace-nowrap">{__("Hierarchical", "eventkoi-lite")}</TableHead>
+                    <TableHead className="whitespace-nowrap">{__("In admin menu", "eventkoi-lite")}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{__("Terms", "eventkoi-lite")}</TableHead>
                     <TableHead className="w-[60px]" />
                   </TableRow>
                 </TableHeader>
