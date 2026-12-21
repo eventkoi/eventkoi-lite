@@ -68,7 +68,7 @@ export function Filters({
               {activeStatus.length > 0 && <> ({activeStatus.length})</>}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-[180px]">
+          <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
             <DropdownMenuCheckboxItem
               onClick={() => {
                 const all = Object.keys(statuses);
@@ -139,7 +139,7 @@ export function Filters({
               {activeCal.length > 0 && <> ({activeCal.length})</>}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-[180px]">
+          <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
             <DropdownMenuCheckboxItem
               onClick={() => {
                 const all = calendars.map((c) => c.id.toString());
@@ -209,7 +209,7 @@ export function Filters({
               {filterName}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-[180px]" />
+          <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto" />
         </DropdownMenu>
       )}
 
