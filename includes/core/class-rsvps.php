@@ -2345,14 +2345,16 @@ class Rsvps {
 		$event_timestamp     = $schedule['start'];
 		$event_end_timestamp = $schedule['end'];
 		$is_all_day          = $schedule['all_day'];
-		$date_format         = \eventkoi_resolved_date_format();
-		$time_format         = \eventkoi_resolved_time_format();
 		$event_datetime      = '';
 
 		if ( $event_timestamp ) {
 			$event_datetime = $is_all_day
 				? eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp, true, array( 'timezone' => wp_timezone() ) )
-				: wp_date( $date_format . ' ' . $time_format, $event_timestamp, wp_timezone() );
+				: (
+					$event_end_timestamp && $event_end_timestamp > $event_timestamp
+						? eventkoi_date( 'datetime', $event_timestamp ) . ' — ' . eventkoi_date( 'datetime', $event_end_timestamp )
+						: eventkoi_date( 'datetime', $event_timestamp )
+				);
 		}
 
 		$guest_line = $guests > 0
