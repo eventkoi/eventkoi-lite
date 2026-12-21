@@ -282,6 +282,10 @@ export function HelpBox() {
       >
         <BookOpen aria-hidden="true" />
         {__("Read setup guide", "eventkoi-lite")}
+        <span className="screen-reader-text">
+          {" "}
+          ({__("opens in new tab", "eventkoi-lite")})
+        </span>
       </a>
       <a
         className="ek-tour-help-link"
@@ -291,6 +295,10 @@ export function HelpBox() {
       >
         <Inbox aria-hidden="true" />
         {__("Contact support", "eventkoi-lite")}
+        <span className="screen-reader-text">
+          {" "}
+          ({__("opens in new tab", "eventkoi-lite")})
+        </span>
       </a>
     </aside>
   );

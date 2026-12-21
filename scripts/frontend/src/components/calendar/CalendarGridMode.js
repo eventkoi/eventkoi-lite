@@ -22,6 +22,15 @@ import { __, sprintf } from "@wordpress/i18n";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 
+// Week and day views leave the corner cell above the times as an empty,
+// hidden header. Name it so it reads as the header of the time column.
+function nameTimeAxisHeader(root) {
+  root?.querySelectorAll?.("th.fc-timegrid-axis").forEach((cell) => {
+    cell.removeAttribute("aria-hidden");
+    cell.setAttribute("aria-label", __("Time", "eventkoi-lite"));
+  });
+}
+
 const days = {
   sunday: 0,
   monday: 1,
@@ -1062,7 +1071,11 @@ export function CalendarGridMode({
           // For month or list views → just the weekday name
           return <span>{dayName}</span>;
         }}
+        viewDidMount={({ el }) => {
+          setTimeout(() => nameTimeAxisHeader(el), 0);
+        }}
         datesSet={({ start, end, view }) => {
+          setTimeout(() => nameTimeAxisHeader(gridWrapRef.current), 0);
           const key = `${start.toISOString()}_${end.toISOString()}_${
             view?.type || ""
           }_${displayTimezoneKey}`;

@@ -161,6 +161,19 @@ function helpLink(href, icon, label) {
   );
   link.appendChild(lucide(icon));
   link.appendChild(document.createTextNode(label));
+  const note = el("span", {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    padding: "0",
+    margin: "-1px",
+    overflow: "hidden",
+    clip: "rect(0, 0, 0, 0)",
+    whiteSpace: "nowrap",
+    border: "0",
+  });
+  note.textContent = ` (${__("opens in new tab", "eventkoi-lite")})`;
+  link.appendChild(note);
   link.addEventListener("mouseenter", () => {
     link.style.setProperty("text-decoration", "underline", "important");
   });

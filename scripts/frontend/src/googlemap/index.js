@@ -1,6 +1,7 @@
 import { APIProvider, Map, Marker } from "@vis.gl/react-google-maps";
 import { createRoot } from "react-dom/client";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { __, sprintf } from "@wordpress/i18n";
 
 const locationText = (location = {}, key, fallbackKey = "") => {
   const value = location?.[key] ?? (fallbackKey ? location?.[fallbackKey] : "");
@@ -182,6 +183,15 @@ function GoogleMapInstance({ container }) {
   const renderIframeMap = (loc) => (
     <iframe
       src={getEmbeddableMapLink(loc)}
+      title={
+        locationText(loc, "name")
+          ? sprintf(
+              /* translators: %s: venue name */
+              __("Map of %s", "eventkoi-lite"),
+              locationText(loc, "name")
+            )
+          : __("Event location map", "eventkoi-lite")
+      }
       loading="lazy"
       allowFullScreen
       referrerPolicy="no-referrer-when-downgrade"

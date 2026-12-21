@@ -669,6 +669,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 onChange={(e) =>
                   updateRule(index, "every", parseInt(e.target.value))
                 }
+                aria-label={__("Repeats every", "eventkoi-lite")}
                 className="w-16 h-9"
               />
               <Select
@@ -926,6 +927,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                     onChange={(e) =>
                       updateRule(index, "ends_after", parseInt(e.target.value))
                     }
+                    aria-label={__("Number of events", "eventkoi-lite")}
                     className="w-20 h-9"
                   />
                   <span className="text-sm text-muted-foreground">{__("events", "eventkoi-lite")}</span>
@@ -958,6 +960,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
 
               <CopyValueBox
                 value={getRecurringSummary(rule, wpTz)}
+                label={__("Recurring rule summary", "eventkoi-lite")}
                 className="max-w-[450px]"
                 inputClassName="w-full text-sm pr-[100px]"
                 buttonClassName="text-sm"
