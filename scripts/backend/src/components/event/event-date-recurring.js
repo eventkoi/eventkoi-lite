@@ -31,11 +31,12 @@ import {
   recurrenceUntilWall,
 } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
-import { CheckCheck, Copy, Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { DateTime } from "luxon";
 import { memo, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { RangeArrow } from "@/components/range-arrow";
+import { CopyValueBox } from "@/components/copy-value-box";
 
 const WEEKDAY_NAMES = [
   __("Sunday", "eventkoi-lite"),
@@ -253,7 +254,6 @@ export const EventDateRecurring = memo(function EventDateRecurring({
 }) {
   const { event, setEvent } = useEventEditContext();
   const tbc = event?.tbc ?? false;
-  const [copyingIndex, setCopyingIndex] = useState(null);
   const rules = event.recurrence_rules || [];
   const { settings } = useSettings();
 
@@ -956,33 +956,12 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 {__("Recurring rule summary", "eventkoi-lite")}
               </label>
 
-              <div className="relative max-w-[450px]">
-                <Input
-                  type="text"
-                  readOnly
-                  value={getRecurringSummary(rule, wpTz)}
-                  className="w-full text-sm pr-[100px]"
-                />
-                <Button
-                  variant="secondary"
-                  type="button"
-                  className="absolute h-8 px-2 right-[5px] top-[4px] border-none cursor-pointer hover:bg-input text-sm"
-                  onClick={() => {
-                    setCopyingIndex(index); // See below hook
-                    navigator.clipboard.writeText(
-                      getRecurringSummary(rule, wpTz)
-                    );
-                    setTimeout(() => setCopyingIndex(null), 1200);
-                  }}
-                >
-                  {copyingIndex === index ? (
-                    <CheckCheck className="mr-2 h-4 w-4" />
-                  ) : (
-                    <Copy className="mr-2 h-4 w-4" />
-                  )}
-                  {copyingIndex === index ? __("Copied!", "eventkoi-lite") : __("Copy", "eventkoi-lite")}
-                </Button>
-              </div>
+              <CopyValueBox
+                value={getRecurringSummary(rule, wpTz)}
+                className="max-w-[450px]"
+                inputClassName="w-full text-sm pr-[100px]"
+                buttonClassName="text-sm"
+              />
             </div>
             {showAttributes && (
               <ShortcodeBox

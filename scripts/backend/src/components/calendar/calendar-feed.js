@@ -1,16 +1,14 @@
 import { __ } from "@wordpress/i18n";
-import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { Panel } from "@/components/panel";
 
-import { CalendarPlus, CheckCheck, Copy } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
+import { CopyValueBox } from "@/components/copy-value-box";
 
 export function CalendarFeed({ calendar }) {
-  const [copying, setCopying] = useState(false);
   const feedUrl = calendar?.feed_url || "";
   const webcalUrl = calendar?.feed_webcal_url || "";
 
@@ -23,36 +21,12 @@ export function CalendarFeed({ calendar }) {
           "eventkoi-lite",
         )}
       </p>
-      <div className="relative max-w-[422px]">
-        <Input
-          type="text"
-          aria-label={__("Calendar subscription (iCal)", "eventkoi-lite")}
-          value={feedUrl}
-          className="w-full"
-          readOnly
-          disabled={!feedUrl}
-        />
-        <Button
-          variant="secondary"
-          type="button"
-          className="absolute h-8 px-2 right-[5px] top-[4px] border-none cursor-pointer hover:bg-input"
-          disabled={!feedUrl}
-          onClick={() => {
-            setCopying(true);
-            navigator.clipboard.writeText(feedUrl);
-            setTimeout(() => {
-              setCopying(false);
-            }, 1200);
-          }}
-        >
-          {copying ? (
-            <CheckCheck className="mr-2 h-4 w-4" />
-          ) : (
-            <Copy className="mr-2 h-4 w-4" />
-          )}
-          {copying ? __("Copied!", "eventkoi-lite") : __("Copy", "eventkoi-lite")}
-        </Button>
-      </div>
+      <CopyValueBox
+        value={feedUrl}
+        label={__("Calendar subscription (iCal)", "eventkoi-lite")}
+        className="max-w-[422px]"
+        disabled={!feedUrl}
+      />
       {webcalUrl ? (
         <div className="mt-3">
           <Button
