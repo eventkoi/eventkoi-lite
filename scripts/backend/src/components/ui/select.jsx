@@ -56,9 +56,9 @@ const SelectTrigger = React.forwardRef(
       {children}
       <SelectPrimitive.Icon asChild>
         {props.isalternate ? (
-          <ChevronsUpDown className="ml-auto h-3.5 w-3.5 opacity-50" />
+          <ChevronsUpDown aria-hidden="true" className="ml-auto h-3.5 w-3.5 opacity-50" />
         ) : (
-          <ChevronDown className="ml-auto h-4 w-4 opacity-50" />
+          <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 opacity-50" />
         )}
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
@@ -77,7 +77,7 @@ const SelectScrollUpButton = React.forwardRef(
       )}
       {...props}
     >
-      <ChevronUp className="h-4 w-4" />
+      <ChevronUp aria-hidden="true" className="h-4 w-4" />
     </SelectPrimitive.ScrollUpButton>
   )
 );
@@ -93,7 +93,7 @@ const SelectScrollDownButton = React.forwardRef(
       )}
       {...props}
     >
-      <ChevronDown className="h-4 w-4" />
+      <ChevronDown aria-hidden="true" className="h-4 w-4" />
     </SelectPrimitive.ScrollDownButton>
   )
 );
@@ -165,7 +165,7 @@ const SelectItem = React.forwardRef(
     >
       <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <Check className="h-4 w-4" />
+          <Check aria-hidden="true" className="h-4 w-4" />
         </SelectPrimitive.ItemIndicator>
       </span>
 

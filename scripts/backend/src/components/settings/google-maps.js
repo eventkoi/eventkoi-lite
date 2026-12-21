@@ -100,7 +100,7 @@ export function SettingsGoogleMaps({ settings, setSettings }) {
 <Panel className="gap-8 pt-2">
           <Alert className="flex items-center gap-x-4 bg-gray-50 border-border">
             <div className="shrink-0">
-              <Info className="h-4 w-4 text-muted-foreground" />
+              <Info aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
             </div>
             <AlertDescription className="flex-1">
               {__(

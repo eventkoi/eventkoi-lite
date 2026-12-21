@@ -10,7 +10,7 @@ export function ProBadge({ className, style }) {
       )}
       style={{ lineHeight: 1.2, ...style }}
     >
-      <Zap className="h-3 w-3 fill-white text-white" strokeWidth={0} />
+      <Zap aria-hidden="true" className="h-3 w-3 fill-white text-white" strokeWidth={0} />
       Pro
     </span>
   );

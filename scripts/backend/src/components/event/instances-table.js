@@ -23,11 +23,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 const statusIcons = {
-  completed: <CircleCheck className="w-4 h-4 text-success" />,
-  upcoming: <Clock3 className="w-4 h-4 text-[#48BEFA]" />,
-  tbc: <CircleDotDashed className="w-4 h-4 text-primary/60" />,
-  trash: <Ban className="w-4 h-4 text-primary/40" />,
-  live: <CircleAlert className="w-4 h-4 text-destructive" />,
+  completed: <CircleCheck aria-hidden="true" className="w-4 h-4 text-success" />,
+  upcoming: <Clock3 aria-hidden="true" className="w-4 h-4 text-[#48BEFA]" />,
+  tbc: <CircleDotDashed aria-hidden="true" className="w-4 h-4 text-primary/60" />,
+  trash: <Ban aria-hidden="true" className="w-4 h-4 text-primary/40" />,
+  live: <CircleAlert aria-hidden="true" className="w-4 h-4 text-destructive" />,
 };
 
 const getStatusLabel = (status) => {
@@ -260,7 +260,7 @@ export function EventInstancesTable({
                   rel="noopener noreferrer"
                   title={__("View instance", "eventkoi-lite")}
                 >
-                  <Link2 className="w-full h-full" />
+                  <Link2 aria-hidden="true" className="w-full h-full" />
                 <NewTabNote /></a>
               )}
             </div>
@@ -419,12 +419,12 @@ export function EventInstancesTable({
           >
             {isTrashView ? (
               <>
-                <CircleCheck className="w-4 h-4" />
+                <CircleCheck aria-hidden="true" className="w-4 h-4" />
                 {__("Restore", "eventkoi-lite")}
               </>
             ) : (
               <>
-                <Trash2 className="w-4 h-4" />
+                <Trash2 aria-hidden="true" className="w-4 h-4" />
                 {__("Move to trash", "eventkoi-lite")}
               </>
             )}

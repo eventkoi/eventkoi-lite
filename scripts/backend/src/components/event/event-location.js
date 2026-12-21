@@ -112,7 +112,7 @@ export function EventLocation({ isInstance = false, value, onChange }) {
           </SelectContent>
         </Select>
         <Button type="button" variant="ghost" onClick={addLocation}>
-          <Plus className="w-4 h-4 mr-2" />
+          <Plus aria-hidden="true" className="w-4 h-4 mr-2" />
           {__("Add location", "eventkoi-lite")}
         </Button>
       </div>

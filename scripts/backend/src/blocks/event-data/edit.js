@@ -493,7 +493,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
             <div className="pointer-events-none select-none">{image}</div>
           ) : (
             <div className="border border-input bg-border flex items-center justify-center rounded-xl h-[120px]">
-              <ImageIcon className="w-6 h-6 opacity-40" />
+              <ImageIcon aria-hidden="true" className="w-6 h-6 opacity-40" />
             </div>
           )}
         </div>

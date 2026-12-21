@@ -323,7 +323,7 @@ export function EventsOverview() {
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Link2 className="w-5 h-5 inline-block" />
+                    <Link2 aria-hidden="true" className="w-5 h-5 inline-block" />
                   <NewTabNote /></a>
                 )}
                 </span>
@@ -353,14 +353,14 @@ export function EventsOverview() {
         cell: ({ row }) => {
           const status = row.getValue("status");
           const iconMap = {
-            completed: <CircleCheck className="w-4 h-4 text-success" />,
-            draft: <CircleDotDashed className="w-4 h-4 text-primary/60" />,
-            tbc: <CircleDotDashed className="w-4 h-4 text-primary/60" />,
-            upcoming: <Clock3 className="w-4 h-4 text-[#48BEFA]" />,
-            publish: <Clock3 className="w-4 h-4 text-[#48BEFA]" />,
-            live: <CircleAlert className="w-4 h-4 text-destructive" />,
-            trash: <Ban className="w-4 h-4 text-primary/40" />,
-            recurring: <Repeat className="w-4 h-4 text-primary/60" />,
+            completed: <CircleCheck aria-hidden="true" className="w-4 h-4 text-success" />,
+            draft: <CircleDotDashed aria-hidden="true" className="w-4 h-4 text-primary/60" />,
+            tbc: <CircleDotDashed aria-hidden="true" className="w-4 h-4 text-primary/60" />,
+            upcoming: <Clock3 aria-hidden="true" className="w-4 h-4 text-[#48BEFA]" />,
+            publish: <Clock3 aria-hidden="true" className="w-4 h-4 text-[#48BEFA]" />,
+            live: <CircleAlert aria-hidden="true" className="w-4 h-4 text-destructive" />,
+            trash: <Ban aria-hidden="true" className="w-4 h-4 text-primary/40" />,
+            recurring: <Repeat aria-hidden="true" className="w-4 h-4 text-primary/60" />,
           };
           return (
             <div className="flex items-center space-x-2">
@@ -574,7 +574,7 @@ export function EventsOverview() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="default" className="gap-2 font-normal">
-                <Download className="h-4 w-4" />
+                <Download aria-hidden="true" className="h-4 w-4" />
                 {__("Import", "eventkoi-lite")}
               </Button>
             </DropdownMenuTrigger>
@@ -630,7 +630,7 @@ export function EventsOverview() {
                   </Button>
                 </DialogClose>
                 <Button onClick={importTEC} disabled={tecState.importing} className="gap-1.5 cursor-pointer shadow-none" style={{ border: "1px solid transparent" }}>
-                  {tecState.importing ? <><span className="h-3.5 w-3.5 mr-1.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{__("Importing...", "eventkoi-lite")}</> : <><Download className="h-3.5 w-3.5" />{__("Import", "eventkoi-lite")}</>}
+                  {tecState.importing ? <><span className="h-3.5 w-3.5 mr-1.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{__("Importing...", "eventkoi-lite")}</> : <><Download aria-hidden="true" className="h-3.5 w-3.5" />{__("Import", "eventkoi-lite")}</>}
                 </Button>
               </DialogFooter>
             </DialogContent>

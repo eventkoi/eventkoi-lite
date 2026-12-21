@@ -33,9 +33,9 @@ export function CopyableOrderId({ id }) {
               {id}
             </span>
             {copied ? (
-              <Check className="h-3.5 w-3.5 flex-shrink-0" />
+              <Check aria-hidden="true" className="h-3.5 w-3.5 flex-shrink-0" />
             ) : (
-              <Copy className="h-3.5 w-3.5 flex-shrink-0" />
+              <Copy aria-hidden="true" className="h-3.5 w-3.5 flex-shrink-0" />
             )}
           </button>
         </TooltipTrigger>

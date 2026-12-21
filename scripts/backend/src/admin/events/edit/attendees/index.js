@@ -177,7 +177,7 @@ function BulkRsvpActions({ table, onComplete }) {
             variant="outline"
             className="flex font-normal w-full sm:w-auto justify-start sm:justify-center"
           >
-            <EllipsisVertical className="mr-2 h-4 w-4" />
+            <EllipsisVertical aria-hidden="true" className="mr-2 h-4 w-4" />
             {__("Bulk actions", "eventkoi-lite")}
           </Button>
         </DropdownMenuTrigger>
@@ -359,7 +359,7 @@ function RowGuestActions({ guest, onComplete }) {
             className="h-8 w-8"
             aria-label={__("Guest actions", "eventkoi-lite")}
           >
-            <EllipsisVertical className="h-4 w-4" />
+            <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[180px]">
@@ -416,7 +416,7 @@ function RowRsvpActions({
         () => (
           <div className="flex items-center justify-between gap-4 rounded-md p-3 text-sm font-medium w-[280px] shadow-lg bg-neutral-900 text-white border border-neutral-800">
             <div className="flex min-w-0 items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin shrink-0" />
               <span className="truncate">
                 {__("Sending confirmation email...", "eventkoi-lite")}
               </span>
@@ -507,7 +507,7 @@ function RowRsvpActions({
             className="h-8 w-8"
             aria-label={__("RSVP actions", "eventkoi-lite")}
           >
-            <EllipsisVertical className="h-4 w-4" />
+            <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[200px]">
@@ -659,7 +659,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
     >
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus aria-hidden="true" className="mr-2 h-4 w-4" />
           {__("Add attendee", "eventkoi-lite")}
         </Button>
       </DialogTrigger>
@@ -768,7 +768,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
                   {__("Adding...", "eventkoi-lite")}
                 </>
               ) : (
@@ -793,7 +793,7 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
       () => (
         <div className="flex items-center justify-between gap-4 rounded-md p-3 text-sm font-medium w-[280px] shadow-lg bg-neutral-900 text-white border border-neutral-800">
           <div className="flex min-w-0 items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin shrink-0" />
             <span className="truncate">
               {__("Sending ticket confirmation...", "eventkoi-lite")}
             </span>
@@ -878,7 +878,7 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
           className="h-8 w-8"
           aria-label={__("Attendee actions", "eventkoi-lite")}
         >
-          <EllipsisVertical className="h-4 w-4" />
+          <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[190px]">
@@ -1720,9 +1720,9 @@ export function EventEditAttendees() {
                   className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   {row.getIsExpanded() ? (
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown aria-hidden="true" className="h-4 w-4" />
                   ) : (
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight aria-hidden="true" className="h-4 w-4" />
                   )}
                 </button>
               ) : null}
@@ -1849,7 +1849,7 @@ export function EventEditAttendees() {
                     aria-label={__("Check-in actions", "eventkoi-lite")}
                     disabled={controlsDisabled}
                   >
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-[140px]">
@@ -1939,10 +1939,10 @@ export function EventEditAttendees() {
                   className="h-9 w-[140px] justify-between px-2 font-normal"
                 >
                   <span className="flex items-center gap-2">
-                    <StatusIcon className={`h-4 w-4 ${statusIconClass}`} />
+                    <StatusIcon aria-hidden="true" className={`h-4 w-4 ${statusIconClass}`} />
                     {statusLabel(status)}
                   </span>
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  <ChevronDown aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-[140px]">
@@ -1950,28 +1950,28 @@ export function EventEditAttendees() {
                   onClick={() => updateRowStatus(row.original.id, "going")}
                   disabled={status === "going"}
                 >
-                  <CircleCheck className="h-4 w-4 me-2 text-[#1AA684]" />
+                  <CircleCheck aria-hidden="true" className="h-4 w-4 me-2 text-[#1AA684]" />
                   <span>{__("Going", "eventkoi-lite")}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => updateRowStatus(row.original.id, "maybe")}
                   disabled={status === "maybe"}
                 >
-                  <CircleDotDashed className="h-4 w-4 me-2 text-[#808080]" />
+                  <CircleDotDashed aria-hidden="true" className="h-4 w-4 me-2 text-[#808080]" />
                   <span>{__("Maybe", "eventkoi-lite")}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => updateRowStatus(row.original.id, "not_going")}
                   disabled={status === "not_going"}
                 >
-                  <CircleMinus className="h-4 w-4 me-2 text-[#CC3325]" />
+                  <CircleMinus aria-hidden="true" className="h-4 w-4 me-2 text-[#CC3325]" />
                   <span>{__("Not going", "eventkoi-lite")}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => updateRowStatus(row.original.id, "cancelled")}
                   disabled={status === "cancelled"}
                 >
-                  <CircleX className="h-4 w-4 me-2 text-[#CC3325]" />
+                  <CircleX aria-hidden="true" className="h-4 w-4 me-2 text-[#CC3325]" />
                   <span>{__("Cancelled", "eventkoi-lite")}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -2179,7 +2179,7 @@ export function EventEditAttendees() {
                       aria-label={__("Check-in actions", "eventkoi-lite")}
                       disabled={controlsDisabled}
                     >
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown aria-hidden="true" className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-[140px]">
@@ -2414,7 +2414,7 @@ export function EventEditAttendees() {
                 disabled={isExporting}
                 onClick={() => exportTicketAttendeesCsv(table)}
               >
-                <ArrowDownToLine className="mr-2 h-4 w-4" />
+                <ArrowDownToLine aria-hidden="true" className="mr-2 h-4 w-4" />
                 {isExporting
                   ? __("Exporting...", "eventkoi-lite")
                   : __("Export", "eventkoi-lite")}
@@ -2545,7 +2545,7 @@ export function EventEditAttendees() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" disabled={isExporting}>
-                  <ArrowDownToLine className="mr-2 h-4 w-4" />
+                  <ArrowDownToLine aria-hidden="true" className="mr-2 h-4 w-4" />
                   {isExporting
                     ? __("Exporting...", "eventkoi-lite")
                     : __("Export", "eventkoi-lite")}

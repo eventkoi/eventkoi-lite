@@ -193,7 +193,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
         const { Icon, className } = getStatusIcon(status);
         return (
           <div className="flex items-center space-x-2">
-            <Icon className={`h-4 w-4 ${className}`} />
+            <Icon aria-hidden="true" className={`h-4 w-4 ${className}`} />
             <div className="text-foreground">{getOrderStatusLabel(status)}</div>
           </div>
         );

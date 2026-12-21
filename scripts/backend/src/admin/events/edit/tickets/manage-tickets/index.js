@@ -937,7 +937,7 @@ export function EventEditManageTickets() {
                     onClick={() => handleRemoveAgreement(index)}
                     aria-label={__("Remove agreement", "eventkoi-lite")}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -948,7 +948,7 @@ export function EventEditManageTickets() {
               className="w-fit"
               onClick={handleAddAgreement}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus aria-hidden="true" className="mr-2 h-4 w-4" />
               {__("Add agreement", "eventkoi-lite")}
             </Button>
           </div>

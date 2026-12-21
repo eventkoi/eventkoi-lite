@@ -45,7 +45,7 @@ export function Navbar({ tabs, isSub, asDiv, ariaLabel }) {
             )}
           >
             {item.title}
-            {item.submenu && <ChevronDown className="w-3.5 h-3.5 ml-1" />}
+            {item.submenu && <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 ml-1" />}
           </Link>
         );
 

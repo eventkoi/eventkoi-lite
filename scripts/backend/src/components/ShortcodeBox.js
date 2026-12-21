@@ -50,9 +50,9 @@ export function ShortcodeBox({ attribute, data, eventId }) {
                   aria-label={__("Copy attribute", "eventkoi-lite")}
                 >
                   {copiedKey === "attribute" ? (
-                    <CheckCheck className="h-4 w-4 transition-all duration-200" />
+                    <CheckCheck aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
                   ) : (
-                    <Copy className="h-4 w-4 transition-all duration-200" />
+                    <Copy aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
                   )}
                 </Button>
               </TooltipTrigger>
@@ -91,9 +91,9 @@ export function ShortcodeBox({ attribute, data, eventId }) {
                   aria-label={__("Copy shortcode", "eventkoi-lite")}
                 >
                   {copiedKey === "shortcode" ? (
-                    <CheckCheck className="h-4 w-4 transition-all duration-200" />
+                    <CheckCheck aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
                   ) : (
-                    <Copy className="h-4 w-4 transition-all duration-200" />
+                    <Copy aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
                   )}
                 </Button>
               </TooltipTrigger>

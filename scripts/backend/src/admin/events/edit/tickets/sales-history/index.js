@@ -311,7 +311,7 @@ export function EventEditSalesHistory() {
                           aria-label={__("Net earnings info", "eventkoi-lite")}
                           className="inline-flex items-center text-muted-foreground hover:text-foreground cursor-pointer bg-transparent border-0 p-0"
                         >
-                          <Info className="h-4 w-4" />
+                          <Info aria-hidden="true" className="h-4 w-4" />
                         </button>
                       </TooltipTrigger>
                       <TooltipContent
@@ -385,7 +385,7 @@ export function EventEditSalesHistory() {
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
             <SearchBox table={table} />
             <Button variant="outline" disabled={isExporting} onClick={() => exportOrdersCsv(table)}>
-              <ArrowDownToLine className="mr-2 h-4 w-4" />
+              <ArrowDownToLine aria-hidden="true" className="mr-2 h-4 w-4" />
               {isExporting
                 ? __("Exporting...", "eventkoi-lite")
                 : __("Export", "eventkoi-lite")}

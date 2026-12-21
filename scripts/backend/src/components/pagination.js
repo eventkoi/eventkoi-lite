@@ -19,7 +19,7 @@ export function Pagination(props) {
         disabled={!table.getCanPreviousPage()}
       >
         <span className="sr-only">{__("Go to first page", "eventkoi-lite")}</span>
-        <DoubleArrowLeftIcon className="h-4 w-4" />
+        <DoubleArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
       </Button>
       <Button
         variant="outline"
@@ -28,7 +28,7 @@ export function Pagination(props) {
         disabled={!table.getCanPreviousPage()}
       >
         <span className="sr-only">{__("Go to previous page", "eventkoi-lite")}</span>
-        <ChevronLeftIcon className="h-4 w-4" />
+        <ChevronLeftIcon aria-hidden="true" className="h-4 w-4" />
       </Button>
       <Button
         variant="outline"
@@ -37,7 +37,7 @@ export function Pagination(props) {
         disabled={!table.getCanNextPage()}
       >
         <span className="sr-only">{__("Go to next page", "eventkoi-lite")}</span>
-        <ChevronRightIcon className="h-4 w-4" />
+        <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
       </Button>
       <Button
         variant="outline"
@@ -46,7 +46,7 @@ export function Pagination(props) {
         disabled={!table.getCanNextPage()}
       >
         <span className="sr-only">{__("Go to last page", "eventkoi-lite")}</span>
-        <DoubleArrowRightIcon className="h-4 w-4" />
+        <DoubleArrowRightIcon aria-hidden="true" className="h-4 w-4" />
       </Button>
     </div>
   );

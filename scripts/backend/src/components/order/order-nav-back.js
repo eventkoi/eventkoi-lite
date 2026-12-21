@@ -25,7 +25,7 @@ export function OrderNavBack({ order, setOrder }) {
           >
             <Link to={`/tickets/orders/${id}`}>{__("Edit order", "eventkoi-lite")}</Link>
           </Button>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight aria-hidden="true" className="h-4 w-4" />
           <span>{__("Refund", "eventkoi-lite")}</span>
         </div>
       ) : (

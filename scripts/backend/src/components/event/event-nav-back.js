@@ -32,14 +32,14 @@ export function EventNavBack() {
             >
               {__("Back to all events", "eventkoi-lite")}
             </Link>
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight aria-hidden="true" className="w-4 h-4" />
             <Link
               to={`/events/${event?.id}/instances`}
               className="text-foreground hover:underline"
             >
               {__("Recurring event instances table", "eventkoi-lite")}
             </Link>
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight aria-hidden="true" className="w-4 h-4" />
             <span className="text-muted-foreground">{__("Edit event instance", "eventkoi-lite")}</span>
           </div>
         ) : (
@@ -69,7 +69,7 @@ export function EventNavBack() {
             to={`/events/${event?.id}/instances`}
             className="hover:underline flex items-center gap-1"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             {__("Back", "eventkoi-lite")}
           </Link>
         </div>

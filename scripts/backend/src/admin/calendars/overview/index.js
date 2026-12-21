@@ -115,9 +115,9 @@ function ShortcodeCell({ row }) {
               aria-label={__("Copy shortcode", "eventkoi-lite")}
             >
               {copied ? (
-                <CheckCheck className="h-4 w-4 transition-all duration-200" />
+                <CheckCheck aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
               ) : (
-                <Copy className="h-4 w-4 transition-all duration-200" />
+                <Copy aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
               )}
             </Button>
           </TooltipTrigger>
@@ -189,7 +189,7 @@ function CalendarLinkIcon({ url, isDefaultCal, calendarId }) {
         }
       }}
     >
-      <Link2 className="w-5 h-5 inline-block" />
+      <Link2 aria-hidden="true" className="w-5 h-5 inline-block" />
     </a>
   );
 }

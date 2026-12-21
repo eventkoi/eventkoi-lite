@@ -36,19 +36,19 @@ export function OrderStatus({ order }) {
       )}
     >
       {isPending && (
-        <SquareDot className="w-3.5 h-3.5 mr-1.5 shrink-0 text-yellow-600" />
+        <SquareDot aria-hidden="true" className="w-3.5 h-3.5 mr-1.5 shrink-0 text-yellow-600" />
       )}
       {isComplete && (
-        <SquareCheck className="w-3.5 h-3.5 mr-1.5 shrink-0 text-green-600" />
+        <SquareCheck aria-hidden="true" className="w-3.5 h-3.5 mr-1.5 shrink-0 text-green-600" />
       )}
       {isRefunded && (
         <RefundStatusIcon className="w-3.5 h-3.5 mr-1.5 shrink-0 text-muted-foreground" />
       )}
       {isErrorLike && (
-        <SquareX className="w-3.5 h-3.5 mr-1.5 shrink-0 text-[#CC3325]" />
+        <SquareX aria-hidden="true" className="w-3.5 h-3.5 mr-1.5 shrink-0 text-[#CC3325]" />
       )}
       {isArchived && (
-        <SquareDot className="w-3.5 h-3.5 mr-1.5 shrink-0 text-muted-foreground" />
+        <SquareDot aria-hidden="true" className="w-3.5 h-3.5 mr-1.5 shrink-0 text-muted-foreground" />
       )}
       {getStatusLabel(status)}
     </Badge>

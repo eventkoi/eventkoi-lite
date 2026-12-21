@@ -47,7 +47,7 @@ InputOTPSlot.displayName = "InputOTPSlot"
 
 const InputOTPSeparator = React.forwardRef(({ ...props }, ref) => (
   <div ref={ref} role="separator" {...props}>
-    <Dot />
+    <Dot aria-hidden="true" />
   </div>
 ))
 InputOTPSeparator.displayName = "InputOTPSeparator"

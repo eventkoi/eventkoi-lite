@@ -188,7 +188,7 @@ export function EventImage({ isInstance = false, value, onChange }) {
 
             {uploading && (
               <div className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-2xl">
-                <Loader2 className="w-8 h-8 animate-spin" strokeWidth={1.5} />
+                <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin" strokeWidth={1.5} />
               </div>
             )}
 
@@ -258,7 +258,7 @@ function UploadBox({ onUrlMode, onOpen }) {
           onUrlMode();
         }}
       >
-        <LinkIcon className="w-3 h-3 mr-1" />
+        <LinkIcon aria-hidden="true" className="w-3 h-3 mr-1" />
         {__("Paste image URL instead", "eventkoi-lite")}
       </Button>
     </div>
@@ -268,7 +268,7 @@ function UploadBox({ onUrlMode, onOpen }) {
 function UrlInputBox({ urlInput, setUrlInput, onSubmit, onCancel, uploading }) {
   return (
     <div className="flex flex-col items-center justify-center w-full gap-4 text-center p-4">
-      <LinkIcon
+      <LinkIcon aria-hidden="true"
         className="w-8 h-8 mx-auto text-muted-foreground"
         strokeWidth={1.2}
       />
@@ -343,7 +343,7 @@ function ImagePreviewOverlay({ imageUrl, eventTitle, openMediaLibrary, deleteIma
               openMediaLibrary();
             }}
           >
-            <Repeat2 className="w-4 h-4 mr-1" />
+            <Repeat2 aria-hidden="true" className="w-4 h-4 mr-1" />
             {__("Replace", "eventkoi-lite")}
           </Button>
           <Button
@@ -356,7 +356,7 @@ function ImagePreviewOverlay({ imageUrl, eventTitle, openMediaLibrary, deleteIma
               deleteImage();
             }}
           >
-            <Trash2 className="w-4 h-4 mr-1" />
+            <Trash2 aria-hidden="true" className="w-4 h-4 mr-1" />
             {__("Delete", "eventkoi-lite")}
           </Button>
         </div>
@@ -368,7 +368,7 @@ function ImagePreviewOverlay({ imageUrl, eventTitle, openMediaLibrary, deleteIma
 function MissingImageOverlay({ openMediaLibrary, deleteImage }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-muted/40 px-6 py-10 text-center">
-      <ImageIcon className="h-10 w-10 text-muted-foreground" strokeWidth={1.2} />
+      <ImageIcon aria-hidden="true" className="h-10 w-10 text-muted-foreground" strokeWidth={1.2} />
       <div className="text-base font-semibold">
         {__("Image missing", "eventkoi-lite")}
       </div>
@@ -386,7 +386,7 @@ function MissingImageOverlay({ openMediaLibrary, deleteImage }) {
             openMediaLibrary();
           }}
         >
-          <Repeat2 className="w-4 h-4 mr-1" />
+          <Repeat2 aria-hidden="true" className="w-4 h-4 mr-1" />
           {__("Replace", "eventkoi-lite")}
         </Button>
         <Button
@@ -399,7 +399,7 @@ function MissingImageOverlay({ openMediaLibrary, deleteImage }) {
             deleteImage();
           }}
         >
-          <Trash2 className="w-4 h-4 mr-1" />
+          <Trash2 aria-hidden="true" className="w-4 h-4 mr-1" />
           {__("Remove", "eventkoi-lite")}
         </Button>
       </div>

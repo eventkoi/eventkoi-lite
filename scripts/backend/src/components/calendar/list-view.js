@@ -180,7 +180,7 @@ export function ListView({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Globe className="w-4 h-4 min-w-4 text-muted-foreground/90" />
+                <Globe aria-hidden="true" className="w-4 h-4 min-w-4 text-muted-foreground/90" />
                 {label}
               <NewTabNote /></a>
             );
@@ -189,7 +189,7 @@ export function ListView({
           if (hasPhysical) {
             return (
               <span className="flex text-muted-foreground/90 text-sm gap-2">
-                <MapPin className="w-4 h-4 min-w-4 text-muted-foreground/90" />
+                <MapPin aria-hidden="true" className="w-4 h-4 min-w-4 text-muted-foreground/90" />
                 {locationLine}
               </span>
             );
@@ -198,9 +198,9 @@ export function ListView({
           if (locationLine) {
             const icon =
               event.type === "virtual" ? (
-                <Globe className="w-4 h-4 min-w-4 text-muted-foreground/90" />
+                <Globe aria-hidden="true" className="w-4 h-4 min-w-4 text-muted-foreground/90" />
               ) : (
-                <MapPin className="w-4 h-4 min-w-4 text-muted-foreground/90" />
+                <MapPin aria-hidden="true" className="w-4 h-4 min-w-4 text-muted-foreground/90" />
               );
 
             return (

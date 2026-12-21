@@ -56,6 +56,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { SettingsProvider } from "@/hooks/SettingsContext";
 import { useWindowDimensions } from "@/lib/use-window-dimensions";
+import { useRouteFocus } from "@/lib/route-focus";
 
 // The server renders every EventKoi admin screen under the single "Events"
 // menu page, so the browser tab always reads "Events ‹ …". Capture whatever
@@ -103,6 +104,7 @@ function getRouteTitle(pathname) {
 
 function AdminLayout() {
   const location = useLocation();
+  useRouteFocus(location.pathname);
   const { width } = useWindowDimensions();
   const ticketsEnabled = !!window?.eventkoi_params?.tickets_feature_enabled;
 

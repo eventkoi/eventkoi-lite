@@ -44,7 +44,7 @@ export function NotFound({
     <Wrapper>
       <div className="flex flex-col items-center justify-center text-center py-24 max-w-md mx-auto">
         <div className="mb-4 rounded-full bg-red-100 text-red-600 p-4">
-          <AlertCircle className="w-8 h-8" />
+          <AlertCircle aria-hidden="true" className="w-8 h-8" />
         </div>
         <h2 className="text-xl font-semibold mb-2 text-foreground">
           {title || sprintf(__("%s not found", "eventkoi-lite"), entityLabel)}

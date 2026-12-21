@@ -174,7 +174,7 @@ export function EventEdit() {
         <div className="flex-1 flex items-center justify-center w-full min-h-[60vh] px-4">
           <div className="w-full max-w-md rounded-xl border bg-card shadow-sm p-8 flex flex-col items-center text-center gap-5">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-              <CalendarX
+              <CalendarX aria-hidden="true"
                 className="h-7 w-7 text-muted-foreground"
                 strokeWidth={1.5}
               />
@@ -192,7 +192,7 @@ export function EventEdit() {
             </div>
             <Button asChild className="mt-1">
               <Link to="/events">
-                <ChevronLeft className="mr-2 h-4 w-4" />
+                <ChevronLeft aria-hidden="true" className="mr-2 h-4 w-4" />
                 {__("Back to events", "eventkoi-lite")}
               </Link>
             </Button>
@@ -209,7 +209,7 @@ export function EventEdit() {
       <div className="flex-1 flex items-center justify-center w-full min-h-[60vh] px-4">
         <div className="w-full max-w-md rounded-xl border bg-card shadow-sm p-8 flex flex-col items-center text-center gap-5">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-            <Trash2
+            <Trash2 aria-hidden="true"
               className="h-7 w-7 text-muted-foreground"
               strokeWidth={1.5}
             />
@@ -228,7 +228,7 @@ export function EventEdit() {
           <div className="flex items-center gap-2 mt-1">
             <Button variant="outline" asChild>
               <Link to="/events">
-                <ChevronLeft className="mr-2 h-4 w-4" />
+                <ChevronLeft aria-hidden="true" className="mr-2 h-4 w-4" />
                 {__("Back", "eventkoi-lite")}
               </Link>
             </Button>

@@ -235,7 +235,7 @@ export function Orders() {
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <SearchBox table={table} />
               <Button variant="outline" disabled={isExporting} onClick={() => exportOrdersCsv(table)}>
-                <ArrowDownToLine className="mr-2 h-4 w-4" />
+                <ArrowDownToLine aria-hidden="true" className="mr-2 h-4 w-4" />
                 {isExporting
                   ? __("Exporting...", "eventkoi-lite")
                   : __("Export", "eventkoi-lite")}
