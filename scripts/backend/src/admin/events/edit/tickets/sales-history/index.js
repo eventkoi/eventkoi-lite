@@ -363,6 +363,8 @@ export function EventEditSalesHistory() {
       </div>
 
       <DataTable
+
+        label={__("Sales history", "eventkoi-lite")}
         data={filteredData}
         columns={columns}
         empty={

@@ -220,6 +220,7 @@ export function Orders() {
         />
       ) : (
         <DataTable
+          label={__("Ticket sales", "eventkoi-lite")}
           data={filteredData}
           columns={columns}
           empty={queryStatus === "archived" ? __("No archived orders found.", "eventkoi-lite") : __("No orders found.", "eventkoi-lite")}

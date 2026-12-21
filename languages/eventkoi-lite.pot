@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T22:04:59+00:00\n"
+"POT-Creation-Date: 2026-12-21T22:54:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -41,6 +41,12 @@ msgstr ""
 msgid "Shortcode"
 msgstr ""
 
+#. translators: %s: calendar name
+#: scripts/backend/build/index.js:1
+#, js-format
+msgid "Copy shortcode for %s"
+msgstr ""
+
 #: scripts/backend/build/index.js:1
 msgid "Copy shortcode"
 msgstr ""
@@ -60,6 +66,12 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 msgid "Events count"
+msgstr ""
+
+#. translators: %s: calendar name
+#: scripts/backend/build/index.js:1
+#, js-format
+msgid "View public calendar: %s (opens in new tab)"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -1144,6 +1156,30 @@ msgid "Taxonomies"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
+msgid "Default settings"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Frontend submissions"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Emails"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "Payments"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "API & integrations"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
+msgid "User permissions"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
 #: includes/admin/class-menus.php:56
 #: includes/admin/class-menus.php:161
 msgid "Settings"
@@ -1366,7 +1402,7 @@ msgid "Sent to the site admin when someone RSVPs to an event."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-#: includes/core/class-rsvps.php:2373
+#: includes/core/class-rsvps.php:2375
 msgid "New RSVP: [event_name]"
 msgstr ""
 
@@ -1428,10 +1464,6 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 msgid "Failed to restore defaults."
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Emails"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -1973,10 +2005,6 @@ msgid "No additional user roles are available to configure."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-msgid "User permissions"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
 msgid "Pick a user role, then tick what EventKoi features that role can access. Administrators always have full access."
 msgstr ""
 
@@ -2002,10 +2030,6 @@ msgstr ""
 
 #: scripts/backend/build/index.js:1
 msgid "Upgrade to access Frontend Submissions"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Frontend submissions"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -4859,23 +4883,11 @@ msgid "Remove API Key"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-msgid "Default settings"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
 msgid "Custom data"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
 msgid "Fields"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Payments"
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "API & integrations"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -8104,25 +8116,25 @@ msgid "Location:"
 msgstr ""
 
 #. translators: %d: Number of guests.
-#: includes/core/class-rsvps.php:2360
+#: includes/core/class-rsvps.php:2362
 msgid "Guests:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2377
+#: includes/core/class-rsvps.php:2379
 msgid "A new RSVP has been submitted."
 msgstr ""
 
-#: includes/core/class-rsvps.php:2378
+#: includes/core/class-rsvps.php:2380
 msgid "Attendee:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2380
+#: includes/core/class-rsvps.php:2382
 #: includes/core/class-ticket-emails.php:884
 #: includes/core/class-ticket-emails.php:1845
 msgid "Event:"
 msgstr ""
 
-#: includes/core/class-rsvps.php:2381
+#: includes/core/class-rsvps.php:2383
 #: includes/core/class-ticket-emails.php:885
 #: includes/core/class-ticket-emails.php:1846
 msgid "Date:"

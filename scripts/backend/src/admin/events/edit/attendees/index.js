@@ -2390,6 +2390,8 @@ export function EventEditAttendees() {
         </div>
 
         <DataTable
+
+          label={__("Attendees", "eventkoi-lite")}
           data={filteredData}
           columns={ticketColumns}
           empty={__("No attendees found.", "eventkoi-lite")}
@@ -2512,6 +2514,8 @@ export function EventEditAttendees() {
       </div>
 
       <DataTable
+
+        label={__("Attendees", "eventkoi-lite")}
         data={filteredData}
         columns={columns}
         getSubRows={(row) =>

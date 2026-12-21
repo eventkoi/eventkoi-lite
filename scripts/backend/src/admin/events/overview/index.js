@@ -655,6 +655,7 @@ export function EventsOverview() {
         </div>
       ) : (
       <DataTable
+        label={__("Events", "eventkoi-lite")}
         data={data}
         columns={columns}
         empty={__("No events found.", "eventkoi-lite")}

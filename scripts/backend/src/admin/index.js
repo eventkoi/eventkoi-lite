@@ -96,6 +96,13 @@ function getRouteTitle(pathname) {
     case "settings":
       if (seg[1] === "fields") return __("Custom fields", "eventkoi-lite");
       if (seg[1] === "taxonomies") return __("Taxonomies", "eventkoi-lite");
+      if (seg[1] === "default") return __("Default settings", "eventkoi-lite");
+      if (seg[1] === "submissions") return __("Frontend submissions", "eventkoi-lite");
+      if (seg[1] === "emails") return __("Emails", "eventkoi-lite");
+      if (seg[1] === "payments") return __("Payments", "eventkoi-lite");
+      if (seg[1] === "integrations") return __("API & integrations", "eventkoi-lite");
+      if (seg[1] === "import") return __("Import", "eventkoi-lite");
+      if (seg[1] === "permissions") return __("User permissions", "eventkoi-lite");
       return __("Settings", "eventkoi-lite");
     default:
       return __("Events", "eventkoi-lite");

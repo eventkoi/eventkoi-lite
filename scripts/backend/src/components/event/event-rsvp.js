@@ -69,7 +69,7 @@ function RsvpWindowPicker({ event, setEvent }) {
       <div className="flex flex-wrap items-start gap-4">
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2 min-h-[18px]">
-            <Label>{__("RSVP opens", "eventkoi-lite")}</Label>
+            <Label id="ek-rsvp-opens-label">{__("RSVP opens", "eventkoi-lite")}</Label>
             {startDate ? (
               <button
                 type="button"
@@ -84,6 +84,7 @@ function RsvpWindowPicker({ event, setEvent }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <FloatingDatePicker
+              labelId="ek-rsvp-opens-label"
               value={startDate || undefined}
               wpTz={wpTz}
               onChange={(pickedDate) => {
@@ -133,7 +134,7 @@ function RsvpWindowPicker({ event, setEvent }) {
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2 min-h-[18px]">
-            <Label>{__("RSVP closes", "eventkoi-lite")}</Label>
+            <Label id="ek-rsvp-closes-label">{__("RSVP closes", "eventkoi-lite")}</Label>
             {endDate ? (
               <button
                 type="button"
@@ -148,6 +149,7 @@ function RsvpWindowPicker({ event, setEvent }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <FloatingDatePicker
+              labelId="ek-rsvp-closes-label"
               value={endDate || undefined}
               wpTz={wpTz}
               onChange={(pickedDate) => {

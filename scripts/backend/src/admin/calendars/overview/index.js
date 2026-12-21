@@ -1,7 +1,7 @@
 import { NewTabNote } from "@/components/new-tab-note";
 import apiRequest from "@wordpress/api-fetch";
 import { LoadError } from "@/components/empty-state/LoadError";
-import { __ } from "@wordpress/i18n";
+import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -75,6 +75,7 @@ function CalendarNameCell({ row }) {
         url={row.original.url}
         isDefaultCal={isDefaultCal}
         calendarId={row.original.id}
+        name={row.original.name}
       />
     </div>
   );
@@ -112,7 +113,15 @@ function ShortcodeCell({ row }) {
               size="icon"
               className="absolute h-8 right-[5px] top-[4px] border-none cursor-pointer hover:bg-input"
               onClick={handleCopy}
-              aria-label={__("Copy shortcode", "eventkoi-lite")}
+              aria-label={
+                row.original.name
+                  ? sprintf(
+                      /* translators: %s: calendar name */
+                      __("Copy shortcode for %s", "eventkoi-lite"),
+                      row.original.name
+                    )
+                  : __("Copy shortcode", "eventkoi-lite")
+              }
             >
               {copied ? (
                 <CheckCheck aria-hidden="true" className="h-4 w-4 transition-all duration-200" />
@@ -172,7 +181,7 @@ const columns = [
   },
 ];
 
-function CalendarLinkIcon({ url, isDefaultCal, calendarId }) {
+function CalendarLinkIcon({ url, isDefaultCal, calendarId, name }) {
   return (
     <a
       href={url || ""}
@@ -180,7 +189,15 @@ function CalendarLinkIcon({ url, isDefaultCal, calendarId }) {
       rel="noopener noreferrer"
       className="ek-row-link ms-2 flex h-5 items-center text-muted-foreground hover:text-foreground shrink-0 eventkoi-calendar-link-icon"
       data-default-cal-link={isDefaultCal ? "true" : undefined}
-      aria-label={__("View public calendar (opens in new tab)", "eventkoi-lite")}
+      aria-label={
+        name
+          ? sprintf(
+              /* translators: %s: calendar name */
+              __("View public calendar: %s (opens in new tab)", "eventkoi-lite"),
+              name
+            )
+          : __("View public calendar (opens in new tab)", "eventkoi-lite")
+      }
       data-calendar-id={calendarId}
       data-ek-tour="calendar-link"
       onClick={(event) => {
@@ -248,6 +265,7 @@ export function CalendarsOverview() {
         />
       ) : (
         <DataTable
+          label={__("Calendars", "eventkoi-lite")}
           data={data}
           columns={columns}
           empty={__("No calendars found.", "eventkoi-lite")}
