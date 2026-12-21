@@ -370,13 +370,13 @@ export function DataTable({
       </div>
 
       {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0">
-          <div className="text-sm text-muted-foreground">
+        <div className="ek-tb-foot flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0">
+          <div className="ek-tb-foot-count text-sm text-muted-foreground">
             {!hideBottomSelected && (
               <TableSelectedRows table={table} compact={compact} />
             )}
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-12 text-foreground">
+          <div className="ek-tb-foot-right flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-12 text-foreground">
             <RowsPerPage table={table} />
             <div className="flex items-center gap-4">
               <TablePage table={table} />

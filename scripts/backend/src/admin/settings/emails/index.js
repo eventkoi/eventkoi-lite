@@ -674,7 +674,7 @@ export function SettingsEmails() {
         <div className="grid w-full">
           <Panel variant="header" className="flex flex-col gap-4">
             <Heading level={3}>{__("Emails", "eventkoi-lite")}</Heading>
-            <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-end sm:gap-8">
+            <div className="flex flex-col gap-4 py-4 xl:flex-row xl:items-end xl:gap-8">
               <div className="grid w-full max-w-[260px] gap-2">
                 <Label htmlFor="eventkoi-email-template">
                   {__("Select email template", "eventkoi-lite")}

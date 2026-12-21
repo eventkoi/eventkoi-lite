@@ -89,7 +89,7 @@ export function SettingsPermissions() {
               )}
             </p>
 
-            <div className="grid gap-6 md:grid-cols-[260px_1fr]">
+            <div className="grid gap-6 xl:grid-cols-[260px_1fr]">
               <div className="space-y-2">
                 <Label>{__("User role", "eventkoi-lite")}</Label>
                 <Select value={role} onValueChange={setRole}>

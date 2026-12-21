@@ -359,3 +359,40 @@ body.eventkoi-active
     width: 100% !important;
   }
 }
+
+// The table footer follows the same widths as the toolbar.
+#eventkoi-admin .ek-tb-foot-count,
+#eventkoi-admin .ek-tb-foot-right {
+  white-space: nowrap;
+}
+
+@container ektable (max-width: 899px) {
+  #eventkoi-admin .ek-tb-foot {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px 16px !important;
+  }
+
+  #eventkoi-admin .ek-tb-foot-right {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 12px 24px !important;
+    margin-left: auto;
+  }
+
+  #eventkoi-admin .ek-tb-foot .ek-rows-per-page {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+}
+
+@container ektable (max-width: 599px) {
+  #eventkoi-admin .ek-tb-foot-right {
+    flex: 1 1 100%;
+    justify-content: space-between !important;
+    margin-left: 0;
+  }
+}
