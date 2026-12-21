@@ -379,8 +379,8 @@ export function EventInstancesTable({
       columns={columns}
       empty={
         status === "trash"
-          ? "No trashed instances found."
-          : "No recurring instances found."
+          ? __("No trashed instances found.", "eventkoi-lite")
+          : __("No recurring instances found.", "eventkoi-lite")
       }
       base={base}
       queryStatus={status}

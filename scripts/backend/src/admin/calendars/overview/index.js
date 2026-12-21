@@ -250,7 +250,7 @@ export function CalendarsOverview() {
         <DataTable
           data={data}
           columns={columns}
-          empty={__("No calendars are found.", "eventkoi-lite")}
+          empty={__("No calendars found.", "eventkoi-lite")}
           base="calendars"
           hideStatusFilters
           isLoading={isLoading}

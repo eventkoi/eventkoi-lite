@@ -657,7 +657,7 @@ export function EventsOverview() {
       <DataTable
         data={data}
         columns={columns}
-        empty={"No events are found."}
+        empty={__("No events found.", "eventkoi-lite")}
         base="events"
         titleColumnWidth="24%"
         statusFilters={statusFilters}

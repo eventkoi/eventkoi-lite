@@ -2392,7 +2392,7 @@ export function EventEditAttendees() {
         <DataTable
           data={filteredData}
           columns={ticketColumns}
-          empty={__("No attendees yet.", "eventkoi-lite")}
+          empty={__("No attendees found.", "eventkoi-lite")}
           base={base}
           tableLayout="fixed"
           tableClassName="min-w-0 overflow-x-auto"
@@ -2527,7 +2527,7 @@ export function EventEditAttendees() {
         }
         rowClassName={(row) => (row.original.is_guest ? "bg-muted/30" : "")}
         enableRowSelection={(row) => !row.original.is_guest}
-        empty={__("No RSVPs are found.", "eventkoi-lite")}
+        empty={__("No RSVPs found.", "eventkoi-lite")}
         base={base}
         tableLayout="fixed"
         tableClassName="min-w-0 overflow-x-auto"

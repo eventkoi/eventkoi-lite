@@ -401,7 +401,7 @@ function IntegrationCard({
           <p className="text-xs text-muted-foreground">
             {totalCount > 0
               ? __("All events already imported", "eventkoi-lite")
-              : __("No events found", "eventkoi-lite")}
+              : __("No events found.", "eventkoi-lite")}
           </p>
         )}
 

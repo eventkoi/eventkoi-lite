@@ -222,7 +222,7 @@ export function Orders() {
         <DataTable
           data={filteredData}
           columns={columns}
-          empty={queryStatus === "archived" ? "No archived orders are found." : "No orders are found."}
+          empty={queryStatus === "archived" ? __("No archived orders found.", "eventkoi-lite") : __("No orders found.", "eventkoi-lite")}
           base="tickets"
           statusFilters={ORDER_STATUS_FILTERS}
           isLoading={isLoading}
