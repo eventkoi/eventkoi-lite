@@ -2,6 +2,16 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.7.0 – A cleaner admin and better accessibility – 2026-12-22 =
+* New: Answers to your RSVP questions can be added to emails.
+* New: Choose which guest and attendee details are required when people RSVP or buy tickets.
+* Improvement: A cleaner, more consistent admin. Settings, event, calendar and list screens share one layout.
+* Improvement: Settings that need saving show a Save bar and warn you before you leave with unsaved changes.
+* Improvement: The admin works much better on phones and tablets.
+* Improvement: Better accessibility: clearer labels, headings, keyboard use and contrast. The default calendar color is slightly darker so event names are easier to read.
+* Fix: Events, calendars and orders show a Try again message when they cannot load, instead of saying they were not found.
+* Fix: The sample event keeps its picture after moving between EventKoi Lite and Pro.
+
 = 1.5.6.2 – Date, language and phone fixes – 2026-12-20 =
 * Improvement: Calendars and event pages have proper spacing on more themes, and their text stays readable on dark backgrounds.
 * Improvement: The calendar, the RSVP form, event buttons and the admin fit better on phones.
