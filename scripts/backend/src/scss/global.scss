@@ -239,3 +239,11 @@ body.eventkoi-active
     }
   }
 }
+
+// On phones WordPress lets its admin bar scroll away, so our sticky
+// headers stick to the very top there instead of leaving a gap above.
+@media screen and (max-width: 600px) {
+  #eventkoi-admin header.sticky {
+    top: 0 !important;
+  }
+}
