@@ -1,3 +1,4 @@
+import { accessibleCalendarColor } from "@/lib/readable-text";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { buildTimeline, safeNormalizeTimeZone } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
@@ -325,7 +326,9 @@ export function ListView({
                   <span
                     className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                     style={{
-                      backgroundColor: event.calendar_color || "currentColor",
+                      backgroundColor: event.calendar_color
+                        ? accessibleCalendarColor(event.calendar_color)
+                        : "currentColor",
                     }}
                     aria-hidden="true"
                   />

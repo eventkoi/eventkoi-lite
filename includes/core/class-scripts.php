@@ -484,7 +484,7 @@ class Scripts {
 
 				$css = sprintf(
 					':root { --fc-event-bg-color: %1$s; --fc-event-border-color: %1$s; --ek-calendar-accent: %1$s; }',
-					esc_attr( $color )
+					esc_attr( eventkoi_accessible_calendar_color( $color ) )
 				);
 
 				// eventkoi-frontend is only registered in production; in dev

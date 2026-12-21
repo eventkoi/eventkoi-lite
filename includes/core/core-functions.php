@@ -1161,6 +1161,78 @@ function eventkoi_default_calendar_color() {
 }
 
 /**
+ * Calendar colour as shown behind white event text.
+ *
+ * A colour too light for white text (under 4.5:1, the WCAG AA level for
+ * normal text) is shown a little deeper, keeping its hue, until white text
+ * passes. Colours that already pass, and anything that is not a hex colour,
+ * come back unchanged. Mirrors accessibleCalendarColor() in the calendar
+ * script.
+ *
+ * @param string $color Calendar colour.
+ * @return string Colour to show.
+ */
+function eventkoi_accessible_calendar_color( $color ) {
+	$hex = ltrim( trim( (string) $color ), '#' );
+
+	if ( 3 === strlen( $hex ) || 4 === strlen( $hex ) ) {
+		$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+	}
+
+	if ( ! preg_match( '/^[0-9a-f]{6}([0-9a-f]{2})?$/i', $hex ) ) {
+		return $color;
+	}
+
+	$to_linear = static function ( $value ) {
+		$value = $value / 255;
+		return $value <= 0.04045 ? $value / 12.92 : pow( ( $value + 0.055 ) / 1.055, 2.4 );
+	};
+	$to_byte   = static function ( $value ) {
+		$value = max( 0, min( 1, $value ) );
+		return (int) round( 255 * ( $value <= 0.0031308 ? 12.92 * $value : 1.055 * pow( $value, 1 / 2.4 ) - 0.055 ) );
+	};
+	$on_white  = static function ( $rgb ) use ( $to_linear ) {
+		$luminance = 0.2126 * $to_linear( $rgb[0] ) + 0.7152 * $to_linear( $rgb[1] ) + 0.0722 * $to_linear( $rgb[2] );
+		return 1.05 / ( $luminance + 0.05 );
+	};
+
+	$rgb = array(
+		hexdec( substr( $hex, 0, 2 ) ),
+		hexdec( substr( $hex, 2, 2 ) ),
+		hexdec( substr( $hex, 4, 2 ) ),
+	);
+
+	if ( $on_white( $rgb ) >= 4.5 ) {
+		return $color;
+	}
+
+	// OKLab keeps the hue and strength while only the lightness moves.
+	$r  = $to_linear( $rgb[0] );
+	$g  = $to_linear( $rgb[1] );
+	$b  = $to_linear( $rgb[2] );
+	$l  = pow( 0.4122214708 * $r + 0.5363325363 * $g + 0.0514459929 * $b, 1 / 3 );
+	$m  = pow( 0.2119034982 * $r + 0.6806995451 * $g + 0.1073969566 * $b, 1 / 3 );
+	$s  = pow( 0.0883024619 * $r + 0.2817188376 * $g + 0.6299787005 * $b, 1 / 3 );
+	$ll = 0.2104542553 * $l + 0.793617785 * $m - 0.0040720468 * $s;
+	$aa = 1.9779984951 * $l - 2.428592205 * $m + 0.4505937099 * $s;
+	$bb = 0.0259040371 * $l + 0.7827717662 * $m - 0.808675766 * $s;
+
+	$shade = $rgb;
+	for ( $next = $ll; $next > 0 && $on_white( $shade ) < 4.55; $next -= 0.002 ) {
+		$l3    = pow( $next + 0.3963377774 * $aa + 0.2158037573 * $bb, 3 );
+		$m3    = pow( $next - 0.1055613458 * $aa - 0.0638541728 * $bb, 3 );
+		$s3    = pow( $next - 0.0894841775 * $aa - 1.291485548 * $bb, 3 );
+		$shade = array(
+			$to_byte( 4.0767416621 * $l3 - 3.3077115913 * $m3 + 0.2309699292 * $s3 ),
+			$to_byte( -1.2684380046 * $l3 + 2.6097574011 * $m3 - 0.3413193965 * $s3 ),
+			$to_byte( -0.0041960863 * $l3 - 0.7034186147 * $m3 + 1.707614701 * $s3 ),
+		);
+	}
+
+	return sprintf( '#%02x%02x%02x', $shade[0], $shade[1], $shade[2] );
+}
+
+/**
  * Get the stored calendar color, preserving explicit transparency.
  *
  * @param int $calendar_id Calendar term ID.

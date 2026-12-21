@@ -19,6 +19,7 @@ import luxonPlugin from "@fullcalendar/luxon3";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { __, sprintf } from "@wordpress/i18n";
+import { accessibleCalendarColor } from "@/lib/readable-text";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 
@@ -888,8 +889,10 @@ export function CalendarGridMode({
     ? events.map((ev) => ({
         ...ev,
         url: getEventUrlWithTimezone(ev.url, timezone, calendarTimeZone),
-        color: ev.calendar_color,
-        borderColor: ev.calendar_color,
+        // White event text must stay readable, so a colour too light for it
+        // is shown a little deeper.
+        color: accessibleCalendarColor(ev.calendar_color),
+        borderColor: accessibleCalendarColor(ev.calendar_color),
       }))
     : [];
   // Leave undefined when no concrete color is known so the server-printed
@@ -946,7 +949,11 @@ export function CalendarGridMode({
       <div
         ref={gridWrapRef}
         className="eventkoi-calendar-grid relative"
-        style={calendarAccent ? { "--ek-calendar-accent": calendarAccent } : undefined}
+        style={
+          calendarAccent
+            ? { "--ek-calendar-accent": accessibleCalendarColor(calendarAccent) }
+            : undefined
+        }
       >
       <FullCalendar
         ref={calendarRef}
