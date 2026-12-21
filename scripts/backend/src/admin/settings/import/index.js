@@ -368,7 +368,7 @@ function IntegrationCard({
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{name}</p>
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {description}
           </p>
         </div>
@@ -575,7 +575,7 @@ function ICSImportCard({
           <p className="text-sm font-semibold truncate">
             {__("ICS / iCal File", "eventkoi-lite")}
           </p>
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {__("Import from Google Calendar, Apple Calendar, Outlook, or any .ics file.", "eventkoi-lite")}
           </p>
         </div>
@@ -637,7 +637,7 @@ function URLImportCard({ onOpen }) {
           <p className="text-sm font-semibold truncate">
             {__("Import from URL", "eventkoi-lite")}
           </p>
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {__("Paste a link to any event page to import it.", "eventkoi-lite")}
           </p>
         </div>

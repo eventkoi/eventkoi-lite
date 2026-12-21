@@ -30,14 +30,14 @@ const features = [
   __("Custom fields and taxonomies", "eventkoi-lite"),
   __("Reusable locations", "eventkoi-lite"),
   __("Eventbrite and .ics sync", "eventkoi-lite"),
-  __("Customisable email templates", "eventkoi-lite"),
+  __("Customizable email templates", "eventkoi-lite"),
   __("Frontend event submissions", "eventkoi-lite"),
   __(
     "Advanced integrations for Elementor, Beaver Builder, Divi, and Bricks",
     "eventkoi-lite"
   ),
   __("Priority support", "eventkoi-lite"),
-  __("15 day money-back guarantee", "eventkoi-lite"),
+  __("15-day money-back guarantee", "eventkoi-lite"),
 ];
 
 export function ProLaunch({

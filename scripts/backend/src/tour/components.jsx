@@ -1,5 +1,5 @@
 import { __, sprintf } from "@wordpress/i18n";
-import { ArrowLeft, BookOpen, Inbox, Loader2, X } from "lucide-react";
+import { ArrowRight, BookOpen, Inbox, Loader2, X } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 
 import { LogoIcon } from "@/components/logo-icon";
@@ -202,8 +202,8 @@ export function ResumeButton({ onClick, raised }) {
       className={`ek-tour-resume${raised ? " ek-tour-resume--raised" : ""}`}
       onClick={onClick}
     >
-      <ArrowLeft aria-hidden="true" />
-      {__("Continue Tour", "eventkoi-lite")}
+      {__("Continue tour", "eventkoi-lite")}
+      <ArrowRight aria-hidden="true" />
     </button>
   );
 }

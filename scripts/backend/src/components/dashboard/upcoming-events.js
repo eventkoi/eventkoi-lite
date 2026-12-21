@@ -139,7 +139,7 @@ export function UpcomingEvents() {
           >
             <Link to="/events/add/main">
               <CirclePlus className="w-5 h-5" />
-              {__("Add new event", "eventkoi-lite")}
+              {__("Add event", "eventkoi-lite")}
             </Link>
           </Button>
 

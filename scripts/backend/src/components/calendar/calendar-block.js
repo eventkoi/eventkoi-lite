@@ -23,7 +23,7 @@ export function CalendarBlock({ calendar, setCalendar }) {
         </div>
         <div className="text-base text-muted-foreground">
           {__(
-            "2. In the right hand side Settings panel, select the relevant calendar from the dropdown menu.",
+            "2. In the right-hand side Settings panel, select the relevant calendar from the dropdown menu.",
             "eventkoi-lite",
           )}
         </div>

@@ -83,7 +83,7 @@ export function CalendarStartDay({ calendar, setCalendar }) {
 
       {!isDisabled && (
         <div className="text-muted-foreground">
-          {__("Select the day calendar use as the start of the week.", "eventkoi-lite")}{" "}
+          {__("Select the day the calendar uses as the start of the week.", "eventkoi-lite")}{" "}
           <Link
             to="/settings"
             className="underline hover:text-primary transition-colors"

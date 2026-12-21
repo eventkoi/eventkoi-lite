@@ -193,3 +193,15 @@ export function getCurrencySymbol(currency = "USD") {
     return currency;
   }
 }
+
+// Lowercases a label for use mid-sentence, keeping acronyms such as "QA".
+export function lowerLabel(text) {
+  return String(text || "")
+    .split(" ")
+    .map((word) =>
+      word.length > 1 && /[A-Z]/.test(word) && word === word.toUpperCase()
+        ? word
+        : word.toLowerCase()
+    )
+    .join(" ");
+}

@@ -47,7 +47,7 @@ export function EventDateTimezoneSetting({ event, setEvent, className }) {
       <div className="flex items-center justify-between">
         <div className="space-y-1">
           <Label className="font-semibold">
-            {__("Display timezone in event page", "eventkoi-lite")}
+            {__("Display timezone on event page", "eventkoi-lite")}
           </Label>
           {override ? (
             <p className="text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ export function EventDateTimezoneSetting({ event, setEvent, className }) {
         </div>
         <Switch
           id="timezone_display"
-          aria-label={__("Display timezone in event page", "eventkoi-lite")}
+          aria-label={__("Display timezone on event page", "eventkoi-lite")}
           checked={event?.timezone_display}
           onCheckedChange={(bool) =>
             setEvent((prevState) => ({

@@ -1,7 +1,7 @@
 import { __ } from "@wordpress/i18n";
 
 // Plugin tour steps 7 and 11 happen on the site: the event page and the
-// calendar page the tour opened. They show a Continue Tour button and the
+// calendar page the tour opened. They show a Continue tour button and the
 // Need more help box. Inline styles, so a theme cannot restyle them.
 
 const HELP_HIDDEN_KEY = "eventkoi_tour_help_hidden";
@@ -106,7 +106,7 @@ function logo() {
 }
 
 const ICONS = {
-  arrowLeft: ["m12 19-7-7 7-7", "M19 12H5"],
+  arrowRight: ["M5 12h14", "m12 5 7 7-7 7"],
   bookOpen: [
     "M12 7v14",
     "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
@@ -274,8 +274,8 @@ function buildContinueButton(tour) {
     },
     { href: tour.continueUrl }
   );
-  button.appendChild(lucide(ICONS.arrowLeft, 16, "#ffffff"));
-  button.appendChild(document.createTextNode(__("Continue Tour", "eventkoi-lite")));
+  button.appendChild(document.createTextNode(__("Continue tour", "eventkoi-lite")));
+  button.appendChild(lucide(ICONS.arrowRight, 16, "#ffffff"));
   button.addEventListener("mouseenter", () => {
     button.style.setProperty("background", "#000000", "important");
   });
