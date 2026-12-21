@@ -987,7 +987,7 @@ export function EventEditManageTickets() {
                   onDrop={handleDrop(index)}
                 >
                   <div className="relative flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="flex items-center gap-3 min-w-0 flex-1 basis-full sm:basis-0">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -1055,7 +1055,7 @@ export function EventEditManageTickets() {
 
                   {isExpanded && (
                     <div className="mt-6 grid gap-6 p-6">
-                      <div className="flex flex-wrap items-start gap-16">
+                      <div className="flex flex-wrap items-start gap-x-16 gap-y-6">
                         <div className="grid gap-2">
                           <Label htmlFor={`ticket-${key}-price`}>
                             {__("Price", "eventkoi-lite")}
