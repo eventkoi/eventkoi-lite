@@ -609,7 +609,7 @@
   }
 
   #eventkoi-tour-root .ek-tour-modal {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 48px 24px 32px;
   }
