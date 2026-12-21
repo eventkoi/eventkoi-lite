@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { RequiredDetailsFields } from "@/components/event/required-details-fields";
-import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useEventEditContext } from "@/hooks/EventEditContext";
@@ -860,7 +859,7 @@ export function EventEditManageTickets() {
       <Box container>
         <Heading level={3}>{__("Terms and conditions", "eventkoi-lite")}</Heading>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-2">
             <Label className="font-medium" htmlFor="tickets-terms-conditions">
               {__("Terms & conditions", "eventkoi-lite")}
@@ -892,7 +891,6 @@ export function EventEditManageTickets() {
             />
           )}
 
-          <Separator />
 
           <div className="flex flex-col gap-2">
             <Label className="font-medium">

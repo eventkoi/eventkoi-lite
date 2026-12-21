@@ -1,7 +1,6 @@
 import { __ } from "@wordpress/i18n";
 import { useOutletContext } from "react-router-dom";
 
-import { Separator } from "@/components/ui/separator";
 
 import { Box } from "@/components/box";
 import { CalendarDisplay } from "@/components/calendar/calendar-display";
@@ -17,17 +16,15 @@ export function CalendarEditDetails() {
   return (
     <Box>
       <div className="grid w-full">
-        <Panel variant="header">
+        <Panel variant="header" className="gap-1">
           <Heading level={3}>{__("Additional details", "eventkoi-lite")}</Heading>
         </Panel>
-        <Separator />
-        <CalendarDisplay calendar={calendar} setCalendar={setCalendar} />
-        <Separator />
-        <CalendarTimeFrame calendar={calendar} setCalendar={setCalendar} />
-        <Separator />
-        <CalendarDayStartTime calendar={calendar} setCalendar={setCalendar} />
-        <Separator />
-        <CalendarStartDay calendar={calendar} setCalendar={setCalendar} />
+        <div className="flex flex-col px-6 pb-8 pt-2 w-full gap-8">
+          <CalendarDisplay calendar={calendar} setCalendar={setCalendar} />
+          <CalendarTimeFrame calendar={calendar} setCalendar={setCalendar} />
+          <CalendarDayStartTime calendar={calendar} setCalendar={setCalendar} />
+          <CalendarStartDay calendar={calendar} setCalendar={setCalendar} />
+        </div>
       </div>
     </Box>
   );

@@ -299,7 +299,7 @@ function UrlInputBox({ urlInput, setUrlInput, onSubmit, onCancel, uploading }) {
           onClick={onSubmit}
           disabled={uploading}
         >
-          {__("Set Image", "eventkoi-lite")}
+          {__("Set image", "eventkoi-lite")}
         </Button>
         <Button
           size="sm"

@@ -43,10 +43,20 @@ export function EventDateTimezoneSetting({ event, setEvent, className }) {
   };
 
   return (
-    <div className={cn("flex flex-col gap-4 rounded-sm border p-4", className)}>
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <Label className="font-semibold">
+    <div className={cn("flex flex-col gap-4", className)}>
+      <div className="flex items-start gap-3">
+        <Switch
+          id="timezone_display"
+          checked={event?.timezone_display}
+          onCheckedChange={(bool) =>
+            setEvent((prevState) => ({
+              ...prevState,
+              timezone_display: bool,
+            }))
+          }
+        />
+        <div className="grid gap-1">
+          <Label htmlFor="timezone_display" className="cursor-pointer">
             {__("Display timezone on event page", "eventkoi-lite")}
           </Label>
           {override ? (
@@ -94,7 +104,7 @@ export function EventDateTimezoneSetting({ event, setEvent, className }) {
             </p>
           )}
           {picking && (
-            <div className="pt-1 max-w-[320px]">
+            <div className="pt-1 max-w-[360px]">
               <Select
                 value={override || SITE_TIMEZONE}
                 onValueChange={setOverride}
@@ -118,17 +128,6 @@ export function EventDateTimezoneSetting({ event, setEvent, className }) {
             </div>
           )}
         </div>
-        <Switch
-          id="timezone_display"
-          aria-label={__("Display timezone on event page", "eventkoi-lite")}
-          checked={event?.timezone_display}
-          onCheckedChange={(bool) =>
-            setEvent((prevState) => ({
-              ...prevState,
-              timezone_display: bool,
-            }))
-          }
-        />
       </div>
     </div>
   );

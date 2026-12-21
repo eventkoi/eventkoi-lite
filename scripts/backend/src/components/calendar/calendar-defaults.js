@@ -59,7 +59,7 @@ export function CalendarDefaults({ calendar, setCalendar }) {
 
   return (
     <Panel className="p-0">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Default month */}
         <div className="flex flex-col gap-2">
           <Label htmlFor="default_month">

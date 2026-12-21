@@ -6,17 +6,10 @@ import { cn } from "@/lib/utils";
 
 export function EventDateTBCSetting({ event, setEvent, className }) {
   return (
-    <div className={cn("flex flex-col gap-4 rounded-sm border p-4", className)}>
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <Label className="font-semibold">{__("Date and time not confirmed", "eventkoi-lite")}</Label>
-          <p className="text-sm text-muted-foreground">
-            Remove date and time. Show “to be confirmed” notification instead.
-          </p>
-        </div>
+    <div className={cn("flex flex-col gap-4", className)}>
+      <div className="flex items-start gap-3">
         <Switch
           id="tbc"
-          aria-label={__("Date and time not confirmed", "eventkoi-lite")}
           checked={event?.tbc}
           onCheckedChange={(bool) =>
             setEvent((prevState) => ({
@@ -25,18 +18,29 @@ export function EventDateTBCSetting({ event, setEvent, className }) {
             }))
           }
         />
+        <div className="grid gap-1">
+          <Label htmlFor="tbc" className="cursor-pointer">
+            {__("Date and time not confirmed", "eventkoi-lite")}
+          </Label>
+          <p className="text-sm text-muted-foreground">
+            {__(
+              "Remove date and time. Show “to be confirmed” notification instead.",
+              "eventkoi-lite",
+            )}
+          </p>
+        </div>
       </div>
 
       {/* Only show when TBC is ON */}
       {event?.tbc && (
-        <div className="flex flex-col gap-2">
+        <div className="grid gap-2 sm:ps-12">
           <Label htmlFor="tbc_note">{__("Notification", "eventkoi-lite")}</Label>
           <Input
             type="text"
             id="tbc_note"
             value={event?.tbc_note}
             placeholder={__("Date and time to be confirmed", "eventkoi-lite")}
-            className="max-w-[422px]"
+            className="max-w-[360px]"
             onChange={(e) =>
               setEvent((prevState) => ({
                 ...prevState,

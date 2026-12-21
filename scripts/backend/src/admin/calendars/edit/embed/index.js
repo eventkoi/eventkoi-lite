@@ -1,7 +1,6 @@
 import { __ } from "@wordpress/i18n";
 import { useOutletContext } from "react-router-dom";
 
-import { Separator } from "@/components/ui/separator";
 
 import { Box } from "@/components/box";
 import { CalendarBlock } from "@/components/calendar/calendar-block";
@@ -17,11 +16,10 @@ export function CalendarEditEmbed() {
   return (
     <Box>
       <div className="grid w-full">
-        <Panel variant="header">
+        <Panel variant="header" className="gap-1">
           <Heading level={3}>{__("Embed", "eventkoi-lite")}</Heading>
         </Panel>
-        <Separator />
-        <div className="flex flex-col px-6 py-8 w-full gap-10">
+        <div className="flex flex-col px-6 pb-8 pt-2 w-full gap-8">
           <CalendarLink calendar={calendar} setCalendar={setCalendar} />
           <CalendarFeed calendar={calendar} />
           <CalendarShortcode calendar={calendar} setCalendar={setCalendar} />

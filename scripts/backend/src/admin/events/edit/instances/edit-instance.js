@@ -108,7 +108,7 @@ export function EditInstance() {
         )}
       </Box>
 
-      <Box container className="gap-10">
+      <Box container className="gap-8">
         <Heading level={3}>{__("Additional details", "eventkoi-lite")}</Heading>
         <EventImage
           isInstance
