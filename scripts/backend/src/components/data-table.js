@@ -14,6 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useScrollFade,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
@@ -25,7 +26,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 // Columns whose header shows no text still need a name for screen readers.
@@ -109,6 +110,23 @@ export function DataTable({
     },
   });
 
+
+  const statusRef = useRef(null);
+  const statusMask = useScrollFade(statusRef);
+  const showFoot = !hideBottomBar && table.getRowModel().rows?.length > 0;
+  const activeStatusKey = searchParams.get("status") || "all";
+
+  // Phones swipe the status tabs sideways: keep the current one in view.
+  useEffect(() => {
+    const el = statusRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const active = el.querySelector('[aria-current="page"]');
+    if (!active) return;
+    const box = el.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.right > box.right) el.scrollLeft += item.right - box.right + 24;
+    else if (item.left < box.left) el.scrollLeft += item.left - box.left - 24;
+  }, [activeStatusKey, statusCounts]);
   return (
     // One zero-minimum column, so a wide table scrolls inside its card instead
     // of stretching the page.
@@ -117,6 +135,8 @@ export function DataTable({
         "ek-data-table w-full grid grid-cols-1 self-start",
         gap ? `gap-${gap}` : "gap-6"
       )}
+      data-foot={showFoot ? "" : undefined}
+      data-foot-count={showFoot && !hideBottomSelected ? "" : undefined}
     >
       {!hideToolbar && (
         <>
@@ -186,7 +206,11 @@ export function DataTable({
             )}
           </div>
           {!hideStatusFilters && (
-            <div className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
+            <div
+                ref={statusRef}
+                style={statusMask}
+                className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2"
+              >
               <StatusFilters
                 statusFilters={statusFilters}
                 base={base}
@@ -200,7 +224,11 @@ export function DataTable({
         <div className="ek-tb-row2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
           <div className="ek-tb-row2-left flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             {!hideStatusFilters && (
-              <div className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
+              <div
+                ref={statusRef}
+                style={statusMask}
+                className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2"
+              >
                 <StatusFilters
                   statusFilters={statusFilters}
                   base={base}

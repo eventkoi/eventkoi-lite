@@ -410,3 +410,47 @@ body.eventkoi-active
 		flex: 1 1 auto;
 	}
 }
+
+/* Phones: count and pages show once, in the footer; status tabs swipe sideways. */
+@container ektable (max-width: 599px) {
+	#eventkoi-admin .ek-data-table[data-foot-count] .ek-tb-count,
+	#eventkoi-admin .ek-data-table[data-foot] .ek-tb-pages {
+		display: none !important;
+	}
+
+	#eventkoi-admin .ek-data-table[data-foot-count] .ek-tb-row2b,
+	#eventkoi-admin .ek-data-table[data-foot-count] .ek-tb-row2:not(:has(.ek-tb-status)) {
+		display: none !important;
+	}
+
+	#eventkoi-admin .ek-tb-status {
+		flex-wrap: nowrap !important;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
+		min-width: 0;
+		max-width: 100%;
+		padding-block: 6px;
+		margin-block: -6px;
+	}
+
+	#eventkoi-admin .ek-tb-status::-webkit-scrollbar {
+		display: none;
+	}
+
+	#eventkoi-admin .ek-tb-status > * {
+		flex: 0 0 auto;
+		white-space: nowrap;
+	}
+}
+
+@container ektable (max-width: 599px) {
+	#eventkoi-admin .ek-tb-right > .ek-filters-panel > div {
+		display: contents !important;
+	}
+
+	#eventkoi-admin .ek-tb-right > .ek-filters-panel > div > * {
+		flex: 1 1 calc(50% - 4px);
+		min-width: 0;
+	}
+}

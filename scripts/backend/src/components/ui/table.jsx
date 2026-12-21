@@ -126,6 +126,7 @@ const TableCaption = React.forwardRef(({ className, ...props }, ref) => (
 TableCaption.displayName = "TableCaption"
 
 export {
+  useScrollFade,
   Table,
   TableHeader,
   TableBody,
