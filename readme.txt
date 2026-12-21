@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.6.2
+Stable tag: 1.5.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,13 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.7.0 – Admin and accessibility improvements – 2026-12-22 =
+* New: Add RSVP answers to emails.
+* New: Choose which guest and attendee details are required.
+* Improvement: A tidier admin that works better on phones and tablets.
+* Improvement: Better accessibility, including a slightly darker default calendar color.
+* Fix: Screens that cannot load show a Try again message.
+
 = 1.5.6.2 – Date, language and phone fixes – 2026-12-20 =
 * Improvement: Calendars and event pages have proper spacing on more themes, and their text stays readable on dark backgrounds.
 * Improvement: The calendar, the RSVP form, event buttons and the admin fit better on phones.
@@ -277,10 +284,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.
 * Fix: Calendars and the admin load on sites set to German (formal) and other language variants.
 
-= 1.5.5.1 – Minor text updates – 2026-12-07 =
-* Improvement: Minor text updates.
-
 == Upgrade Notice ==
 
-= 1.5.6.2 =
-Fixes wrong dates and times on sites that use French, Spanish, Portuguese or December 2nd style formats, plus language, phone and theme fixes.
+= 1.5.7.0 =
+A tidier admin on phones and tablets, better accessibility, and a few fixes.

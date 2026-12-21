@@ -2,14 +2,68 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const Table = React.forwardRef(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
-    <table
-      ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
-      {...props} />
-  </div>
-))
+const FADE_WIDTH = 40
+
+// Fades the side of a wide table that still has columns hidden, so it is
+// clear on small screens that the table scrolls sideways.
+function useScrollFade(scrollRef) {
+  const [mask, setMask] = React.useState(undefined)
+
+  React.useEffect(() => {
+    const el = scrollRef.current
+    if (!el || typeof ResizeObserver === "undefined") return undefined
+
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth
+      if (max <= 1) {
+        setMask(undefined)
+        return
+      }
+      const rtl = getComputedStyle(el).direction === "rtl"
+      const pos = rtl ? -el.scrollLeft : el.scrollLeft
+      const fromStart = pos > 1
+      const fromEnd = pos < max - 1
+      const fadeLeft = rtl ? fromEnd : fromStart
+      const fadeRight = rtl ? fromStart : fromEnd
+      if (!fadeLeft && !fadeRight) {
+        setMask(undefined)
+        return
+      }
+      const left = fadeLeft ? `transparent 0, #000 ${FADE_WIDTH}px` : "#000 0"
+      const right = fadeRight
+        ? `#000 calc(100% - ${FADE_WIDTH}px), transparent 100%`
+        : "#000 100%"
+      const gradient = `linear-gradient(to right, ${left}, ${right})`
+      setMask((prev) => (prev?.maskImage === gradient ? prev : { maskImage: gradient, WebkitMaskImage: gradient }))
+    }
+
+    update()
+    el.addEventListener("scroll", update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    if (el.firstElementChild) observer.observe(el.firstElementChild)
+    return () => {
+      el.removeEventListener("scroll", update)
+      observer.disconnect()
+    }
+  }, [scrollRef])
+
+  return mask
+}
+
+const Table = React.forwardRef(({ className, ...props }, ref) => {
+  const scrollRef = React.useRef(null)
+  const mask = useScrollFade(scrollRef)
+
+  return (
+    <div ref={scrollRef} className="relative w-full overflow-auto" style={mask}>
+      <table
+        ref={ref}
+        className={cn("w-full caption-bottom text-sm", className)}
+        {...props} />
+    </div>
+  )
+})
 Table.displayName = "Table"
 
 const TableHeader = React.forwardRef(({ className, ...props }, ref) => (
@@ -72,6 +126,7 @@ const TableCaption = React.forwardRef(({ className, ...props }, ref) => (
 TableCaption.displayName = "TableCaption"
 
 export {
+  useScrollFade,
   Table,
   TableHeader,
   TableBody,

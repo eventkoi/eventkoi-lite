@@ -19,12 +19,12 @@ export function useOrder(id) {
         if (match) {
           setOrder(normalizeOrder(match));
         } else {
-          setError("Order not found");
+          setError("missing");
           setOrder(null);
         }
       } catch (err) {
         console.error("Failed to fetch order:", err);
-        setError("Order not found");
+        setError("failed");
         setOrder(null);
       } finally {
         setLoading(false);

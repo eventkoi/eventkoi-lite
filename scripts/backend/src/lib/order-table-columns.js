@@ -109,7 +109,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
             <div className={cn("text-foreground")}>
               <a
                 href={`${window.location.origin}/wp-admin/admin.php?page=wc-orders&action=edit&id=${wcMatch[1]}`}
-                className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+                className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
                 title={`WooCommerce Order #${wcMatch[1]}`}
                 target="_self"
               >
@@ -123,7 +123,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           <div className={cn("text-foreground")}>
             <a
               href={`#/tickets/orders/${encodeURIComponent(orderId)}`}
-              className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+              className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
               title={orderId}
             >
               {getDisplayOrderId(orderId)}
@@ -154,14 +154,15 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
         const eventNames = row.original.event_names || {};
 
         return (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 min-w-[11rem] sm:min-w-[14rem]">
             {eventIds.map((id) => (
               <a
                 key={id}
                 href={`#/events/${id}/sales-history`}
+                title={eventNames[id] ? undefined : `#${id}`}
                 className="text-foreground hover:underline hover:decoration-dotted underline-offset-4"
               >
-                {eventNames[id] || id}
+                {eventNames[id] || __("Event not found", "eventkoi-lite")}
               </a>
             ))}
           </div>
@@ -229,7 +230,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
       accessorKey: "created_at",
       header: ({ column }) => <SortButton title={__("Order date", "eventkoi-lite")} column={column} />,
       cell: ({ row }) => (
-        <div className="text-foreground whitespace-pre-line">
+        <div className="text-foreground whitespace-pre">
           {formatWPtime(row.original.created_at)}
         </div>
       ),

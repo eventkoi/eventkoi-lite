@@ -250,6 +250,12 @@
   cursor: pointer;
 }
 
+#eventkoi-tour-root .ek-tour-done {
+  width: auto;
+  min-width: 120px;
+  margin-top: 24px;
+}
+
 #eventkoi-tour-root .ek-tour-begin:hover {
   background: #000000;
 }
@@ -354,11 +360,23 @@
 
 /* Continue Tour, for an admin who left mid-tour */
 
-#eventkoi-tour-root .ek-tour-resume {
+#eventkoi-tour-root .ek-tour-dock {
   position: fixed;
   right: 24px;
   bottom: 24px;
   z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+#eventkoi-tour-root .ek-tour-dock .ek-tour-help,
+#eventkoi-tour-root .ek-tour-dock .ek-tour-help-pill {
+  position: static;
+}
+
+#eventkoi-tour-root .ek-tour-resume {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -377,10 +395,6 @@
   font-weight: 500;
   cursor: pointer;
   animation: ek-tour-in 0.16s ease-out;
-}
-
-#eventkoi-tour-root .ek-tour-resume--raised {
-  bottom: 222px;
 }
 
 #eventkoi-tour-root .ek-tour-resume:hover {
@@ -408,6 +422,12 @@
 /* Admin menu rows touch the edge of the menu: draw the outline inside. */
 #adminmenu .ek-tour-target {
   outline-offset: -3px !important;
+}
+
+/* Row link icons that only show on hover stay visible while the tour
+   points at them. */
+.ek-row-link.ek-tour-target {
+  opacity: 1 !important;
 }
 
 /* Final step */
@@ -581,23 +601,68 @@
   font-weight: 500;
 }
 
+#eventkoi-tour-root .ek-tour-help-pill {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  background: var(--ek-tour-bg);
+  border: 1px solid var(--ek-tour-border);
+  border-radius: 20px;
+  box-shadow: var(--ek-tour-shadow);
+  color: var(--ek-tour-ink);
+  font-family: var(--ek-tour-font);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  animation: ek-tour-in 0.16s ease-out;
+}
+
+#eventkoi-tour-root .ek-tour-help-pill:focus-visible {
+  outline: 2px solid var(--ek-tour-ink);
+  outline-offset: 2px;
+}
+
 @media (max-width: 782px) {
-  #eventkoi-tour-root .ek-tour-help {
+  #eventkoi-tour-root .ek-tour-help,
+  #eventkoi-tour-root .ek-tour-help-pill {
     right: 12px;
     bottom: 12px;
   }
 
-  #eventkoi-tour-root .ek-tour-resume {
+  #eventkoi-tour-root .ek-tour-dock {
     right: 12px;
     bottom: 12px;
   }
 
-  #eventkoi-tour-root .ek-tour-resume--raised {
-    bottom: 210px;
+  /* Cards that point at nothing: a sheet above the help button. */
+  #eventkoi-tour-root .ek-tour-pop--sheet {
+    top: auto !important;
+    left: 12px !important;
+    right: 12px;
+    bottom: 64px;
+    width: auto;
+    max-width: 420px;
+    margin-left: auto;
+  }
+
+  #eventkoi-tour-root:not(:has(.ek-tour-help-pill, .ek-tour-help)) .ek-tour-pop--sheet {
+    bottom: 12px;
+  }
+
+  #eventkoi-tour-root:has(.ek-tour-help) .ek-tour-pop--sheet {
+    bottom: 176px;
   }
 
   #eventkoi-tour-root .ek-tour-modal {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 48px 24px 32px;
   }
@@ -608,4 +673,10 @@
   #eventkoi-tour-root .ek-tour-pop {
     animation: none;
   }
+}
+
+/* Save messages show in the same corner as the help box: lift them above it
+   while it is open, the way the resume button already moves up. */
+body:has(#eventkoi-tour-root .ek-tour-help) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 222px !important;
 }

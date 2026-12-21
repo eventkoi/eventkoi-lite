@@ -19,8 +19,31 @@ import luxonPlugin from "@fullcalendar/luxon3";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { __, sprintf } from "@wordpress/i18n";
+import { accessibleCalendarColor } from "@/lib/readable-text";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
+
+// Week and day views leave the corner cell above the times as an empty,
+// hidden header. Name it so it reads as the header of the time column.
+function nameTimeAxisHeader(root) {
+  root?.querySelectorAll?.("th.fc-timegrid-axis").forEach((cell) => {
+    cell.removeAttribute("aria-hidden");
+    if (cell.querySelector(".ek-sr-time")) return;
+    const text = document.createElement("span");
+    text.className = "ek-sr-time";
+    text.textContent = __("Time", "eventkoi-lite");
+    Object.assign(text.style, {
+      position: "absolute",
+      width: "1px",
+      height: "1px",
+      margin: "-1px",
+      overflow: "hidden",
+      clip: "rect(0, 0, 0, 0)",
+      whiteSpace: "nowrap",
+    });
+    cell.appendChild(text);
+  });
+}
 
 const days = {
   sunday: 0,
@@ -866,8 +889,10 @@ export function CalendarGridMode({
     ? events.map((ev) => ({
         ...ev,
         url: getEventUrlWithTimezone(ev.url, timezone, calendarTimeZone),
-        color: ev.calendar_color,
-        borderColor: ev.calendar_color,
+        // White event text must stay readable, so a colour too light for it
+        // is shown a little deeper.
+        color: accessibleCalendarColor(ev.calendar_color),
+        borderColor: accessibleCalendarColor(ev.calendar_color),
       }))
     : [];
   // Leave undefined when no concrete color is known so the server-printed
@@ -924,7 +949,11 @@ export function CalendarGridMode({
       <div
         ref={gridWrapRef}
         className="eventkoi-calendar-grid relative"
-        style={calendarAccent ? { "--ek-calendar-accent": calendarAccent } : undefined}
+        style={
+          calendarAccent
+            ? { "--ek-calendar-accent": accessibleCalendarColor(calendarAccent) }
+            : undefined
+        }
       >
       <FullCalendar
         ref={calendarRef}
@@ -1062,7 +1091,11 @@ export function CalendarGridMode({
           // For month or list views → just the weekday name
           return <span>{dayName}</span>;
         }}
+        viewDidMount={({ el }) => {
+          setTimeout(() => nameTimeAxisHeader(el), 0);
+        }}
         datesSet={({ start, end, view }) => {
+          setTimeout(() => nameTimeAxisHeader(gridWrapRef.current), 0);
           const key = `${start.toISOString()}_${end.toISOString()}_${
             view?.type || ""
           }_${displayTimezoneKey}`;

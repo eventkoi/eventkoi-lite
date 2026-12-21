@@ -676,6 +676,7 @@ class Rsvps {
 				'allow_guests'    => Event::get_rsvp_allow_guests(),
 				'max_guests'      => Event::get_rsvp_max_guests(),
 				'guest_details'   => Event::get_rsvp_guest_details(),
+				'guest_email_required' => Event::get_rsvp_guest_email_required(),
 				// The form asks this event's questions wherever it is opened from.
 				'fields'          => Core_Rsvps::get_custom_fields( $event_id ),
 				'allow_edit'      => Event::get_rsvp_allow_edit(),
@@ -855,6 +856,7 @@ class Rsvps {
 		$response['allow_guests']   = Event::get_rsvp_allow_guests();
 		$response['max_guests']     = Event::get_rsvp_max_guests();
 		$response['guest_details']  = Event::get_rsvp_guest_details();
+		$response['guest_email_required'] = Event::get_rsvp_guest_email_required();
 		$response['allow_edit']     = Event::get_rsvp_allow_edit() && ! $is_guest;
 		$response['rsvp_enabled']   = Event::get_rsvp_enabled();
 

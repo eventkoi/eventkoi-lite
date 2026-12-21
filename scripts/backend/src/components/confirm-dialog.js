@@ -1,4 +1,5 @@
 import { __ } from "@wordpress/i18n";
+import { useRef } from "react";
 
 import {
   AlertDialog,
@@ -44,15 +45,38 @@ export function ConfirmDialog({
   onConfirm,
   icon = "delete",
   disabled = false,
+  // "destructive" (red) for deleting or resetting; "default" (black) for a
+  // choice that loses nothing, such as changing the shared sender.
+  tone = "destructive",
 }) {
+  const neutral = tone === "default";
+  const openerRef = useRef(null);
   const iconEl = typeof icon === "string" ? icons[icon] : icon;
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-[320px] rounded-xl p-6 gap-0">
+      <AlertDialogContent
+        className="max-w-[320px] rounded-xl p-6 gap-0"
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement;
+        }}
+        // Opened from state, so there is no trigger to hand focus back to.
+        onCloseAutoFocus={(event) => {
+          if (openerRef.current?.isConnected) {
+            event.preventDefault();
+            openerRef.current.focus();
+          }
+        }}
+      >
         <AlertDialogHeader className="text-center gap-2">
           {iconEl && (
-            <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10">
+            <div
+              className={
+                neutral
+                  ? "mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-muted"
+                  : "mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10"
+              }
+            >
               {iconEl}
             </div>
           )}
@@ -65,7 +89,11 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="mt-5 flex-col gap-3 sm:flex-col sm:space-x-0">
           <AlertDialogAction
-            className="w-full h-10 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 text-[13px] font-medium shadow-none"
+            className={
+              neutral
+                ? "w-full h-10 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-medium shadow-none"
+                : "w-full h-10 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 text-[13px] font-medium shadow-none"
+            }
             onClick={onConfirm}
             disabled={disabled}
           >

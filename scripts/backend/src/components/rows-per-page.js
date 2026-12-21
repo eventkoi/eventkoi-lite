@@ -10,7 +10,7 @@ import { __ } from "@wordpress/i18n";
 
 export function RowsPerPage({ table }) {
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+    <div className="ek-rows-per-page flex flex-col sm:flex-row items-start sm:items-center gap-2">
       <Label htmlFor="rows_per_page" className="text-sm font-normal">
         {__("Rows per page", "eventkoi-lite")}
       </Label>

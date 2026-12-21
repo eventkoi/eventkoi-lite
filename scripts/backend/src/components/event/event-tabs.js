@@ -1,4 +1,5 @@
 import { ProBadge } from "@/components/pro-badge";
+import { CollapsibleSideNav } from "@/components/collapsible-side-nav";
 import { SideTabs } from "@/components/ui/side-tabs";
 import { useEventEditContext } from "@/hooks/EventEditContext";
 import { __ } from "@wordpress/i18n";
@@ -78,8 +79,25 @@ export function EventTabs() {
     children: tab.children,
   }) );
 
+  const activeItem = items.find((item) =>
+    activeView === item.key ||
+    (item.key === "rsvp" && activeView === "attendees") ||
+    (item.key === "manage-tickets" && ["manage-tickets", "attendees", "sales-history"].includes(activeView))
+  );
+  const activeChild = (activeItem?.children || []).find((child) => child.key === activeView);
+  const textOf = (label) => (typeof label === "string" ? label : "");
+  const currentLabel = [textOf(activeItem?.label), textOf(activeChild?.label)].filter(Boolean).join(" › ");
+
   return (
-    <div className="grid gap-2 text-sm text-muted-foreground md:sticky md:top-[120px] self-start">
+    <CollapsibleSideNav
+      currentLabel={currentLabel || __("Main", "eventkoi-lite")}
+      label={__("Event menu", "eventkoi-lite")}
+      className="md:sticky md:top-[120px] self-start"
+    >
+    <nav
+      aria-label={__("Event menu", "eventkoi-lite")}
+      className="grid gap-2 text-sm text-muted-foreground"
+    >
       {items.map((item) => {
         const isActiveView = activeView === item.key ||
           (item.key === "rsvp" && activeView === "attendees") ||
@@ -105,6 +123,7 @@ export function EventTabs() {
                 disabled: item.disabled,
               }]}
               isActive={(tabItem) => isActiveView}
+              as="div"
             />
             {showChildren && childItems.length > 0 && (
               <SideTabs
@@ -120,6 +139,7 @@ export function EventTabs() {
           </div>
         );
       })}
-    </div>
+    </nav>
+    </CollapsibleSideNav>
   );
 }

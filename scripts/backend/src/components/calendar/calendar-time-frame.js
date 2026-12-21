@@ -27,14 +27,14 @@ export function CalendarTimeFrame({ calendar, setCalendar }) {
         className="pt-1"
       >
         <TabsList className="border border-input rounded-lg opacity-100">
-          <TabsTrigger
+          <TabsTrigger aria-controls={undefined}
             value="month"
             className="rounded-lg"
             disabled={isDisabled}
           >
             {__("Month", "eventkoi-lite")}
           </TabsTrigger>
-          <TabsTrigger
+          <TabsTrigger aria-controls={undefined}
             value="week"
             className="rounded-lg"
             disabled={isDisabled}

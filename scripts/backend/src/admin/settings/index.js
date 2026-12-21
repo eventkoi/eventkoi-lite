@@ -1,3 +1,4 @@
+import { __ } from "@wordpress/i18n";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Subnav } from "@/components/sub-nav";
 import { Wrapper } from "@/components/wrapper";
@@ -35,6 +36,7 @@ export function Settings() {
     <>
       <Subnav root="settings" />
       <Wrapper>
+        <h1 className="sr-only">{__("Settings", "eventkoi-lite")}</h1>
         <div
           className={cn(
             "w-full mx-auto items-start gap-6",

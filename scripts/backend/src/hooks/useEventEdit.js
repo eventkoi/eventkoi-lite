@@ -2,6 +2,7 @@ import { __ } from "@wordpress/i18n";
 import apiRequest from "@wordpress/api-fetch";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { isMissingError } from "@/lib/is-missing-error";
 import { toast } from "sonner";
 
 export function useEventEdit() {
@@ -13,6 +14,7 @@ export function useEventEdit() {
   const [event, setEvent] = useState(null);
   const [settings, setSettings] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const eventId = parseInt(id, 10) || 0;
 
@@ -62,8 +64,12 @@ export function useEventEdit() {
       };
 
       setEvent(safeEvent);
-    } catch {
-      setNotFound(true);
+    } catch (error) {
+      if (isMissingError(error)) {
+        setNotFound(true);
+      } else {
+        setLoadFailed(true);
+      }
     }
   };
 
@@ -136,6 +142,7 @@ export function useEventEdit() {
     setEvent,
     settings,
     notFound,
+    loadFailed,
     restoreEvent,
   };
 }

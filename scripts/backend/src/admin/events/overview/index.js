@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { NewTabNote } from "@/components/new-tab-note";
 import { AddButton } from "@/components/add-button";
 import { DataTable } from "@/components/data-table";
@@ -294,6 +295,7 @@ export function EventsOverview() {
       },
       {
         accessorKey: "title",
+        meta: { cellClassName: "min-w-[12.5rem] sm:min-w-[16rem]" },
         header: ({ column }) => (
           <SortButton title={__("Event name", "eventkoi-lite")} column={column} />
         ),
@@ -301,11 +303,12 @@ export function EventsOverview() {
           const { id, wp_status, url } = row.original;
           return (
             <div className="grid space-y-1 min-w-0">
-              <div className="flex items-center gap-2 text-foreground min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-foreground min-w-0">
                 {/* Title + frontend link icon */}
+                <span className="ek-name-group flex items-start gap-2 min-w-0 max-w-full">
                 <a
                   href={`#/events/${parseInt(id, 10)}/main`}
-                  className="inline min-w-[4.5rem] font-medium hover:underline hover:decoration-dotted underline-offset-4 truncate"
+                  className="min-w-0 font-medium hover:underline hover:decoration-dotted underline-offset-4 line-clamp-2 break-words"
                   title={row.getValue("title")}
                   data-ek-tour="event-title"
                   data-ek-event-id={parseInt(id, 10)}
@@ -315,7 +318,7 @@ export function EventsOverview() {
                 {url && (
                   <a
                     href={url}
-                    className="ms-2 text-muted-foreground hover:text-foreground shrink-0"
+                    className="ek-row-link ms-2 flex h-5 items-center text-muted-foreground hover:text-foreground shrink-0"
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
@@ -323,16 +326,17 @@ export function EventsOverview() {
                     <Link2 className="w-5 h-5 inline-block" />
                   <NewTabNote /></a>
                 )}
+                </span>
 
                 {/* Status badges inline with title */}
                 {["draft", "trash"].includes(wp_status) && (
-                  <Badge variant="outline" className="font-normal">
+                  <Badge variant="outline" className="shrink-0 -my-px font-normal">
                     {wp_status.charAt(0).toUpperCase() + wp_status.slice(1)}
                   </Badge>
                 )}
 
                 {row.original.date_type === "recurring" && (
-                  <span className="text-xs font-normal px-2 py-0.5 rounded-full border border-[#D0E6FB] bg-[#F0F8FF] text-foreground">
+                  <span className="shrink-0 -my-px whitespace-nowrap text-xs font-normal px-2 py-0.5 rounded-full border border-[#D0E6FB] bg-[#F0F8FF] text-foreground">
                     Recurring
                   </span>
                 )}
@@ -426,7 +430,7 @@ export function EventsOverview() {
           const allDayStart = event_days?.[0]?.all_day_start_date;
 
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {isAllDay && allDayStart
                 ? formatAllDayDate(allDayStart)
                 : formatWPtime(start_date_iso, {
@@ -468,7 +472,7 @@ export function EventsOverview() {
             event_days?.[event_days.length - 1]?.all_day_end_date;
 
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {isInfiniteRecurring
                 ? "Never"
                 : isAllDay && allDayEnd
@@ -487,6 +491,7 @@ export function EventsOverview() {
       },
       {
         accessorKey: "calendar",
+        meta: { cellClassName: "min-w-[9rem]" },
         header: () => <>{__("Calendar", "eventkoi-lite")}</>,
         cell: ({ row }) => {
           const calendar = row.original.calendar || [];
@@ -512,7 +517,7 @@ export function EventsOverview() {
           const raw = row.getValue("modified_date");
           const { timezone } = row.original;
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(raw, { timezone })}
             </div>
           );
@@ -540,52 +545,24 @@ export function EventsOverview() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Dialog open={emptyTrashOpen} onOpenChange={setEmptyTrashOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {__("Empty trash?", "eventkoi-lite")}
-            </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">
-              {sprintf(
-                /* translators: %d: number of events. */
-                _n(
-                  "This will permanently delete %d event in the trash. This action cannot be undone.",
-                  "This will permanently delete %d events in the trash. This action cannot be undone.",
-                  trashCount,
-                  "eventkoi-lite"
-                ),
-                trashCount
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-2">
-            <DialogClose asChild>
-              <Button variant="outline" className="cursor-pointer shadow-none border-solid">
-                {__("Cancel", "eventkoi-lite")}
-              </Button>
-            </DialogClose>
-            <Button
-              onClick={handleEmptyTrash}
-              disabled={emptyingTrash}
-              className="gap-1.5 cursor-pointer shadow-none"
-              style={{ border: "1px solid transparent" }}
-            >
-              {emptyingTrash ? (
-                <>
-                  <span className="h-3.5 w-3.5 mr-1.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  {__("Emptying…", "eventkoi-lite")}
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {__("Empty trash", "eventkoi-lite")}
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={emptyTrashOpen}
+        onOpenChange={setEmptyTrashOpen}
+        title={__("Empty trash?", "eventkoi-lite")}
+        description={sprintf(
+          /* translators: %d: number of events. */
+          _n(
+            "This will permanently delete %d event in the trash. This action cannot be undone.",
+            "This will permanently delete %d events in the trash. This action cannot be undone.",
+            trashCount,
+            "eventkoi-lite"
+          ),
+          trashCount
+        )}
+        confirmLabel={__("Empty trash", "eventkoi-lite")}
+        onConfirm={handleEmptyTrash}
+        disabled={emptyingTrash}
+      />
 
       <div className="mx-auto flex w-full gap-2 justify-between">
         <Heading>
@@ -680,7 +657,7 @@ export function EventsOverview() {
       <DataTable
         data={data}
         columns={columns}
-        empty={"No events are found."}
+        empty={__("No events found.", "eventkoi-lite")}
         base="events"
         titleColumnWidth="24%"
         statusFilters={statusFilters}

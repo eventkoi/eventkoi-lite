@@ -103,7 +103,7 @@ export function EventLocation({ isInstance = false, value, onChange }) {
 
       <div className="flex items-center gap-2 mt-4">
         <Select value={newLocationType} onValueChange={setNewLocationType}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label={__("Select location type", "eventkoi-lite")} className="w-[180px]">
             <SelectValue placeholder={__("Select location type", "eventkoi-lite")} />
           </SelectTrigger>
           <SelectContent>

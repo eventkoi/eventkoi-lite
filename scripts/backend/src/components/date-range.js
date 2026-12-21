@@ -180,7 +180,7 @@ export function DateWithRange() {
             mode="range"
             defaultMonth={date?.from}
             selected={date}
-            numberOfMonths={2}
+            numberOfMonths={isMobile ? 1 : 2}
             weekStartsOn={weekStartsOn}
             onSelect={handleDateSelect}
           />

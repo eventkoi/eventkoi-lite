@@ -11,7 +11,6 @@ import { CalendarStartDay } from "@/components/calendar/calendar-start-day";
 import { CalendarTimeFrame } from "@/components/calendar/calendar-time-frame";
 import { CalendarTimezoneSetting } from "@/components/calendar/calendar-timezone-setting";
 import { SeoPluginEditorLink } from "@/components/seo-plugin-editor-link";
-import { Separator } from "@/components/ui/separator";
 import { useOutletContext } from "react-router-dom";
 
 export function CalendarEditMain() {
@@ -22,8 +21,7 @@ export function CalendarEditMain() {
       <Box>
         <div className="grid w-full">
           <CalendarName calendar={calendar} setCalendar={setCalendar} />
-          <Separator />
-          <div className="flex flex-col px-6 py-8 w-full gap-10">
+          <div className="flex flex-col px-6 pb-8 w-full gap-8">
             <CalendarSlug calendar={calendar} setCalendar={setCalendar} />
             <CalendarDescription calendar={calendar} setCalendar={setCalendar} />
             <SeoPluginEditorLink url={calendar?.native_edit_url} />

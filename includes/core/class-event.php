@@ -97,6 +97,7 @@ class Event {
 		'rsvp_allow_edit',
 		'rsvp_auto_account',
 		'rsvp_guest_details',
+		'rsvp_guest_email_required',
 		'rsvp_sale_start',
 		'rsvp_sale_end',
 		'tickets_terms_conditions_required',
@@ -108,6 +109,7 @@ class Event {
 		'tickets_show_upcoming',
 		'tickets_show_ended',
 		'tickets_attendee_details',
+		'tickets_attendee_email_required',
 	);
 
 	/**
@@ -664,6 +666,8 @@ class Event {
 		$rsvp_auto_account   = array_key_exists( 'rsvp_auto_account', $meta ) ? self::normalize_boolean_meta( $meta['rsvp_auto_account'] ) : false;
 		// Whether the RSVP dialog asks for each guest's name: off, optional or required.
 		$rsvp_guest_details = Attendees::normalize_mode( $meta['rsvp_guest_details'] ?? 'off' );
+		// Whether each guest must give an email. Left untouched when a save does not send it.
+		$rsvp_guest_email_required = array_key_exists( 'rsvp_guest_email_required', $meta ) ? self::normalize_boolean_meta( $meta['rsvp_guest_email_required'] ) : null;
 		$rsvp_sale_start     = isset( $meta['rsvp_sale_start'] ) ? self::normalize_utc_datetime_string( $meta['rsvp_sale_start'] ) : '';
 		$rsvp_sale_end       = isset( $meta['rsvp_sale_end'] ) ? self::normalize_utc_datetime_string( $meta['rsvp_sale_end'] ) : '';
 
@@ -732,6 +736,9 @@ class Event {
 		update_post_meta( self::$event_id, 'rsvp_allow_edit', $rsvp_allow_edit ? 1 : 0 );
 		update_post_meta( self::$event_id, 'rsvp_auto_account', $rsvp_auto_account ? 1 : 0 );
 		update_post_meta( self::$event_id, 'rsvp_guest_details', $rsvp_guest_details );
+		if ( null !== $rsvp_guest_email_required ) {
+			update_post_meta( self::$event_id, 'rsvp_guest_email_required', $rsvp_guest_email_required ? 1 : 0 );
+		}
 		update_post_meta( self::$event_id, 'rsvp_sale_start', (string) $rsvp_sale_start );
 		update_post_meta( self::$event_id, 'rsvp_sale_end', (string) $rsvp_sale_end );
 		update_post_meta( self::$event_id, 'attendance_mode', $attendance_mode );
@@ -754,6 +761,8 @@ class Event {
 		$tickets_display_mode        = isset( $meta['tickets_display_mode'] ) ? sanitize_key( $meta['tickets_display_mode'] ) : 'cards';
 		// Whether checkout asks who each ticket is for: off, optional or required.
 		$tickets_attendee_details = Attendees::normalize_mode( $meta['tickets_attendee_details'] ?? 'off' );
+		// Whether each attendee must give an email. Left untouched when a save does not send it.
+		$tickets_attendee_email_required = array_key_exists( 'tickets_attendee_email_required', $meta ) ? self::normalize_boolean_meta( $meta['tickets_attendee_email_required'] ) : null;
 
 		update_post_meta( self::$event_id, 'tickets_enabled', $tickets_enabled ? 1 : 0 );
 		update_post_meta( self::$event_id, 'tickets_require_account', $tickets_require_account ? 1 : 0 );
@@ -769,6 +778,9 @@ class Event {
 		update_post_meta( self::$event_id, 'tickets_event_capacity', $tickets_event_capacity );
 		update_post_meta( self::$event_id, 'tickets_display_mode', $tickets_display_mode );
 		update_post_meta( self::$event_id, 'tickets_attendee_details', $tickets_attendee_details );
+		if ( null !== $tickets_attendee_email_required ) {
+			update_post_meta( self::$event_id, 'tickets_attendee_email_required', $tickets_attendee_email_required ? 1 : 0 );
+		}
 
 		if ( isset( $meta['custom_taxonomies'] ) && is_array( $meta['custom_taxonomies'] ) ) {
 			self::update_custom_taxonomies( $meta['custom_taxonomies'] );
@@ -1825,10 +1837,35 @@ class Event {
 	}
 
 	/**
+	 * This plugin's own copy of a picture that ships with it.
+	 *
+	 * The sample event saves its picture's full address, folder included. Once
+	 * that folder is gone, as when Lite is deleted after moving to Pro, the
+	 * address breaks although the same file ships here. Anything else, like a
+	 * customer's own upload, comes back unchanged.
+	 *
+	 * @param string $url Saved picture address.
+	 * @return string
+	 */
+	private static function own_asset_url( $url ) {
+		$path = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
+
+		if ( ! preg_match( '#/plugins/[^/]+/templates/assets/([A-Za-z0-9_./-]+)$#', $path, $match ) || false !== strpos( $match[1], '..' ) ) {
+			return $url;
+		}
+
+		if ( ! is_file( EVENTKOI_PLUGIN_DIR . 'templates/assets/' . $match[1] ) ) {
+			return $url;
+		}
+
+		return EVENTKOI_PLUGIN_URL . 'templates/assets/' . $match[1];
+	}
+
+	/**
 	 * Get event image.
 	 */
 	public static function get_image() {
-		$image = get_post_meta( self::$event_id, 'image', true );
+		$image = self::own_asset_url( get_post_meta( self::$event_id, 'image', true ) );
 
 		if ( empty( $image ) ) {
 			$thumb_id = get_post_thumbnail_id( self::$event_id );
@@ -3465,8 +3502,23 @@ class Event {
 	 */
 	public static function get_tickets_attendee_details() {
 		$mode = Attendees::normalize_mode( get_post_meta( self::$event_id, 'tickets_attendee_details', true ) );
+		// Name and email are always asked; the event only picks which are required.
+		if ( 'off' === $mode ) {
+			$mode = 'optional';
+		}
 
 		return apply_filters( 'eventkoi_get_event_tickets_attendee_details', $mode, self::$event_id, self::$event );
+	}
+
+	/**
+	 * Whether checkout requires an email for each attendee.
+	 *
+	 * @return bool
+	 */
+	public static function get_tickets_attendee_email_required() {
+		$required = self::normalize_boolean_meta( get_post_meta( self::$event_id, 'tickets_attendee_email_required', true ) );
+
+		return (bool) apply_filters( 'eventkoi_get_event_tickets_attendee_email_required', $required, self::$event_id, self::$event );
 	}
 
 	/**
@@ -3578,8 +3630,23 @@ class Event {
 	 */
 	public static function get_rsvp_guest_details() {
 		$mode = Attendees::normalize_mode( get_post_meta( self::$event_id, 'rsvp_guest_details', true ) );
+		// Name and email are always asked; the event only picks which are required.
+		if ( 'off' === $mode ) {
+			$mode = 'optional';
+		}
 
 		return apply_filters( 'eventkoi_get_event_rsvp_guest_details', $mode, self::$event_id, self::$event );
+	}
+
+	/**
+	 * Whether the RSVP dialog requires an email for each guest.
+	 *
+	 * @return bool
+	 */
+	public static function get_rsvp_guest_email_required() {
+		$required = self::normalize_boolean_meta( get_post_meta( self::$event_id, 'rsvp_guest_email_required', true ) );
+
+		return (bool) apply_filters( 'eventkoi_get_event_rsvp_guest_email_required', $required, self::$event_id, self::$event );
 	}
 
 	/**

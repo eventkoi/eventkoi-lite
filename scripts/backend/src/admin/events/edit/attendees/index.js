@@ -677,7 +677,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
               onValueChange={setTicketId}
               disabled={isLoadingTickets}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={__("Ticket type", "eventkoi-lite")}>
                 <SelectValue
                   placeholder={
                     isLoadingTickets
@@ -2022,7 +2022,7 @@ export function EventEditAttendees() {
               ).toISOString()
             : "";
           return (
-            <div className="text-foreground whitespace-pre-line">
+            <div className="text-foreground whitespace-pre">
               {formatWPtime(created)}
             </div>
           );
@@ -2242,7 +2242,7 @@ export function EventEditAttendees() {
                 <div className="text-foreground">
                   <a
                     href={`${window.location.origin}/wp-admin/admin.php?page=wc-orders&action=edit&id=${wcMatch[1]}`}
-                    className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+                    className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
                     title={`WooCommerce Order #${wcMatch[1]}`}
                     target="_self"
                   >
@@ -2260,7 +2260,7 @@ export function EventEditAttendees() {
               <div className="text-foreground">
                 <Link
                   to={`/tickets/orders/${encodeURIComponent(routeId)}`}
-                  className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+                  className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
                   title={label}
                 >
                   {label}
@@ -2299,7 +2299,7 @@ export function EventEditAttendees() {
               }
             }
             return (
-              <div className="text-foreground whitespace-pre-line">
+              <div className="text-foreground whitespace-pre">
                 {formatWPtime(created)}
               </div>
             );
@@ -2392,7 +2392,7 @@ export function EventEditAttendees() {
         <DataTable
           data={filteredData}
           columns={ticketColumns}
-          empty={__("No attendees yet.", "eventkoi-lite")}
+          empty={__("No attendees found.", "eventkoi-lite")}
           base={base}
           tableLayout="fixed"
           tableClassName="min-w-0 overflow-x-auto"
@@ -2440,7 +2440,7 @@ export function EventEditAttendees() {
                 value={instanceTs || ""}
                 onValueChange={(value) => setInstanceTs(value)}
               >
-                <SelectTrigger className="w-full sm:w-[320px]">
+                <SelectTrigger aria-label={__("Select instance", "eventkoi-lite")} className="w-full sm:w-[320px]">
                   <SelectValue placeholder={__("Select instance", "eventkoi-lite")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -2527,7 +2527,7 @@ export function EventEditAttendees() {
         }
         rowClassName={(row) => (row.original.is_guest ? "bg-muted/30" : "")}
         enableRowSelection={(row) => !row.original.is_guest}
-        empty={__("No RSVPs are found.", "eventkoi-lite")}
+        empty={__("No RSVPs found.", "eventkoi-lite")}
         base={base}
         tableLayout="fixed"
         tableClassName="min-w-0 overflow-x-auto"

@@ -8,21 +8,14 @@ import { Heading } from "@/components/heading";
 import { Panel } from "@/components/panel";
 import { ProBadge } from "@/components/pro-badge";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Mail } from "lucide-react";
+import { SaveBar, useUnsavedChangesGuard } from "@/components/unsaved-changes";
 import {
   Select,
   SelectContent,
@@ -32,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -387,6 +379,14 @@ export function SettingsEmails() {
   const ccInputRef = useRef(null);
   const [pendingSave, setPendingSave] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const markLoaded = () => setDirty(false);
+  const edited = (setter) => (event) => {
+    setter(event.target.value);
+    setDirty(true);
+  };
+  const { confirmLeave, dialog: leaveDialog } = useUnsavedChangesGuard(dirty);
   const [copiedTag, setCopiedTag] = useState(null);
   const copyTimerRef = useRef(null);
 
@@ -457,8 +457,12 @@ export function SettingsEmails() {
   };
 
   const handleTemplateChange = (nextTemplate) => {
-    hydrateTemplateState(nextTemplate);
-    setActiveTemplate(nextTemplate);
+    if (nextTemplate === activeTemplate) return;
+    confirmLeave(() => {
+      hydrateTemplateState(nextTemplate);
+      setActiveTemplate(nextTemplate);
+      markLoaded();
+    });
   };
 
   const globalSenderName = String(settings?.[GLOBAL_SENDER_NAME_KEY] || "");
@@ -468,7 +472,7 @@ export function SettingsEmails() {
   const defaultRecipient = defaultRecipientFor(activeConfig.prefix);
 
   // Sender and recipients come from what is saved for the email in view.
-  useEffect(() => {
+  const hydrateSenderState = () => {
     const isGlobal = usesGlobalSender(settings, activeConfig.prefix);
     setUseGlobalSender(isGlobal);
     if (isGlobal) {
@@ -484,6 +488,10 @@ export function SettingsEmails() {
     setCc(storedCc);
     setBcc(storedBcc);
     setShowCopies(Boolean(storedCc || storedBcc));
+  };
+
+  useEffect(() => {
+    hydrateSenderState();
   }, [
     activeConfig.prefix,
     settings,
@@ -498,7 +506,14 @@ export function SettingsEmails() {
     window.requestAnimationFrame(() => ccInputRef.current?.focus());
   };
 
+  const discardChanges = () => {
+    hydrateTemplateState(activeTemplate);
+    hydrateSenderState();
+    markLoaded();
+  };
+
   const handleGlobalSenderToggle = (checked) => {
+    setDirty(true);
     const next = checked === true;
     setUseGlobalSender(next);
     setSenderName(next ? globalSenderName : ownSenderName);
@@ -595,6 +610,7 @@ export function SettingsEmails() {
       } else {
         await refreshSettings();
       }
+      markLoaded();
       showToast({
         ...response,
         message: __("Email settings updated.", "eventkoi-lite"),
@@ -645,6 +661,7 @@ export function SettingsEmails() {
       } else {
         await refreshSettings();
       }
+      markLoaded();
       showToast({
         ...response,
         message: __("Defaults restored.", "eventkoi-lite"),
@@ -673,8 +690,19 @@ export function SettingsEmails() {
       <Box>
         <div className="grid w-full">
           <Panel variant="header" className="flex flex-col gap-4">
-            <Heading level={3}>{__("Emails", "eventkoi-lite")}</Heading>
-            <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-end sm:gap-8">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <Heading level={3}>{__("Emails", "eventkoi-lite")}</Heading>
+              <Button
+                type="button"
+                variant="link"
+                onClick={() => setConfirmRestore(true)}
+                disabled={isSaving}
+                className="h-auto p-0 text-sm font-normal text-muted-foreground hover:text-destructive"
+              >
+                {__("Restore defaults", "eventkoi-lite")}
+              </Button>
+            </div>
+            <div className="flex flex-col gap-4 py-4 xl:flex-row xl:items-end xl:gap-8">
               <div className="grid w-full max-w-[260px] gap-2">
                 <Label htmlFor="eventkoi-email-template">
                   {__("Select email template", "eventkoi-lite")}
@@ -734,27 +762,9 @@ export function SettingsEmails() {
             </div>
           </Panel>
 
-          <Separator />
+          <Panel className="pt-2">
 
-          <Panel>
-            <div className="flex w-full justify-end pb-6">
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={restoreDefaults}
-                  disabled={isSaving}
-                  className="font-normal"
-                >
-                  {__("Restore defaults", "eventkoi-lite")}
-                </Button>
-                <Button type="button" onClick={() => requestSave()} disabled={isSaving}>
-                  {isSaving ? __("Saving...", "eventkoi-lite") : __("Save changes", "eventkoi-lite")}
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid w-full max-w-[520px] gap-2 mb-6">
+            <div className="grid w-full max-w-[520px] gap-2 mb-8">
                   <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
                     <div className="grid flex-1 gap-2">
                       <Label
@@ -766,7 +776,7 @@ export function SettingsEmails() {
                       <Input
                         id={templateSenderNameId}
                         value={senderName}
-                        onChange={(event) => setSenderName(event.target.value)}
+                        onChange={edited(setSenderName)}
                         placeholder={__("EventKoi", "eventkoi-lite")}
                         disabled={!emailEnabled || isSaving}
                       />
@@ -782,7 +792,7 @@ export function SettingsEmails() {
                         id={templateSenderEmailId}
                         type="email"
                         value={senderEmail}
-                        onChange={(event) => setSenderEmail(event.target.value)}
+                        onChange={edited(setSenderEmail)}
                         placeholder={eventkoi_params?.admin_email || ""}
                         disabled={!emailEnabled || isSaving}
                       />
@@ -799,13 +809,13 @@ export function SettingsEmails() {
                     <div className="grid gap-1">
                       <Label
                         htmlFor={templateGlobalSenderId}
-                        className={`font-normal cursor-pointer ${!emailEnabled ? "text-muted-foreground" : ""}`}
+                        className={`font-normal leading-5 cursor-pointer ${!emailEnabled ? "text-muted-foreground" : ""}`}
                       >
-                        {__("Set as global default", "eventkoi-lite")}
+                        {__("Use the same sender for all emails", "eventkoi-lite")}
                       </Label>
                       <p className="m-0 text-sm text-muted-foreground">
                         {__(
-                          "All emails with this checked use the same sender. Changing it here changes it for all of them.",
+                          "The name and address above are shared by every email with this ticked. Changing them here changes them for all of those emails.",
                           "eventkoi-lite",
                         )}
                       </p>
@@ -813,7 +823,7 @@ export function SettingsEmails() {
                   </div>
                 </div>
 
-                <div className="grid w-full gap-6 mb-6">
+                <div className="grid w-full gap-6 mb-8">
                   <div className="grid gap-2">
                     <Label
                       htmlFor={templateRecipientsId}
@@ -825,7 +835,7 @@ export function SettingsEmails() {
                       <Input
                         id={templateRecipientsId}
                         value={recipients}
-                        onChange={(event) => setRecipients(event.target.value)}
+                        onChange={edited(setRecipients)}
                         placeholder={defaultRecipient}
                         disabled={!emailEnabled || isSaving}
                         className="max-w-[520px]"
@@ -867,7 +877,7 @@ export function SettingsEmails() {
                           ref={ccInputRef}
                           id={templateCcId}
                           value={cc}
-                          onChange={(event) => setCc(event.target.value)}
+                          onChange={edited(setCc)}
                           disabled={!emailEnabled || isSaving}
                         />
                       </div>
@@ -881,7 +891,7 @@ export function SettingsEmails() {
                         <Input
                           id={templateBccId}
                           value={bcc}
-                          onChange={(event) => setBcc(event.target.value)}
+                          onChange={edited(setBcc)}
                           disabled={!emailEnabled || isSaving}
                         />
                       </div>
@@ -896,7 +906,7 @@ export function SettingsEmails() {
                   source="settings-emails"
                 />
 
-                <div className="grid w-full max-w-[520px] gap-2 mb-6">
+                <div className="grid w-full max-w-[520px] gap-2 mb-8">
                   <div className="flex items-center gap-2">
                     <Label htmlFor={templateSubjectId} className="text-muted-foreground">
                       {__("Subject line", "eventkoi-lite")}
@@ -916,8 +926,8 @@ export function SettingsEmails() {
                   <Label>{__("Email content", "eventkoi-lite")}</Label>
                   <ProBadge className="text-[11px] py-0 h-4" />
                 </div>
-                <div className="flex flex-col gap-8 lg:flex-row lg:items-stretch">
-                  <div className="grid w-full h-full max-w-[520px] gap-2 self-stretch opacity-60 pointer-events-none">
+                <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,520px)_minmax(240px,1fr)] xl:items-start">
+                  <div className="grid w-full max-w-[520px] gap-2 opacity-60 pointer-events-none">
                     <RichTextEditor
                       key={`email-editor-${activeTemplate}`}
                       id={templateEditorId}
@@ -928,7 +938,7 @@ export function SettingsEmails() {
                     />
                   </div>
 
-                  <div className="flex flex-1 flex-col rounded-lg border border-input p-0">
+                  <div className="flex flex-col rounded-lg border border-input p-0 xl:h-0 xl:min-h-full">
                     <div className="flex flex-col gap-1 border-b border-input p-4">
                       <Label className="text-base leading-tight">
                         {__("Available tags", "eventkoi-lite")}
@@ -941,7 +951,12 @@ export function SettingsEmails() {
                       </div>
                     </div>
                     <TooltipProvider delayDuration={120}>
-                      <div className="flex flex-1 flex-col gap-2 p-4">
+                      <div
+                        className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto p-4 xl:flex-col xl:flex-nowrap"
+                        role="group"
+                        aria-label={__("Available tags", "eventkoi")}
+                        tabIndex={0}
+                      >
                         {activeConfig.tags.map((item) => (
                           <Tooltip key={item.tag} open={copiedTag === item.tag || undefined}>
                             <TooltipTrigger asChild>
@@ -970,44 +985,53 @@ export function SettingsEmails() {
           </Panel>
         </div>
       </Box>
-      <AlertDialog
+      <SaveBar
+        show={dirty}
+        saving={isSaving}
+        onSave={() => requestSave()}
+        onDiscard={discardChanges}
+      />
+      {leaveDialog}
+      <ConfirmDialog
+        open={confirmRestore}
+        onOpenChange={setConfirmRestore}
+        icon="reset"
+        title={__("Restore the default email?", "eventkoi-lite")}
+        description={__(
+          "The subject, text, sender and recipients of this email go back to the defaults.",
+          "eventkoi-lite",
+        )}
+        confirmLabel={__("Restore defaults", "eventkoi-lite")}
+        onConfirm={() => {
+          setConfirmRestore(false);
+          restoreDefaults();
+        }}
+      />
+      <ConfirmDialog
         open={pendingSave !== null}
         onOpenChange={(open) => {
           if (!open) setPendingSave(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {__("Change the global default sender?", "eventkoi-lite")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {sprintf(
-                /* translators: %d: number of emails using the global default sender. */
-                _n(
-                  "%d email uses the global default and will send from the new sender.",
-                  "%d emails use the global default and will send from the new sender.",
-                  emailsUsingGlobalSender,
-                  "eventkoi-lite",
-                ),
-                emailsUsingGlobalSender,
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{__("Cancel", "eventkoi-lite")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const override = pendingSave || {};
-                setPendingSave(null);
-                handleSave(override);
-              }}
-            >
-              {__("Change sender", "eventkoi-lite")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        tone="default"
+        icon={<Mail className="h-5 w-5 text-foreground" aria-hidden="true" />}
+        title={__("Change the global default sender?", "eventkoi-lite")}
+        description={sprintf(
+          /* translators: %d: number of emails using the global default sender. */
+          _n(
+            "%d email uses the global default and will send from the new sender.",
+            "%d emails use the global default and will send from the new sender.",
+            emailsUsingGlobalSender,
+            "eventkoi-lite",
+          ),
+          emailsUsingGlobalSender,
+        )}
+        confirmLabel={__("Change sender", "eventkoi-lite")}
+        onConfirm={() => {
+          const override = pendingSave || {};
+          setPendingSave(null);
+          handleSave(override);
+        }}
+      />
     </div>
   );
 }

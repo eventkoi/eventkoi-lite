@@ -3,7 +3,6 @@ import { Heading } from "@/components/heading";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { showToast, showToastError } from "@/lib/toast";
 import { __ } from "@wordpress/i18n";
 import apiRequest from "@wordpress/api-fetch";
@@ -53,12 +52,11 @@ export function SettingsAPI() {
   return (
     <Box>
       <div className="grid w-full">
-        <Panel variant="header">
+        <Panel variant="header" className="gap-1">
           <Heading level={3}>{__("EventKoi API", "eventkoi-lite")}</Heading>
         </Panel>
-        <Separator />
-        <Panel className="gap-6">
-          <div className="space-y-2">
+<Panel className="gap-8 pt-2">
+          <div className="grid gap-2">
             <Label>{__("Site instance ID", "eventkoi-lite")}</Label>
             <p className="text-sm text-muted-foreground">
               {__("This uniquely identifies your site for EventKoi services.", "eventkoi-lite")}
@@ -70,7 +68,7 @@ export function SettingsAPI() {
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="grid gap-2">
             <Label>{__("Developer API key", "eventkoi-lite")}</Label>
             <p className="text-sm text-muted-foreground">
               {__("This key is kept private and is not displayed. You may regenerate it below if needed. The new key will be shown only once, so please copy it immediately.", "eventkoi-lite")}

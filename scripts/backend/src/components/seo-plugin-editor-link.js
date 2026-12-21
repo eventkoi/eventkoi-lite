@@ -20,7 +20,7 @@ export function SeoPluginEditorLink({ url }) {
         </div>
         <div className="text-sm text-muted-foreground">
           {__(
-            "Your SEO plugin (such as Rank Math or Yoast) adds its panel to the WordPress editor. Open it there to edit this event's SEO.",
+            "Your SEO plugin (such as Rank Math or Yoast) adds its panel to the WordPress editor. Open it there to edit this calendar's SEO.",
             "eventkoi-lite"
           )}
         </div>

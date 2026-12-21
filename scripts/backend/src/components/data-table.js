@@ -14,6 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useScrollFade,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
@@ -25,7 +26,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 // Columns whose header shows no text still need a name for screen readers.
@@ -71,6 +72,7 @@ export function DataTable({
   getSubRows,
   rowClassName,
   enableRowSelection = true,
+  hideToolbar = false,
 }) {
   const [sorting, setSorting] = useState(defaultSort);
   const [expanded, setExpanded] = useState({});
@@ -108,17 +110,38 @@ export function DataTable({
     },
   });
 
+
+  const statusRef = useRef(null);
+  const statusMask = useScrollFade(statusRef);
+  const showFoot = !hideBottomBar && table.getRowModel().rows?.length > 0;
+  const activeStatusKey = searchParams.get("status") || "all";
+
+  // Phones swipe the status tabs sideways: keep the current one in view.
+  useEffect(() => {
+    const el = statusRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const active = el.querySelector('[aria-current="page"]');
+    if (!active) return;
+    const box = el.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.right > box.right) el.scrollLeft += item.right - box.right + 24;
+    else if (item.left < box.left) el.scrollLeft += item.left - box.left - 24;
+  }, [activeStatusKey, statusCounts]);
   return (
     // One zero-minimum column, so a wide table scrolls inside its card instead
     // of stretching the page.
     <div
       className={cn(
-        "w-full grid grid-cols-1 self-start",
+        "ek-data-table w-full grid grid-cols-1 self-start",
         gap ? `gap-${gap}` : "gap-6"
       )}
+      data-foot={showFoot ? "" : undefined}
+      data-foot-count={showFoot && !hideBottomSelected ? "" : undefined}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
+      {!hideToolbar && (
+        <>
+      <div className="ek-tb-row1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="ek-tb-left flex items-center gap-3">
           {customTopLeft ? (
             typeof customTopLeft === "function" ? (
               customTopLeft(table)
@@ -141,7 +164,7 @@ export function DataTable({
               : topLeftExtra
             : null}
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end">
+        <div className="ek-tb-right flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end">
           {customTopRight ? (
             typeof customTopRight === "function" ? (
               customTopRight(table)
@@ -169,21 +192,25 @@ export function DataTable({
 
       {statusFiltersBelowControls ? (
         <div className="grid gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+          <div className="ek-tb-row2b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
             {!hideBottomBar && (
-              <div className="text-sm text-muted-foreground">
+              <div className="ek-tb-count text-sm text-muted-foreground">
                 <TableSelectedRows table={table} compact={compact} />
               </div>
             )}
             {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
-              <div className="flex items-center gap-4 text-foreground">
+              <div className="ek-tb-pages flex items-center gap-4 text-foreground">
                 <TablePage table={table} />
                 <Pagination table={table} />
               </div>
             )}
           </div>
           {!hideStatusFilters && (
-            <div className="flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
+            <div
+                ref={statusRef}
+                style={statusMask}
+                className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2"
+              >
               <StatusFilters
                 statusFilters={statusFilters}
                 base={base}
@@ -194,10 +221,14 @@ export function DataTable({
           )}
         </div>
       ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        <div className="ek-tb-row2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+          <div className="ek-tb-row2-left flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             {!hideStatusFilters && (
-              <div className="flex flex-wrap items-center text-sm gap-x-4 gap-y-2">
+              <div
+                ref={statusRef}
+                style={statusMask}
+                className="ek-tb-status flex flex-wrap items-center text-sm gap-x-4 gap-y-2"
+              >
                 <StatusFilters
                   statusFilters={statusFilters}
                   base={base}
@@ -207,13 +238,13 @@ export function DataTable({
               </div>
             )}
             {!hideBottomBar && (
-              <div className="text-sm text-muted-foreground">
+              <div className="ek-tb-count text-sm text-muted-foreground">
                 <TableSelectedRows table={table} compact={compact} />
               </div>
             )}
           </div>
           {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
-            <div className="flex items-center gap-4 text-foreground">
+            <div className="ek-tb-pages flex items-center gap-4 text-foreground">
               <TablePage table={table} />
               <Pagination table={table} />
             </div>
@@ -221,9 +252,14 @@ export function DataTable({
         </div>
       )}
 
+        </>
+      )}
+
       <div
         className={cn(
-          "rounded-lg bg-card text-sm text-card-foreground shadow-sm w-full overflow-visible",
+          "rounded-2xl bg-card text-sm text-card-foreground shadow-sm w-full overflow-visible",
+          // Row tints follow the card's rounded corners at the bottom.
+          "[&_tbody_tr:last-child>td:first-child]:rounded-bl-2xl [&_tbody_tr:last-child>td:last-child]:rounded-br-2xl",
           !hideTableBorder && "border",
           hideTableBorder && "rounded-none shadow-none border-none",
           tableClassName
@@ -240,7 +276,9 @@ export function DataTable({
                   return (
                     <TableHead
                       key={header.id}
-                      aria-label={emptyHeaderNames[header.id]}
+                      aria-label={
+                        header.id === "select" ? emptyHeaderNames.select : undefined
+                      }
                       style={
                         isTitleColumn && titleColumnWidth
                           ? {
@@ -285,6 +323,11 @@ export function DataTable({
                             header.column.columnDef.header,
                             header.getContext()
                           )}
+                      {header.id === "actions" && (
+                        <span className="sr-only">
+                          {emptyHeaderNames.actions}
+                        </span>
+                      )}
                     </TableHead>
                   );
                 })}
@@ -336,7 +379,8 @@ export function DataTable({
                             cell.id.indexOf("name") >= 1 &&
                             "font-medium underline decoration-dotted",
                           cell.id.indexOf("modified") >= 1 && "text-right",
-                          cell.id.indexOf("created") >= 1 && "text-right"
+                          cell.id.indexOf("created") >= 1 && "text-right",
+                          cell.column.columnDef?.meta?.cellClassName
                         )}
                       >
                         {flexRender(
@@ -352,7 +396,7 @@ export function DataTable({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="h-40 text-center text-muted-foreground text-sm"
+                  className="h-40 text-left sm:text-center text-muted-foreground text-sm"
                 >
                   {empty}
                 </TableCell>
@@ -363,13 +407,13 @@ export function DataTable({
       </div>
 
       {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0">
-          <div className="text-sm text-muted-foreground">
+        <div className="ek-tb-foot flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0">
+          <div className="ek-tb-foot-count text-sm text-muted-foreground">
             {!hideBottomSelected && (
               <TableSelectedRows table={table} compact={compact} />
             )}
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-12 text-foreground">
+          <div className="ek-tb-foot-right flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-12 text-foreground">
             <RowsPerPage table={table} />
             <div className="flex items-center gap-4">
               <TablePage table={table} />

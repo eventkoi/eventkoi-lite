@@ -10,8 +10,8 @@ import {
   getUtcISOString,
   normalizeTimeZone,
 } from "@/lib/date-utils";
-import { MoveRight } from "lucide-react";
 import { DateTime } from "luxon";
+import { RangeArrow } from "@/components/range-arrow";
 
 const getValidTimezone = (timezone, fallback = "UTC") => {
   const fallbackZone = normalizeTimeZone(fallback || "UTC");
@@ -375,7 +375,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
           />
         )}
 
-        <MoveRight className="w-6 h-6 text-muted-foreground" strokeWidth={1.5} />
+        <RangeArrow className="w-6 h-6 text-muted-foreground" />
 
         {/* End date */}
         <FloatingDatePicker

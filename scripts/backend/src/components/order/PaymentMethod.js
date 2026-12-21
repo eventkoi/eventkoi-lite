@@ -102,9 +102,9 @@ export function PaymentMethod({ order }) {
 
   return (
     <div className="rounded-xl border bg-white p-6">
-      <h3 className="text-base font-medium mb-4">
+      <h2 className="text-base font-medium mb-4">
         {__("Payment method", "eventkoi-lite")}
-      </h3>
+      </h2>
       <div className="space-y-2 text-sm">
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <span className="text-muted-foreground w-32">

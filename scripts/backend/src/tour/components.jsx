@@ -1,5 +1,5 @@
 import { __, sprintf } from "@wordpress/i18n";
-import { ArrowLeft, BookOpen, Inbox, Loader2, X } from "lucide-react";
+import { ArrowRight, BookOpen, Inbox, Loader2, X } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 
 import { LogoIcon } from "@/components/logo-icon";
@@ -39,6 +39,38 @@ function CloseButton({ onClick, label }) {
   );
 }
 
+// A bottom sheet is placed by the stylesheet; other cards by the measured
+// position next to their anchor.
+function sheetOrPosition(position) {
+  if (position?.sheet) return { visibility: "visible" };
+  return {
+    top: position?.top ?? -9999,
+    left: position?.left ?? -9999,
+    visibility: position ? "visible" : "hidden",
+  };
+}
+
+// Phones and small tablets, where WordPress collapses its admin menu.
+const SMALL_SCREEN = "(max-width: 782px)";
+
+function useSmallScreen() {
+  const query = () =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia(SMALL_SCREEN)
+      : null;
+  const [small, setSmall] = useState(() => !!query()?.matches);
+
+  useEffect(() => {
+    const list = query();
+    if (!list) return undefined;
+    const update = () => setSmall(list.matches);
+    list.addEventListener("change", update);
+    return () => list.removeEventListener("change", update);
+  }, []);
+
+  return small;
+}
+
 function Lines({ body }) {
   const lines = Array.isArray(body) ? body : [body];
   return (
@@ -59,7 +91,16 @@ export const Popover = forwardRef(function Popover(
   { step, def, position, onClose, onBack, onNext },
   ref
 ) {
-  const hasFooter = !!(def.counter || def.back || def.next || def.nextClicks);
+  // A step that asks for a click on a menu the screen hides (phones) gets a
+  // button to that page instead.
+  const goTo = def.goTo && position && !position.arrow ? def.goTo : null;
+  const hasFooter = !!(
+    def.counter ||
+    def.back ||
+    def.next ||
+    def.nextClicks ||
+    goTo
+  );
   const arrowStyle =
     position?.arrow === "left"
       ? { top: position.arrowOffset }
@@ -70,12 +111,8 @@ export const Popover = forwardRef(function Popover(
   return (
     <div
       ref={ref}
-      className={`ek-tour-pop${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}`}
-      style={{
-        top: position?.top ?? -9999,
-        left: position?.left ?? -9999,
-        visibility: position ? "visible" : "hidden",
-      }}
+      className={`ek-tour-pop${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}${position?.sheet ? " ek-tour-pop--sheet" : ""}`}
+      style={sheetOrPosition(position)}
       role="dialog"
       aria-labelledby={`ek-tour-title-${step}`}
     >
@@ -109,6 +146,17 @@ export const Popover = forwardRef(function Popover(
                 {def.nextLabel || __("Next", "eventkoi-lite")}
               </button>
             )}
+            {goTo && !def.next && !def.nextClicks && (
+              <button
+                type="button"
+                className="ek-tour-next"
+                onClick={() => {
+                  window.location.hash = `#${goTo}`;
+                }}
+              >
+                {__("Next", "eventkoi-lite")}
+              </button>
+            )}
           </span>
         </div>
       )}
@@ -130,12 +178,8 @@ export const WelcomePopover = forwardRef(function WelcomePopover(
   return (
     <div
       ref={ref}
-      className={`ek-tour-pop ek-tour-pop--welcome${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}`}
-      style={{
-        top: position?.top ?? -9999,
-        left: position?.left ?? -9999,
-        visibility: position ? "visible" : "hidden",
-      }}
+      className={`ek-tour-pop ek-tour-pop--welcome${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}${position?.sheet ? " ek-tour-pop--sheet" : ""}`}
+      style={sheetOrPosition(position)}
       role="dialog"
       aria-labelledby="ek-tour-title-1"
     >
@@ -160,7 +204,9 @@ export const WelcomePopover = forwardRef(function WelcomePopover(
         aria-busy={starting}
       >
         {starting && <Loader2 className="ek-tour-spin" aria-hidden="true" />}
-        {__("Begin tour", "eventkoi-lite")}
+        {ctx.setupUrl
+          ? __("Get started", "eventkoi-lite")
+          : __("Begin tour", "eventkoi-lite")}
       </button>
       {error && (
         <p className="ek-tour-error" role="alert">
@@ -175,15 +221,15 @@ export const WelcomePopover = forwardRef(function WelcomePopover(
  * Continue Tour, shown on EventKoi pages other than the one the current step
  * is on, so an admin who left mid-tour can pick it up again.
  */
-export function ResumeButton({ onClick, raised }) {
+export function ResumeButton({ onClick }) {
   return (
     <button
       type="button"
-      className={`ek-tour-resume${raised ? " ek-tour-resume--raised" : ""}`}
+      className="ek-tour-resume"
       onClick={onClick}
     >
-      <ArrowLeft aria-hidden="true" />
-      {__("Continue Tour", "eventkoi-lite")}
+      {__("Continue tour", "eventkoi-lite")}
+      <ArrowRight aria-hidden="true" />
     </button>
   );
 }
@@ -193,6 +239,28 @@ export function ResumeButton({ onClick, raised }) {
  */
 export function HelpBox() {
   const ctx = tourContext();
+  const small = useSmallScreen();
+  // Small screens start with a compact button, so the box does not cover the
+  // page; it opens on tap and closes back to the button.
+  const [open, setOpen] = useState(!small);
+
+  useEffect(() => {
+    setOpen(!small);
+  }, [small]);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="ek-tour-help-pill"
+        aria-expanded="false"
+        onClick={() => setOpen(true)}
+      >
+        <LogoIcon width="12" height="16" />
+        {__("Need more help?", "eventkoi-lite")}
+      </button>
+    );
+  }
 
   return (
     <aside className="ek-tour-help" aria-label={__("Need more help?", "eventkoi-lite")}>
@@ -202,7 +270,7 @@ export function HelpBox() {
           {__("Need more help?", "eventkoi-lite")}
         </span>
         <CloseButton
-          onClick={hideHelp}
+          onClick={small ? () => setOpen(false) : hideHelp}
           label={__("Close help", "eventkoi-lite")}
         />
       </div>
@@ -214,6 +282,10 @@ export function HelpBox() {
       >
         <BookOpen aria-hidden="true" />
         {__("Read setup guide", "eventkoi-lite")}
+        <span className="screen-reader-text">
+          {" "}
+          ({__("opens in new tab", "eventkoi-lite")})
+        </span>
       </a>
       <a
         className="ek-tour-help-link"
@@ -223,6 +295,10 @@ export function HelpBox() {
       >
         <Inbox aria-hidden="true" />
         {__("Contact support", "eventkoi-lite")}
+        <span className="screen-reader-text">
+          {" "}
+          ({__("opens in new tab", "eventkoi-lite")})
+        </span>
       </a>
     </aside>
   );
@@ -233,6 +309,10 @@ export function HelpBox() {
  */
 export function FinalModal({ onClose, onDone }) {
   const ctx = tourContext();
+  // WordPress hands booleans over as "1" or "", so read the flag loosely.
+  // Older pages without the flag keep the signup.
+  const signupOn =
+    ctx.signup === undefined || (!!ctx.signup && ctx.signup !== "0");
   const [email, setEmail] = useState(ctx.email || "");
   const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("");
@@ -305,6 +385,16 @@ export function FinalModal({ onClose, onDone }) {
             height="28"
           />
           <p className="ek-tour-sign-name">{__("Lesley Sim", "eventkoi-lite")}</p>
+          {!signupOn ? (
+            <button
+              type="button"
+              className="ek-tour-begin ek-tour-done"
+              onClick={onClose}
+            >
+              {__("Done", "eventkoi-lite")}
+            </button>
+          ) : (
+          <>
           <p>
             {__(
               "P.S. I’ve handpicked a list of our best tutorials to help you get the most out of EventKoi.",
@@ -341,6 +431,8 @@ export function FinalModal({ onClose, onDone }) {
                 </p>
               )}
             </form>
+          )}
+          </>
           )}
         </div>
       </div>

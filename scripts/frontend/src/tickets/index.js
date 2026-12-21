@@ -795,6 +795,8 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     ? data.tickets_attendee_details
     : "off";
   const collectAttendees = attendeeMode !== "off";
+  const attendeeEmailRequired =
+    collectAttendees && !!data?.tickets_attendee_email_required;
 
   // One card per seat: "[ticket] - Ticket 2 of 3".
   const attendeeSeats = useMemo(() => {
@@ -843,9 +845,14 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   );
   const missingAttendeeEmails =
     emailEachAttendee && attendeeEntries.some((entry) => entry.email === "");
+  const missingRequiredAttendeeEmails =
+    attendeeEmailRequired && attendeeEntries.some((entry) => entry.email === "");
   const hasValidAttendees =
     !collectAttendees ||
-    (!missingAttendeeNames && !invalidAttendeeEmails && !missingAttendeeEmails);
+    (!missingAttendeeNames &&
+      !invalidAttendeeEmails &&
+      !missingAttendeeEmails &&
+      !missingRequiredAttendeeEmails);
 
   const summaryDate =
     renderedEventDate ||
@@ -1163,6 +1170,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     }
     if (missingAttendeeNames) {
       setCheckoutError(__("Please enter a name for each ticket.", "eventkoi-lite"));
+      return;
+    }
+    if (missingRequiredAttendeeEmails) {
+      setCheckoutError(
+        __("Please enter an email address for each ticket.", "eventkoi-lite"),
+      );
       return;
     }
     if (invalidAttendeeEmails) {
@@ -1966,9 +1979,19 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                             {__("Attendees", "eventkoi-lite")}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {attendeeMode === "required"
+                            {attendeeMode === "required" && attendeeEmailRequired
+                              ? __(
+                                  "Enter the name and email address of the person using each ticket.",
+                                  "eventkoi-lite",
+                                )
+                              : attendeeMode === "required"
                               ? __(
                                   "Enter the name of the person using each ticket.",
+                                  "eventkoi-lite",
+                                )
+                              : attendeeEmailRequired
+                              ? __(
+                                  "Enter the email address of the person using each ticket.",
                                   "eventkoi-lite",
                                 )
                               : __(
@@ -1990,7 +2013,8 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                           const emailInvalid =
                             checkoutAttempted &&
                             ((entry.email !== "" && !isValidEmail(entry.email)) ||
-                              (emailEachAttendee && entry.email === ""));
+                              ((emailEachAttendee || attendeeEmailRequired) &&
+                                entry.email === ""));
                           const setSeatValue = (field, value) =>
                             setAttendees((prev) => ({
                               ...prev,
@@ -2067,6 +2091,9 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                     className="text-xs font-medium text-foreground"
                                   >
                                     {__("Email", "eventkoi-lite")}
+                                    {attendeeEmailRequired ? (
+                                      <span aria-hidden="true" className="text-destructive"> *</span>
+                                    ) : null}
                                   </label>
                                   <input
                                     id={emailId}
@@ -2074,6 +2101,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                     autoComplete="off"
                                     value={entry.email}
                                     disabled={isBuyerSeat}
+                                    required={attendeeEmailRequired}
                                     aria-invalid={emailInvalid ? "true" : "false"}
                                     onChange={(event) =>
                                       setSeatValue("email", event.target.value)

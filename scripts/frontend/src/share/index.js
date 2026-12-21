@@ -1,5 +1,5 @@
 import { __ } from "@wordpress/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import {
@@ -29,14 +29,13 @@ import { ShareLink } from "@/components/share-link";
 import { CheckCheck, Copy } from "lucide-react";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
-export function ShareButton({ base, html }) {
+export function ShareButton({ html }) {
   const { event } = window.eventkoi_params;
 
   const [copying, setCopying] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  base.style.padding = 0;
-  base.style.border = 0;
+  const triggerRef = useRef(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     // Open dialog automatically if #event-share is in the URL
@@ -54,18 +53,66 @@ export function ShareButton({ base, html }) {
         window.location.pathname + window.location.search
       );
     }
+
+    // Keyboard users land back on the share link when the dialog closes.
+    if (!isDialogOpen && wasOpen.current && triggerRef.current) {
+      triggerRef.current.focus();
+    }
+
+    wasOpen.current = isDialogOpen;
   }, [isDialogOpen]);
+
+  // The link stays the site's own markup and acts as the button that opens
+  // the dialog, by mouse and keyboard.
+  const bindShareAnchor = (wrapper) => {
+    if (!wrapper) return;
+    const link = wrapper.querySelector('a[href="#event-share"]');
+    if (!link || link.dataset.bound) return;
+
+    link.dataset.bound = "true";
+    triggerRef.current = link;
+
+    link.setAttribute("role", "button");
+    link.setAttribute("aria-haspopup", "dialog");
+    link.setAttribute("aria-controls", "event-share-dialog");
+    link.setAttribute("aria-label", __("Share this event", "eventkoi-lite"));
+
+    const icon = link.querySelector("img");
+    if (icon) {
+      icon.setAttribute("alt", "");
+      icon.setAttribute("aria-hidden", "true");
+    }
+
+    const openHandler = (e) => {
+      e.preventDefault();
+      setIsDialogOpen(true);
+      history.replaceState(null, "", "#event-share");
+    };
+
+    link.addEventListener("click", openHandler);
+    link.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        openHandler(e);
+      }
+    });
+  };
 
   return (
     <>
-      <div
-        dangerouslySetInnerHTML={{ __html: html }}
-        onClick={() => setIsDialogOpen(true)}
-      />
+      <div ref={bindShareAnchor} dangerouslySetInnerHTML={{ __html: html }} />
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent
+          id="event-share-dialog"
+          aria-modal="true"
+          tabIndex="-1"
           className={`${dialogSheetClass} sm:max-w-[685px]`}
-          onOpenAutoFocus={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const firstButton = document.querySelector(
+              "#event-share-dialog button, #event-share-dialog a"
+            );
+            firstButton?.focus();
+          }}
         >
           <DialogHeader className="flex-none flex items-center justify-center p-4 border-0 border-solid border-b-2 border-input">
             <DialogTitle className="font-sans text-xl m-0 text-foreground">
@@ -168,10 +215,15 @@ export function ShareButton({ base, html }) {
 const elements = document.querySelectorAll("a[href='#event-share']");
 
 Array.from(elements).forEach((el) => {
-  const root = createRoot(el);
+  // Mounted next to the link, not inside it, so no link sits inside a link.
+  const wrapper = document.createElement("span");
+  wrapper.style.display = "contents";
+  el.replaceWith(wrapper);
+
+  const root = createRoot(wrapper);
   root.render(
     <ErrorBoundary>
-      <ShareButton base={el} html={el.outerHTML} />
+      <ShareButton html={el.outerHTML} />
     </ErrorBoundary>
   );
 });

@@ -69,10 +69,10 @@ export function SettingsTaxonomies() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[30%]">{__("Taxonomy", "eventkoi-lite")}</TableHead>
-                    <TableHead>{__("Slug", "eventkoi-lite")}</TableHead>
-                    <TableHead>{__("Hierarchical", "eventkoi-lite")}</TableHead>
-                    <TableHead>{__("In admin menu", "eventkoi-lite")}</TableHead>
-                    <TableHead className="text-right">{__("Terms", "eventkoi-lite")}</TableHead>
+                    <TableHead className="whitespace-nowrap">{__("Slug", "eventkoi-lite")}</TableHead>
+                    <TableHead className="whitespace-nowrap">{__("Hierarchical", "eventkoi-lite")}</TableHead>
+                    <TableHead className="whitespace-nowrap">{__("In admin menu", "eventkoi-lite")}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{__("Terms", "eventkoi-lite")}</TableHead>
                     <TableHead className="w-[60px]" />
                   </TableRow>
                 </TableHeader>
@@ -99,9 +99,10 @@ export function SettingsTaxonomies() {
               </Table>
             </div>
 
-            <div className="flex items-start justify-between gap-4 rounded-lg border bg-card p-6">
-              <div className="space-y-1">
-                <Label className="font-semibold">
+            <div className="flex items-start gap-3 rounded-lg border bg-card p-6">
+              <Switch checked={false} disabled id="location-taxonomy-enabled" />
+              <div className="grid gap-1">
+                <Label htmlFor="location-taxonomy-enabled">
                   {__("Replace default location fields with a custom taxonomy", "eventkoi-lite")}
                 </Label>
                 <p className="m-0 text-sm text-muted-foreground max-w-2xl">
@@ -111,7 +112,6 @@ export function SettingsTaxonomies() {
                   )}
                 </p>
               </div>
-              <Switch checked={false} disabled className="mt-1" />
             </div>
           </div>
         </Panel>

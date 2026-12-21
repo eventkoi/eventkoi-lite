@@ -1,7 +1,7 @@
 import { __ } from "@wordpress/i18n";
 
 // Plugin tour steps 7 and 11 happen on the site: the event page and the
-// calendar page the tour opened. They show a Continue Tour button and the
+// calendar page the tour opened. They show a Continue tour button and the
 // Need more help box. Inline styles, so a theme cannot restyle them.
 
 const HELP_HIDDEN_KEY = "eventkoi_tour_help_hidden";
@@ -106,7 +106,7 @@ function logo() {
 }
 
 const ICONS = {
-  arrowLeft: ["m12 19-7-7 7-7", "M19 12H5"],
+  arrowRight: ["M5 12h14", "m12 5 7 7-7 7"],
   bookOpen: [
     "M12 7v14",
     "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
@@ -161,6 +161,19 @@ function helpLink(href, icon, label) {
   );
   link.appendChild(lucide(icon));
   link.appendChild(document.createTextNode(label));
+  const note = el("span", {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    padding: "0",
+    margin: "-1px",
+    overflow: "hidden",
+    clip: "rect(0, 0, 0, 0)",
+    whiteSpace: "nowrap",
+    border: "0",
+  });
+  note.textContent = ` (${__("opens in new tab", "eventkoi-lite")})`;
+  link.appendChild(note);
   link.addEventListener("mouseenter", () => {
     link.style.setProperty("text-decoration", "underline", "important");
   });
@@ -170,7 +183,7 @@ function helpLink(href, icon, label) {
   return link;
 }
 
-function buildHelpBox(tour) {
+function buildHelpBox(tour, onClose = null) {
   const box = el(
     "aside",
     {
@@ -231,7 +244,9 @@ function buildHelpBox(tour) {
     { type: "button", "aria-label": __("Close help", "eventkoi-lite") }
   );
   close.appendChild(lucide(ICONS.x, 15));
-  close.addEventListener("click", () => hideHelpBox(box));
+  close.addEventListener("click", () =>
+    onClose ? onClose() : hideHelpBox(box)
+  );
   head.appendChild(close);
   box.appendChild(head);
 
@@ -274,8 +289,8 @@ function buildContinueButton(tour) {
     },
     { href: tour.continueUrl }
   );
-  button.appendChild(lucide(ICONS.arrowLeft, 16, "#ffffff"));
-  button.appendChild(document.createTextNode(__("Continue Tour", "eventkoi-lite")));
+  button.appendChild(document.createTextNode(__("Continue tour", "eventkoi-lite")));
+  button.appendChild(lucide(ICONS.arrowRight, 16, "#ffffff"));
   button.addEventListener("mouseenter", () => {
     button.style.setProperty("background", "#000000", "important");
   });
@@ -283,6 +298,36 @@ function buildContinueButton(tour) {
     button.style.setProperty("background", "#161616", "important");
   });
   return button;
+}
+
+function buildHelpPill(onOpen) {
+  const pill = el(
+    "button",
+    {
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      height: "40px",
+      margin: "0",
+      padding: "0 14px",
+      background: "#f7f7f7",
+      border: "1px solid #aaaaaa",
+      borderRadius: "20px",
+      boxShadow: "0 4px 10px rgba(0, 0, 0, 0.16)",
+      color: "#161616",
+      fontFamily: FONT,
+      fontSize: "14px",
+      fontWeight: "600",
+      lineHeight: "20px",
+      cursor: "pointer",
+      boxSizing: "border-box",
+    },
+    { type: "button", "aria-expanded": "false" }
+  );
+  pill.appendChild(logo());
+  pill.appendChild(document.createTextNode(__("Need more help?", "eventkoi-lite")));
+  pill.addEventListener("click", onOpen);
+  return pill;
 }
 
 function mount() {
@@ -312,9 +357,30 @@ function mount() {
     { id: "eventkoi-tour-front" }
   );
 
+  // Phones and small tablets: a compact help button that opens the box, so
+  // the box does not cover the page.
+  const small =
+    !!window.matchMedia && window.matchMedia("(max-width: 782px)").matches;
+  if (small) {
+    wrap.style.right = "12px";
+    wrap.style.bottom = "12px";
+  }
+
   wrap.appendChild(buildContinueButton(tour));
   if (!helpHidden()) {
-    wrap.appendChild(buildHelpBox(tour));
+    if (small) {
+      const showPill = (current) => {
+        const pill = buildHelpPill(() => {
+          const box = buildHelpBox(tour, () => showPill(box));
+          pill.replaceWith(box);
+        });
+        if (current) current.replaceWith(pill);
+        else wrap.appendChild(pill);
+      };
+      showPill(null);
+    } else {
+      wrap.appendChild(buildHelpBox(tour));
+    }
   }
 
   document.body.appendChild(wrap);

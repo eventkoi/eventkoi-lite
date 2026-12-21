@@ -503,6 +503,12 @@ export function RichTextEditor({
           const initialValue = latestValueRef.current || "";
           lastEditorValue.current = initialValue;
           ed.setContent(initialValue);
+
+          // Toolbar buttons carry their name on the wrapper. Hide the inner
+          // presentational button so it is not read as an unnamed button.
+          ed.getContainer()
+            ?.querySelectorAll('.mce-btn > button[role="presentation"]')
+            .forEach((button) => button.setAttribute("aria-hidden", "true"));
         });
       },
     });

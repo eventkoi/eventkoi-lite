@@ -15,9 +15,10 @@ import {
   normalizeTimeZone,
 } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
-import { MoveRight, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { DateTime } from "luxon";
 import { useState } from "react";
+import { RangeArrow } from "@/components/range-arrow";
 
 const getValidTimezone = (timezone, fallback = "UTC") => {
   const fallbackZone = normalizeTimeZone(fallback || "UTC");
@@ -537,10 +538,7 @@ export function EventDateMultiple({ showAttributes }) {
                       }}
                       disabled={tbc}
                     />
-                    <MoveRight
-                      className="w-6 h-6 text-muted-foreground"
-                      strokeWidth={1.5}
-                    />
+                    <RangeArrow className="w-6 h-6 text-muted-foreground" />
                     {/* End Time Input: only updates time of end_date, but always keeps the date SAME as startDate */}
                     <TimeInput
                       date={endDate}

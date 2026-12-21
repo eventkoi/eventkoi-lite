@@ -1,5 +1,7 @@
 "use client";
 
+import { __ } from "@wordpress/i18n";
+
 import {
   Select,
   SelectContent,
@@ -47,7 +49,7 @@ export const TimePeriodSelect = React.forwardRef(
           defaultValue={period}
           onValueChange={(value) => handleValueChange(value)}
         >
-          <SelectTrigger
+          <SelectTrigger aria-label={__("AM/PM", "eventkoi-lite")}
             ref={ref}
             className="w-[70px] gap-1 focus:bg-accent focus:text-accent-foreground"
             onKeyDown={handleKeyDown}

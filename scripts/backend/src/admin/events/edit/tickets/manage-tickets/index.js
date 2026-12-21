@@ -1,4 +1,5 @@
 import { Box } from "@/components/box";
+import { ReorderButtons } from "@/components/reorder-buttons";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EventDatePackageSetting } from "@/components/event/event-date-package-setting";
 import { Heading } from "@/components/heading";
@@ -12,8 +13,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Separator } from "@/components/ui/separator";
+import { RequiredDetailsFields } from "@/components/event/required-details-fields";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useEventEditContext } from "@/hooks/EventEditContext";
@@ -27,7 +27,6 @@ import {
   ChevronDown,
   ChevronUp,
   GripVertical,
-  MoveRight,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -35,6 +34,7 @@ import { DateTime } from "luxon";
 import { isValid } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { RangeArrow } from "@/components/range-arrow";
 
 const DEFAULT_CURRENCY = "USD";
 
@@ -153,6 +153,7 @@ export function EventEditManageTickets() {
         )
           ? event.tickets_attendee_details
           : "off",
+        attendee_email_required: !!event.tickets_attendee_email_required,
       });
     }
   }, [event]);
@@ -312,6 +313,15 @@ export function EventEditManageTickets() {
     updateEvent(newSettings);
   };
 
+  const handleAttendeeEmailRequiredChange = (value) => {
+    const newSettings = {
+      ...ticketSettings,
+      attendee_email_required: value,
+    };
+    setTicketSettings(newSettings);
+    updateEvent(newSettings);
+  };
+
   const handleCapacityChange = (e) => {
     const digits = String(e.target.value || "").replace(/[^0-9]/g, "");
     const newSettings = {
@@ -348,6 +358,7 @@ export function EventEditManageTickets() {
           : Math.max(0, parseInt(newSettings.event_capacity, 10) || 0),
       tickets_display_mode: "cards",
       tickets_attendee_details: newSettings.attendee_details || "off",
+      tickets_attendee_email_required: !!newSettings.attendee_email_required,
     };
 
     setEvent?.(updatedEvent);
@@ -443,6 +454,15 @@ export function EventEditManageTickets() {
     e.preventDefault();
     if (draggingIndex === null) return;
     if (dragOverIndex !== index) setDragOverIndex(index);
+  };
+
+  const moveTicket = (from, to) => {
+    setTickets((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
   };
 
   const handleDrop = (index) => (e) => {
@@ -819,59 +839,27 @@ export function EventEditManageTickets() {
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
             {__(
-              "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email.",
+              "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email. Check which fields are required.",
               "eventkoi-lite",
             )}
           </p>
 
-          <RadioGroup
-            value={ticketSettings.attendee_details}
-            onValueChange={handleAttendeeDetailsChange}
-            className="grid gap-4"
-          >
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="off" id="tickets-attendee-off" className="mt-1" />
-              <Label htmlFor="tickets-attendee-off" className="cursor-pointer flex-1">
-                <div className="font-medium">{__("Off", "eventkoi-lite")}</div>
-                <div className="text-sm text-muted-foreground mt-1">
-                  {__("Only the buyer's details are collected.", "eventkoi-lite")}
-                </div>
-              </Label>
-            </div>
-
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="optional" id="tickets-attendee-optional" className="mt-1" />
-              <Label htmlFor="tickets-attendee-optional" className="cursor-pointer flex-1">
-                <div className="font-medium">{__("Optional", "eventkoi-lite")}</div>
-                <div className="text-sm text-muted-foreground mt-1">
-                  {__(
-                    "Checkout shows a name and email field for each ticket. Buyers can leave them empty.",
-                    "eventkoi-lite",
-                  )}
-                </div>
-              </Label>
-            </div>
-
-            <div className="flex items-start space-x-3">
-              <RadioGroupItem value="required" id="tickets-attendee-required" className="mt-1" />
-              <Label htmlFor="tickets-attendee-required" className="cursor-pointer flex-1">
-                <div className="font-medium">{__("Required", "eventkoi-lite")}</div>
-                <div className="text-sm text-muted-foreground mt-1">
-                  {__(
-                    "Every ticket needs an attendee name before checkout. Emails stay optional.",
-                    "eventkoi-lite",
-                  )}
-                </div>
-              </Label>
-            </div>
-          </RadioGroup>
+          <RequiredDetailsFields
+            idPrefix="tickets-attendee"
+            nameRequired={ticketSettings.attendee_details === "required"}
+            emailRequired={!!ticketSettings.attendee_email_required}
+            onNameRequiredChange={(value) =>
+              handleAttendeeDetailsChange(value ? "required" : "optional")
+            }
+            onEmailRequiredChange={handleAttendeeEmailRequiredChange}
+          />
         </div>
       </Box>
 
       <Box container>
         <Heading level={3}>{__("Terms and conditions", "eventkoi-lite")}</Heading>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-2">
             <Label className="font-medium" htmlFor="tickets-terms-conditions">
               {__("Terms & conditions", "eventkoi-lite")}
@@ -903,7 +891,6 @@ export function EventEditManageTickets() {
             />
           )}
 
-          <Separator />
 
           <div className="flex flex-col gap-2">
             <Label className="font-medium">
@@ -1008,11 +995,11 @@ export function EventEditManageTickets() {
                   onDrop={handleDrop(index)}
                 >
                   <div className="relative flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="flex items-center gap-3 min-w-0 flex-1 basis-full sm:basis-0">
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
+                        className="ek-drag-handle h-7 w-7 text-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
                         onClick={(e) => e.preventDefault()}
                         aria-label={__("Reorder ticket", "eventkoi-lite")}
                         title={__("Drag to reorder", "eventkoi-lite")}
@@ -1022,6 +1009,11 @@ export function EventEditManageTickets() {
                       >
                         <GripVertical className="h-4 w-4" aria-hidden="true" />
                       </Button>
+                      <ReorderButtons
+                        index={index}
+                        count={tickets.length}
+                        onMove={moveTicket}
+                      />
                       <Input
                         aria-label={__("Ticket name", "eventkoi-lite")}
                         placeholder={__("Enter ticket name", "eventkoi-lite")}
@@ -1076,7 +1068,7 @@ export function EventEditManageTickets() {
 
                   {isExpanded && (
                     <div className="mt-6 grid gap-6 p-6">
-                      <div className="flex flex-wrap items-start gap-16">
+                      <div className="flex flex-wrap items-start gap-x-16 gap-y-6">
                         <div className="grid gap-2">
                           <Label htmlFor={`ticket-${key}-price`}>
                             {__("Price", "eventkoi-lite")}
@@ -1231,10 +1223,7 @@ export function EventEditManageTickets() {
                             </div>
                           </div>
 
-                          <MoveRight
-                            className="w-6 h-6 text-muted-foreground mt-[22px]"
-                            strokeWidth={1.5}
-                          />
+                          <RangeArrow className="w-6 h-6 text-muted-foreground mt-[22px]" />
 
                           <div className="grid gap-2">
                             <div className="flex items-center justify-between gap-2 min-h-[18px]">

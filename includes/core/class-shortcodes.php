@@ -378,7 +378,7 @@ class Shortcodes {
 
 		$css = sprintf(
 			':root { --fc-event-bg-color: %1$s; --fc-event-border-color: %1$s; --ek-calendar-accent: %1$s; }',
-			esc_attr( $calendar::get_color() )
+			esc_attr( eventkoi_accessible_calendar_color( $calendar::get_color() ) )
 		);
 
 		// eventkoi-frontend is only registered in production; attach to

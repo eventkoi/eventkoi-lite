@@ -1,4 +1,5 @@
 import { Box } from "@/components/box";
+import { lowerLabel } from "@/lib/utils";
 import { Heading } from "@/components/heading";
 import { ShortcodeBox } from "@/components/ShortcodeBox";
 import { MultiSelect } from "@/components/ui/multiselect";
@@ -87,7 +88,7 @@ export function EventTaxonomies({ showAttributes = false }) {
         const selected = (item.assigned || []).map(Number).map(
           (id) => byId.get(id) || { id, name: `#${id}` }
         );
-        const lower = String(item.label || "").toLowerCase();
+        const lower = lowerLabel(item.label);
 
         return (
           <Box container key={item.taxonomy} className="gap-4">

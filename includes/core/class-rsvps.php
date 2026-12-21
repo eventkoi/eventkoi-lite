@@ -304,7 +304,7 @@ class Rsvps {
 
 		// Who the guests are. Only the dialog sends this list; older clients
 		// just send a number and get unnamed guest rows.
-		$guest_details = self::sanitize_guest_details( $guest_input, $guests, Event::get_rsvp_guest_details() );
+		$guest_details = self::sanitize_guest_details( $guest_input, $guests, Event::get_rsvp_guest_details(), Event::get_rsvp_guest_email_required() );
 		if ( is_wp_error( $guest_details ) ) {
 			return $guest_details;
 		}
@@ -528,7 +528,7 @@ class Rsvps {
 
 		if ( 'going' === $status ) {
 			self::send_rsvp_email( $email, $name, $event_id, $instance_ts, $checkin_token, $guests, $party );
-			self::send_admin_rsvp_notification( $name, $email, $event_id, $instance_ts, $guests );
+			self::send_admin_rsvp_notification( $name, $email, $event_id, $instance_ts, $guests, $checkin_token );
 			if ( $email_each ) {
 				self::send_guest_emails( $name, $email, $event_id, $instance_ts, $party );
 			}
@@ -642,9 +642,10 @@ class Rsvps {
 	 * @param array|null $raw    Request value: list of { name, email }.
 	 * @param int        $guests Guest count after clamping.
 	 * @param string     $mode   Event guest details mode (off|optional|required).
+	 * @param bool       $email_required Whether every guest must give an email address.
 	 * @return array|null|\WP_Error
 	 */
-	public static function sanitize_guest_details( $raw, $guests, $mode ) {
+	public static function sanitize_guest_details( $raw, $guests, $mode, $email_required = false ) {
 		if ( ! is_array( $raw ) || 'off' === $mode ) {
 			return null;
 		}
@@ -679,6 +680,14 @@ class Rsvps {
 			foreach ( $clean as $entry ) {
 				if ( '' === $entry['name'] ) {
 					return new \WP_Error( 'eventkoi_rsvp_guest_name', __( 'Please enter a name for each guest.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+				}
+			}
+		}
+
+		if ( $email_required && 'off' !== $mode ) {
+			foreach ( $clean as $entry ) {
+				if ( '' === $entry['email'] ) {
+					return new \WP_Error( 'eventkoi_rsvp_guest_email_missing', __( 'Please enter an email address for each guest.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 				}
 			}
 		}
@@ -1908,6 +1917,12 @@ class Rsvps {
 			'[site_name]'          => get_bloginfo( 'name' ),
 		);
 
+		// [field:key] tags: the RSVP's own answers, and for a guest's email the
+		// guest's answers on top of the host's.
+		foreach ( self::email_field_tags( $token ) as $tag => $value ) {
+			$tags[ $tag ] = $value;
+		}
+
 		$tags = apply_filters( 'eventkoi_rsvp_email_tags', $tags, $event_id, $instance_ts );
 
 		$schedule_label = $event_datetime
@@ -1984,7 +1999,46 @@ class Rsvps {
 			$replace[ $key ] = is_scalar( $value ) ? (string) $value : '';
 		}
 
-		return strtr( self::without_empty_name_tags( $template, $replace ), $replace );
+		// A [field:key] tag with no answer behind it prints nothing.
+		return (string) preg_replace( '/\[field:[a-z0-9_-]+\]/', '', strtr( self::without_empty_name_tags( $template, $replace ), $replace ) );
+	}
+
+	/**
+	 * An RSVP's answers as `[field:key]` email tags, escaped for an HTML body.
+	 *
+	 * @param string $token Check-in token of the RSVP or guest row.
+	 * @return array<string,string>
+	 */
+	public static function get_answer_email_tags( $token ) {
+		return array_map( 'esc_html', self::email_field_tags( sanitize_text_field( (string) $token ) ) );
+	}
+
+	/**
+	 * Custom field answers as `[field:key]` email tags.
+	 *
+	 * @param string $token Check-in token of the row being emailed.
+	 * @return array<string,string>
+	 */
+	private static function email_field_tags( $token ) {
+		$row = '' !== (string) $token ? self::get_by_token( $token ) : null;
+		if ( ! $row ) {
+			return array();
+		}
+		$answers = array();
+		if ( absint( $row->parent_id ?? 0 ) > 0 ) {
+			$host = DB::table( 'eventkoi_rsvps' )->where( 'id', absint( $row->parent_id ) )->get();
+			if ( $host ) {
+				$answers = self::get_row_fields( $host );
+			}
+		}
+		$answers = array_merge( $answers, self::get_row_fields( $row ) );
+
+		$tags = array();
+		foreach ( $answers as $key => $value ) {
+			$tags[ '[field:' . $key . ']' ] = (string) $value;
+		}
+
+		return $tags;
 	}
 
 	/**
@@ -2267,8 +2321,9 @@ class Rsvps {
 	 * @param int    $event_id    Event post ID.
 	 * @param string $instance_ts Instance timestamp.
 	 * @param int    $guests      Guest count.
+	 * @param string $token       Check-in token of the RSVP, for its answers.
 	 */
-	private static function send_admin_rsvp_notification( $name, $email, $event_id, $instance_ts, $guests = 0 ) {
+	private static function send_admin_rsvp_notification( $name, $email, $event_id, $instance_ts, $guests = 0, $token = '' ) {
 		$settings = Settings::get();
 		$enabled  = $settings['admin_rsvp_email_enabled'] ?? null;
 		$enabled  = null === $enabled || '' === $enabled
@@ -2335,8 +2390,13 @@ class Rsvps {
 
 		// The tag values are escaped for the HTML body. The subject line is
 		// plain text, so entities there would show up literally in the inbox.
-		$subject = wp_specialchars_decode( strtr( $subject, $tags ), ENT_QUOTES );
-		$body    = strtr( self::without_empty_name_tags( $template, $tags ), $tags );
+		// [field:key] for each answer the attendee gave on the RSVP form.
+		foreach ( self::get_answer_email_tags( $token ) as $tag => $value ) {
+			$tags[ $tag ] = $value;
+		}
+
+		$subject = wp_specialchars_decode( (string) preg_replace( '/\[field:[a-z0-9_-]+\]/', '', strtr( $subject, $tags ) ), ENT_QUOTES );
+		$body    = (string) preg_replace( '/\[field:[a-z0-9_-]+\]/', '', strtr( self::without_empty_name_tags( $template, $tags ), $tags ) );
 		$body    = wp_kses( wpautop( trim( $body ) ), Settings::get_email_template_allowed_tags() );
 
 		Email_Routing::send( 'admin_rsvp', $admin_email, $subject, $body, $settings );

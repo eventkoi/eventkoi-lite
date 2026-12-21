@@ -3,7 +3,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import apiRequest from "@wordpress/api-fetch";
 import { Link, useNavigate } from "react-router-dom";
+import { Box } from "@/components/box";
 import { Heading } from "@/components/heading";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -269,13 +271,17 @@ export function SettingsImport() {
   const tecDone = tecResult?.imported > 0;
 
   return (
-    <div className="grid gap-5">
-      <Heading level={3}>{__("Import events", "eventkoi-lite")}</Heading>
-      <p className="text-sm text-muted-foreground -mt-3">
-        {__("Import events from other calendar plugins or ICS files.", "eventkoi-lite")}
-      </p>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-8">
+      <Box>
+        <div className="grid w-full">
+          <Panel variant="header" className="gap-1">
+            <Heading level={3}>{__("Import events", "eventkoi-lite")}</Heading>
+            <p className="text-sm text-muted-foreground">
+              {__("Import events from other calendar plugins or ICS files.", "eventkoi-lite")}
+            </p>
+          </Panel>
+          <Panel className="gap-8 pt-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <IntegrationCard
           name="The Events Calendar"
           description={__(
@@ -315,6 +321,9 @@ export function SettingsImport() {
           onImported={() => navigate("/events")}
         />
       </div>
+          </Panel>
+        </div>
+      </Box>
 
       <input
         ref={icsFileRef}
@@ -368,7 +377,7 @@ function IntegrationCard({
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{name}</p>
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {description}
           </p>
         </div>
@@ -392,7 +401,7 @@ function IntegrationCard({
           <p className="text-xs text-muted-foreground">
             {totalCount > 0
               ? __("All events already imported", "eventkoi-lite")
-              : __("No events found", "eventkoi-lite")}
+              : __("No events found.", "eventkoi-lite")}
           </p>
         )}
 
@@ -575,7 +584,7 @@ function ICSImportCard({
           <p className="text-sm font-semibold truncate">
             {__("ICS / iCal File", "eventkoi-lite")}
           </p>
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {__("Import from Google Calendar, Apple Calendar, Outlook, or any .ics file.", "eventkoi-lite")}
           </p>
         </div>
@@ -637,7 +646,7 @@ function URLImportCard({ onOpen }) {
           <p className="text-sm font-semibold truncate">
             {__("Import from URL", "eventkoi-lite")}
           </p>
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {__("Paste a link to any event page to import it.", "eventkoi-lite")}
           </p>
         </div>

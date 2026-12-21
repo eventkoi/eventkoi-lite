@@ -166,9 +166,6 @@ export function EventImage({ isInstance = false, value, onChange }) {
         disabled={uploading}
         render={({ open }) => (
           <div
-            role={!image && !uploading && !urlMode ? "button" : undefined}
-            tabIndex={!image && !uploading && !urlMode ? 0 : undefined}
-            aria-label={!image ? __("Select event image", "eventkoi-lite") : undefined}
             className={cn(
               "relative group rounded overflow-hidden transition",
               image
@@ -177,12 +174,6 @@ export function EventImage({ isInstance = false, value, onChange }) {
             )}
             onClick={() => {
               if (!uploading && !urlMode && (!image || imageError)) open();
-            }}
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && !uploading && !urlMode && (!image || imageError)) {
-                e.preventDefault();
-                open();
-              }
             }}
             onDragEnter={handleDragEnter}
             onDragOver={(e) => e.preventDefault()}
@@ -226,7 +217,7 @@ export function EventImage({ isInstance = false, value, onChange }) {
                 deleteImage={deleteImage}
               />
             ) : (
-              <UploadBox onUrlMode={() => setUrlMode(true)} />
+              <UploadBox onUrlMode={() => setUrlMode(true)} onOpen={open} />
             )}
           </div>
         )}
@@ -235,19 +226,29 @@ export function EventImage({ isInstance = false, value, onChange }) {
   );
 }
 
-function UploadBox({ onUrlMode }) {
+function UploadBox({ onUrlMode, onOpen }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 text-center">
-      <ImageIcon
-        className="w-10 h-10 text-muted-foreground"
-        strokeWidth={1.2}
-      />
-      <div className="text-lg font-semibold">
-        {__("Drag and drop an image", "eventkoi-lite")}
-      </div>
-      <div className="text-sm text-muted-foreground">
-        {__("or click to upload from your media library", "eventkoi-lite")}
-      </div>
+      <button
+        type="button"
+        className="flex flex-col items-center justify-center gap-3 text-center bg-transparent border-0 p-0 m-0 cursor-pointer text-foreground rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen();
+        }}
+      >
+        <ImageIcon
+          className="w-10 h-10 text-muted-foreground"
+          strokeWidth={1.2}
+          aria-hidden="true"
+        />
+        <span className="text-lg font-semibold">
+          {__("Drag and drop an image", "eventkoi-lite")}
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {__("or click to upload from your media library", "eventkoi-lite")}
+        </span>
+      </button>
       <Button
         variant="link"
         size="sm"
@@ -298,7 +299,7 @@ function UrlInputBox({ urlInput, setUrlInput, onSubmit, onCancel, uploading }) {
           onClick={onSubmit}
           disabled={uploading}
         >
-          {__("Set Image", "eventkoi-lite")}
+          {__("Set image", "eventkoi-lite")}
         </Button>
         <Button
           size="sm"

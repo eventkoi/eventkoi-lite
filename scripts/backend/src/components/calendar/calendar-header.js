@@ -12,11 +12,11 @@ export function CalendarHeader({
   runBeforeSave,
 }) {
   return (
-    <header
+    <header role="none"
       style={{ top: "var(--wp-admin--admin-bar--height, 32px)" }}
       className={cn(
         "flex text-sm h-12 items-center border-b gap-2 md:gap-6 px-4 md:px-8",
-        "sticky z-10 bg-white md:bg-muted h-20 shadow-sm border-b"
+        "sticky z-10 bg-muted h-20 shadow-sm border-b"
       )}
     >
       <Logo />

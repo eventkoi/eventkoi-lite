@@ -1,8 +1,10 @@
+import { accessibleCalendarColor } from "@/lib/readable-text";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { buildTimeline, safeNormalizeTimeZone } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __ } from "@wordpress/i18n";
 import { Globe, Image, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
 
 const locationText = (source = {}, key) => {
   const value = source?.[key];
@@ -100,6 +102,26 @@ export function ListView({
     descriptionSource === "description"
       ? event?.description || ""
       : event?.excerpt || event?.description || "";
+
+  // Measured on the list itself, not the screen, so a narrow page-builder
+  // column stacks too. Below 680px the image goes on top and the date sits
+  // above the title, as in Pro.
+  const [listEl, setListEl] = useState(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (!listEl || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const observer = new ResizeObserver((entries) => {
+      const width = entries?.[0]?.contentRect?.width || 0;
+      if (width > 0) {
+        setCompact(width < 680);
+      }
+    });
+    observer.observe(listEl);
+    return () => observer.disconnect();
+  }, [listEl]);
+
   if (events === null || loading) {
     return (
       <div
@@ -145,7 +167,11 @@ export function ListView({
   };
 
   return (
-    <ul className="eventkoi-calendar-list-items grid list-none m-0 p-0" role="list">
+    <ul
+      ref={setListEl}
+      className="eventkoi-calendar-list-items grid list-none m-0 p-0"
+      role="list"
+    >
       {events.map((event) => {
         const wpTz = tzFromQuery
           ? safeNormalizeTimeZone(tzFromQuery)
@@ -226,7 +252,10 @@ export function ListView({
         return (
           <li
             key={`event-${event.id}`}
-            className="eventkoi-calendar-list-item flex gap-8 py-8 border-border min-w-0"
+            className={cn(
+              "eventkoi-calendar-list-item flex border-border min-w-0",
+              compact ? "flex-col gap-4 py-6" : "gap-8 py-8"
+            )}
             style={{
               borderBottomWidth: borderSize,
               borderBottomStyle: borderStyle,
@@ -235,10 +264,16 @@ export function ListView({
             {showImage === "yes" && event.thumbnail && (
               <div
                 className={cn(
-                  "eventkoi-calendar-list-image ek-image w-full sm:w-auto sm:shrink-0",
+                  compact
+                    ? "eventkoi-calendar-list-image ek-image ek-image-stacked w-full"
+                    : "eventkoi-calendar-list-image ek-image w-full sm:w-auto sm:shrink-0",
                   !event.thumbnail && "hidden md:flex"
                 )}
-                style={{ width: "220px", flexBasis: "220px", flexShrink: 0, maxWidth: "220px" }}
+                style={
+                  compact
+                    ? undefined
+                    : { width: "220px", flexBasis: "220px", flexShrink: 0, maxWidth: "220px" }
+                }
               >
                 <AspectRatio ratio={1.5}>
                   {event.thumbnail ? (
@@ -275,7 +310,10 @@ export function ListView({
 
             <div className="eventkoi-calendar-list-content ek-meta flex flex-col gap-2 grow min-w-0">
               <div
-                className="eventkoi-calendar-list-date ek-date-sm text-muted-foreground whitespace-pre-line"
+                className={cn(
+                  "eventkoi-calendar-list-date text-muted-foreground whitespace-pre-line",
+                  compact ? "ek-date-inline flex text-sm leading-6" : "ek-date-sm"
+                )}
                 role="group"
                 aria-hidden="true"
                 aria-label={`Event time: ${timeline}`}
@@ -288,7 +326,9 @@ export function ListView({
                   <span
                     className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                     style={{
-                      backgroundColor: event.calendar_color || "currentColor",
+                      backgroundColor: event.calendar_color
+                        ? accessibleCalendarColor(event.calendar_color)
+                        : "currentColor",
                     }}
                     aria-hidden="true"
                   />
@@ -312,13 +352,15 @@ export function ListView({
               {renderLocation()}
             </div>
 
-            <div
-              className="eventkoi-calendar-list-date ek-date-md ms-auto text-[14px] text-muted-foreground min-w-[200px] text-end whitespace-pre-line"
-              role="group"
-              aria-label={`Event time: ${timeline}`}
-            >
-              {timeline}
-            </div>
+            {!compact && (
+              <div
+                className="eventkoi-calendar-list-date ek-date-md ms-auto text-[14px] text-muted-foreground min-w-[200px] text-end whitespace-pre-line"
+                role="group"
+                aria-label={`Event time: ${timeline}`}
+              >
+                {timeline}
+              </div>
+            )}
           </li>
         );
       })}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -10,9 +11,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { DateWithRange } from "@/components/date-range";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { cn } from "@/lib/utils";
 import { SearchBox } from "@/components/search-box";
 import { __ } from "@wordpress/i18n";
-import { ListFilter } from "lucide-react";
+import { ChevronDown, ListFilter } from "lucide-react";
 
 const statuses = {
   live: __("Live", "eventkoi-lite"),
@@ -38,6 +41,8 @@ export function Filters({
   hideSearchBox = false,
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const isPhone = useMediaQuery("(max-width: 639px)");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeStatus = eventStatus?.split(",").filter(Boolean) || [];
   const activeCal = calStatus?.split(",").filter(Boolean) || [];
@@ -54,9 +59,7 @@ export function Filters({
     return params;
   };
 
-  return (
-    <>
-      {statusFilters && base === "events" && (
+  const statusControl = statusFilters && base === "events" && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -68,7 +71,7 @@ export function Filters({
               {activeStatus.length > 0 && <> ({activeStatus.length})</>}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-[180px]">
+          <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
             <DropdownMenuCheckboxItem
               onClick={() => {
                 const all = Object.keys(statuses);
@@ -125,9 +128,9 @@ export function Filters({
             })}
           </DropdownMenuContent>
         </DropdownMenu>
-      )}
+  );
 
-      {base === "events" && (
+  const calendarControl = base === "events" && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -139,7 +142,7 @@ export function Filters({
               {activeCal.length > 0 && <> ({activeCal.length})</>}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-[180px]">
+          <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
             <DropdownMenuCheckboxItem
               onClick={() => {
                 const all = calendars.map((c) => c.id.toString());
@@ -196,9 +199,9 @@ export function Filters({
             })}
           </DropdownMenuContent>
         </DropdownMenu>
-      )}
+  );
 
-      {!hideCategories && (
+  const categoriesControl = !hideCategories && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -209,11 +212,59 @@ export function Filters({
               {filterName}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-[180px]" />
+          <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto" />
         </DropdownMenu>
-      )}
+  );
 
+  // Phones fold several filters into one Filters button.
+  const filterCount = [
+    statusControl,
+    calendarControl,
+    categoriesControl,
+    !hideDateRange,
+  ].filter(Boolean).length;
+  const collapse = isPhone && filterCount > 1;
+  const activeFilters = (activeStatus.length ? 1 : 0) + (activeCal.length ? 1 : 0) + (from ? 1 : 0);
+
+  const controls = (
+    <>
+      {statusControl}
+      {calendarControl}
+      {categoriesControl}
       {!hideDateRange && <DateWithRange />}
+    </>
+  );
+
+  return (
+    <>
+      {collapse ? (
+        <>
+          <Button
+            variant="outline"
+            className="ek-filters-toggle flex font-normal w-full justify-start gap-1.5"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <ListFilter aria-hidden="true" className="h-4 w-4" />
+            {__("Filters", "eventkoi-lite")}
+            {activeFilters > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-medium leading-none text-background">
+                {activeFilters}
+              </span>
+            )}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "ms-auto h-4 w-4 transition-transform",
+                filtersOpen && "rotate-180"
+              )}
+            />
+          </Button>
+          {filtersOpen && <div className="ek-filters-panel">{controls}</div>}
+        </>
+      ) : (
+        controls
+      )}
       {!hideSearchBox && <SearchBox table={table} />}
     </>
   );

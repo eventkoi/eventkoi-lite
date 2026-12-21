@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -102,107 +103,120 @@ export function MultiSelect({
     setOpen(nextOpen);
   };
 
+  // The chips sit inside the box and wrap onto more lines, with the search
+  // field after the last one, so every pick stays visible on a phone and the
+  // box grows instead of scrolling sideways over the help text below it.
   return (
-    <div
-      className={cn(
-        "group relative rounded-md border border-input ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-        disabled && "opacity-50"
-      )}
-      aria-disabled={disabled}
-    >
-      <Popover open={disabled ? false : open} onOpenChange={handleOpenChange}>
-        {selected.length > 0 && (
-          <div className="absolute top-[0px] left-[0px] max-w-full overflow-x-auto px-3 py-2 border-t-0 border-l-0 border-r-0 flex space-x-2 [&>*]:shrink-0">
-            {selected.map((option) => (
-              <Badge
-                key={`option-${option.id}`}
-                variant="secondary"
-                className="text-sm text-foreground font-normal rounded"
-              >
+    <Popover open={disabled ? false : open} onOpenChange={handleOpenChange}>
+      <PopoverAnchor asChild>
+        <div
+          className={cn(
+            "group relative flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input px-3 py-[5px] cursor-text ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+            disabled && "opacity-50 cursor-default"
+          )}
+          aria-disabled={disabled}
+          onMouseDown={(e) => {
+            if (disabled || e.target !== e.currentTarget) return;
+            e.preventDefault();
+            inputRef.current?.focus();
+            setOpen(true);
+          }}
+        >
+          {selected.map((option) => (
+            <Badge
+              key={`option-${option.id}`}
+              variant="secondary"
+              className="min-w-0 max-w-full text-sm text-foreground font-normal rounded"
+            >
+              <span className="truncate" title={option.name}>
                 {option.name}
-                {!disabled && (
-                  <button
-                    className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    onKeyDown={(e) =>
-                      e.key === "Enter" && handleUnselect(option)
-                    }
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onClick={() => handleUnselect(option)}
-                    aria-label={`Remove ${option.name}`}
-                  >
-                    <X aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
-                  </button>
-                )}
-              </Badge>
-            ))}
-          </div>
-        )}
+              </span>
+              {!disabled && (
+                <button
+                  type="button"
+                  className="ml-1 shrink-0 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  onKeyDown={(e) =>
+                    e.key === "Enter" && handleUnselect(option)
+                  }
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onClick={() => handleUnselect(option)}
+                  aria-label={`Remove ${option.name}`}
+                >
+                  <X aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                </button>
+              )}
+            </Badge>
+          ))}
 
-        <PopoverTrigger asChild>
-          <Input
-            ref={inputRef}
-            value={
-              inputValue ? inputValue : selected.length > 0 ? "" : placeholder
-            }
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder={placeholder}
-            aria-label={placeholder}
-            className={cn(
-              "flex-1 text-left leading-none bg-transparent outline-none border-none focus:shadow-none text-muted-foreground px-3 py-3",
-              inputClassName
-            )}
-            aria-expanded={open}
-            onKeyDown={handleKeyDown}
-            disabled={disabled}
-          />
-        </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] max-h-[--radix-popover-content-available-height] p-0">
-          <Command>
-            <CommandInput
-              placeholder={searchPlaceholder}
-              className="outline-none border-none focus:shadow-none px-0"
+          <PopoverTrigger asChild>
+            <Input
+              ref={inputRef}
+              value={
+                inputValue ? inputValue : selected.length > 0 ? "" : placeholder
+              }
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder={placeholder}
+              aria-label={placeholder}
+              className={cn(
+                "h-7 min-w-[2.5rem] flex-1 basis-10 p-0 text-left leading-none bg-transparent outline-none border-none shadow-none focus:shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-muted-foreground",
+                inputClassName
+              )}
+              aria-expanded={open}
+              onKeyDown={handleKeyDown}
+              disabled={disabled}
             />
-            <CommandList>
-              <CommandEmpty>
-                <span className="text-muted-foreground">{noItems}</span>
-              </CommandEmpty>
-              <CommandGroup>
-                {selectables.map((option) => (
-                  <CommandItem
-                    key={option.id}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onSelect={() => {
-                      if (disabled) return;
-                      setInputValue("");
-                      setSelected((prev) => [...prev, option]);
-                    }}
-                    className="cursor-pointer"
+          </PopoverTrigger>
+        </div>
+      </PopoverAnchor>
+      <PopoverContent
+        align="start"
+        className="w-[--radix-popover-trigger-width] max-h-[--radix-popover-content-available-height] p-0"
+      >
+        <Command>
+          <CommandInput
+            placeholder={searchPlaceholder}
+            className="outline-none border-none focus:shadow-none px-0"
+          />
+          <CommandList>
+            <CommandEmpty>
+              <span className="text-muted-foreground">{noItems}</span>
+            </CommandEmpty>
+            <CommandGroup>
+              {selectables.map((option) => (
+                <CommandItem
+                  key={option.id}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onSelect={() => {
+                    if (disabled) return;
+                    setInputValue("");
+                    setSelected((prev) => [...prev, option]);
+                  }}
+                  className="cursor-pointer"
+                >
+                  {/* The list applies px-2 to every row with !important, so
+                      a padding on the row itself cannot carry the tree
+                      depth. Indent the label instead. */}
+                  <span
+                    style={
+                      option.depth
+                        ? { paddingLeft: `${option.depth * 16}px` }
+                        : undefined
+                    }
                   >
-                    {/* The list applies px-2 to every row with !important, so
-                        a padding on the row itself cannot carry the tree
-                        depth. Indent the label instead. */}
-                    <span
-                      style={
-                        option.depth
-                          ? { paddingLeft: `${option.depth * 16}px` }
-                          : undefined
-                      }
-                    >
-                      {option.name}
-                    </span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-    </div>
+                    {option.name}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

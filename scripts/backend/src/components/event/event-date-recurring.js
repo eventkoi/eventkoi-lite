@@ -31,10 +31,12 @@ import {
   recurrenceUntilWall,
 } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
-import { CheckCheck, Copy, MoveRight, Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { DateTime } from "luxon";
 import { memo, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { RangeArrow } from "@/components/range-arrow";
+import { CopyValueBox } from "@/components/copy-value-box";
 
 const WEEKDAY_NAMES = [
   __("Sunday", "eventkoi-lite"),
@@ -252,7 +254,6 @@ export const EventDateRecurring = memo(function EventDateRecurring({
 }) {
   const { event, setEvent } = useEventEditContext();
   const tbc = event?.tbc ?? false;
-  const [copyingIndex, setCopyingIndex] = useState(null);
   const rules = event.recurrence_rules || [];
   const { settings } = useSettings();
 
@@ -593,10 +594,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                     disabled={tbc}
                   />
 
-                  <MoveRight
-                    className="w-6 h-6 text-muted-foreground"
-                    strokeWidth={1.5}
-                  />
+                  <RangeArrow className="w-6 h-6 text-muted-foreground" />
 
                   <TimeInput
                     date={end}
@@ -671,13 +669,14 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 onChange={(e) =>
                   updateRule(index, "every", parseInt(e.target.value))
                 }
+                aria-label={__("Repeats every", "eventkoi-lite")}
                 className="w-16 h-9"
               />
               <Select
                 value={rule.frequency}
                 onValueChange={(val) => updateRule(index, "frequency", val)}
               >
-                <SelectTrigger className="w-[100px] h-9">
+                <SelectTrigger aria-label={__("Repeats every", "eventkoi-lite")} className="w-[100px] h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -753,7 +752,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                     updateRule(index, "month_day_rule", val)
                   }
                 >
-                  <SelectTrigger className="w-[220px] h-9">
+                  <SelectTrigger aria-label={__("On", "eventkoi-lite")} className="w-[220px] h-9">
                     <SelectValue placeholder={__("Pick rule", "eventkoi-lite")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -794,6 +793,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                       <Button
                         variant="outline"
                         role="combobox"
+                        aria-label={__("Select months", "eventkoi-lite")}
                         className={cn(
                           "min-w-[260px] w-full px-2 h-9 justify-start items-center overflow-x-auto whitespace-nowrap",
                           "scrollbar-hide appearance-none",
@@ -815,19 +815,10 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                                 >
                                   {MONTHS[i]}
                                   <span
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-label={sprintf(__("Remove %s", "eventkoi-lite"), MONTHS[i])}
+                                    aria-hidden="true"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       toggleItem(index, "months", i);
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter" || e.key === " ") {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        toggleItem(index, "months", i);
-                                      }
                                     }}
                                     className="ml-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring rounded-sm"
                                   >
@@ -873,7 +864,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                       updateRule(index, "month_day_rule", val)
                     }
                   >
-                    <SelectTrigger className="w-[220px] h-9">
+                    <SelectTrigger aria-label={__("On", "eventkoi-lite")} className="w-[220px] h-9">
                       <SelectValue placeholder={__("Pick rule", "eventkoi-lite")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -909,7 +900,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 value={rule.ends}
                 onValueChange={(val) => updateRule(index, "ends", val)}
               >
-                <SelectTrigger className="w-[100px] h-9">
+                <SelectTrigger aria-label={__("Ends", "eventkoi-lite")} className="w-[100px] h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -928,6 +919,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                     onChange={(e) =>
                       updateRule(index, "ends_after", parseInt(e.target.value))
                     }
+                    aria-label={__("Number of events", "eventkoi-lite")}
                     className="w-20 h-9"
                   />
                   <span className="text-sm text-muted-foreground">{__("events", "eventkoi-lite")}</span>
@@ -958,33 +950,13 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 {__("Recurring rule summary", "eventkoi-lite")}
               </label>
 
-              <div className="relative max-w-[450px]">
-                <Input
-                  type="text"
-                  readOnly
-                  value={getRecurringSummary(rule, wpTz)}
-                  className="w-full text-sm pr-[100px]"
-                />
-                <Button
-                  variant="secondary"
-                  type="button"
-                  className="absolute h-8 px-2 right-[5px] top-[4px] border-none cursor-pointer hover:bg-input text-sm"
-                  onClick={() => {
-                    setCopyingIndex(index); // See below hook
-                    navigator.clipboard.writeText(
-                      getRecurringSummary(rule, wpTz)
-                    );
-                    setTimeout(() => setCopyingIndex(null), 1200);
-                  }}
-                >
-                  {copyingIndex === index ? (
-                    <CheckCheck className="mr-2 h-4 w-4" />
-                  ) : (
-                    <Copy className="mr-2 h-4 w-4" />
-                  )}
-                  {copyingIndex === index ? __("Copied!", "eventkoi-lite") : __("Copy", "eventkoi-lite")}
-                </Button>
-              </div>
+              <CopyValueBox
+                value={getRecurringSummary(rule, wpTz)}
+                label={__("Recurring rule summary", "eventkoi-lite")}
+                className="max-w-[450px]"
+                inputClassName="w-full text-sm pr-[100px]"
+                buttonClassName="text-sm"
+              />
             </div>
             {showAttributes && (
               <ShortcodeBox

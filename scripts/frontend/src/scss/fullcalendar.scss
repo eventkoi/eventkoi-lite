@@ -75,6 +75,8 @@
     color: inherit;
   }
   .fc-daygrid-event {
+    // At least 24px tall: the WCAG 2.2 minimum size for something people tap.
+    min-height: 24px;
     border-radius: 0;
     border-top-width: 0;
     border-right-width: 0;
@@ -108,7 +110,7 @@
       color: #fff !important;
       border-radius: 8px !important;
       padding: 3px 8px;
-      min-height: 22px;
+      min-height: 24px;
       font-weight: 500;
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18) !important;
       .fc-event-main {
@@ -663,7 +665,7 @@
 
   .fc .fc-event-main,
   .fc .fc-daygrid-dot-event {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .fc-timegrid th.fc-day .fc-scrollgrid-sync-inner {

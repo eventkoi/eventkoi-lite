@@ -129,7 +129,7 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
   };
 
   return (
-    <header
+    <header role="none"
       style={{ top: "var(--wp-admin--admin-bar--height, 32px)" }}
       className={cn(
         "flex flex-wrap text-sm items-center border-b gap-x-6 gap-y-2 px-4 py-3 sm:px-8",
@@ -153,6 +153,26 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 z-50">
+            {/* On phones the receipt and refund buttons live here, so the bar
+                stays one row. */}
+            {isCompletedOrder ? (
+              <>
+                <DropdownMenuItem
+                  className="sm:hidden"
+                  onClick={handleResendReceipt}
+                  disabled={!order?.id || loading}
+                >
+                  {__("Resend receipt", "eventkoi-lite")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="sm:hidden"
+                  onClick={handleRefund}
+                  disabled={!paymentIntentId || loading}
+                >
+                  {__("Refund", "eventkoi-lite")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
             <DropdownMenuItem onClick={() => setConfirmArchiveOpen(true)}>
               {isArchived ? __("Unarchive", "eventkoi-lite") : __("Archive", "eventkoi-lite")}
             </DropdownMenuItem>
@@ -163,7 +183,7 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
           <>
             <Button
               variant="link"
-              className="font-normal text-foreground"
+              className="hidden sm:inline-flex font-normal text-foreground"
               onClick={handleResendReceipt}
               disabled={!order?.id || loading}
             >
@@ -172,7 +192,7 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
 
             <Button
               variant="link"
-              className="font-normal text-foreground"
+              className="hidden sm:inline-flex font-normal text-foreground"
               onClick={handleRefund}
               disabled={!paymentIntentId || loading}
             >

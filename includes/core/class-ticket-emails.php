@@ -316,12 +316,28 @@ class Ticket_Emails {
 			'[site_name]'           => get_bloginfo( 'name' ),
 		);
 
+		// [field:key] for the answers given on the RSVP form.
+		$answer_tags = 'rsvp' === $type ? Rsvps::get_answer_email_tags( $token ) : array();
+		$tags        = array_merge( $tags, $answer_tags );
+
 		$tags = apply_filters( 'eventkoi_reminder_email_tags', $tags, $attendee );
 
 		$subject = trim( (string) ( $settings['reminder_email_subject'] ?? '' ) );
 		$subject = '' !== $subject ? $subject : self::get_reminder_default_subject();
 		$subject = apply_filters( 'eventkoi_reminder_email_subject', $subject, $tags, $attendee );
-		$subject = self::replace_subject_tags( $subject, $tags );
+		// The subject is plain text, so answers go in unescaped there.
+		$subject = self::replace_subject_tags(
+			$subject,
+			array_merge(
+				$tags,
+				array_map(
+					static function ( $value ) {
+						return wp_specialchars_decode( (string) $value, ENT_QUOTES );
+					},
+					array_intersect_key( $answer_tags, $tags )
+				)
+			)
+		);
 
 		$body = trim( (string) ( $settings['reminder_email_template'] ?? '' ) );
 		$body = '' !== wp_strip_all_tags( $body ) ? $body : self::get_reminder_default_template();
@@ -1124,7 +1140,8 @@ class Ticket_Emails {
 			$replace[ $tag ] = is_scalar( $value ) ? (string) $value : '';
 		}
 
-		return strtr( Rsvps::without_empty_name_tags( $template, $replace ), $replace );
+		// A [field:key] tag with no answer behind it prints nothing.
+		return (string) preg_replace( '/\[field:[a-z0-9_-]+\]/', '', strtr( Rsvps::without_empty_name_tags( $template, $replace ), $replace ) );
 	}
 
 	/**

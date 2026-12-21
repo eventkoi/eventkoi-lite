@@ -1,5 +1,6 @@
 import { NewTabNote } from "@/components/new-tab-note";
 import apiRequest from "@wordpress/api-fetch";
+import { LoadError } from "@/components/empty-state/LoadError";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -43,32 +44,38 @@ function CalendarNameCell({ row }) {
     : { backgroundColor: color };
 
   return (
-    <div className="grid space-y-1">
-      <div className="flex gap-2 items-start text-foreground">
-        <span className="inline">
+    <div className="flex items-start gap-x-2 text-foreground min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
+      <span className="flex items-start gap-2 min-w-0">
+        <span className="flex h-5 items-center shrink-0">
           <span
             aria-hidden="true"
             style={dotStyle}
-            className="inline-block w-3 h-3 rounded-full shrink-0 mr-2 align-middle relative -top-0.5"
-          />
-          <a
-            href={url}
-            className="inline font-medium hover:underline hover:decoration-dotted underline-offset-4"
-          >
-            {row.getValue("name")}
-          </a>
-          <CalendarLinkIcon
-            url={row.original.url}
-            isDefaultCal={isDefaultCal}
-            calendarId={row.original.id}
+            className="inline-block w-3 h-3 rounded-full shrink-0"
           />
         </span>
-        {isDefaultCal && (
-          <Badge variant="outline" className="font-normal">
-            Default
-          </Badge>
-        )}
+        <a
+          href={url}
+          className="min-w-0 break-words line-clamp-2 font-medium hover:underline hover:decoration-dotted underline-offset-4"
+          title={row.getValue("name")}
+        >
+          {row.getValue("name")}
+        </a>
+      </span>
+      {isDefaultCal && (
+        <Badge
+          variant="outline"
+          className="shrink-0 -my-px bg-white hover:bg-white border-ring/25 font-normal"
+        >
+          {__("Default", "eventkoi-lite")}
+        </Badge>
+      )}
       </div>
+      <CalendarLinkIcon
+        url={row.original.url}
+        isDefaultCal={isDefaultCal}
+        calendarId={row.original.id}
+      />
     </div>
   );
 }
@@ -130,6 +137,7 @@ function ShortcodeCell({ row }) {
 const columns = [
   {
     accessorKey: "name",
+    meta: { cellClassName: "min-w-[12.5rem]" },
     header: ({ column }) => (
       <SortButton title={__("Calendar name", "eventkoi-lite")} column={column} />
     ),
@@ -141,7 +149,7 @@ const columns = [
     accessorKey: "slug",
     header: ({ column }) => <SortButton title={__("Slug", "eventkoi-lite")} column={column} />,
     cell: ({ row }) => (
-      <div className="text-foreground">{row.getValue("slug")}</div>
+      <div className="text-foreground whitespace-nowrap">{row.getValue("slug")}</div>
     ),
     filterFn: multiColumnSearch,
     sortingFn: "alphanumeric",
@@ -170,7 +178,7 @@ function CalendarLinkIcon({ url, isDefaultCal, calendarId }) {
       href={url || ""}
       target="_blank"
       rel="noopener noreferrer"
-      className="ms-2 text-muted-foreground hover:text-foreground shrink-0 eventkoi-calendar-link-icon"
+      className="ek-row-link ms-2 flex h-5 items-center text-muted-foreground hover:text-foreground shrink-0 eventkoi-calendar-link-icon"
       data-default-cal-link={isDefaultCal ? "true" : undefined}
       aria-label={__("View public calendar (opens in new tab)", "eventkoi-lite")}
       data-calendar-id={calendarId}
@@ -192,6 +200,7 @@ export function CalendarsOverview() {
 
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fetchResults = async () => {
     try {
@@ -204,8 +213,10 @@ export function CalendarsOverview() {
         ? response.filter((cal) => parseInt(cal.id, 10) === defaultCalId)
         : response;
       setData(filtered);
+      setLoadFailed(false);
     } catch (error) {
       console.error("Failed to load calendars:", error);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -226,20 +237,32 @@ export function CalendarsOverview() {
         </Heading>
         <AddButton title={__("Add calendar", "eventkoi-lite")} url="/calendars/add" locked />
       </div>
-      <DataTable
-        data={data}
-        columns={columns}
-        empty={__("No calendars are found.", "eventkoi-lite")}
-        base="calendars"
-        hideStatusFilters
-        isLoading={isLoading}
-        fetchResults={fetchResults}
-        hideCategories
-        hideDateRange
-        hideSearchBox
-        hideBottomBar
-        customTopLeft={() => null}
-      />
+      {loadFailed ? (
+        <LoadError
+          message={__("Failed to load calendars.", "eventkoi-lite")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setIsLoading(true);
+            fetchResults();
+          }}
+        />
+      ) : (
+        <DataTable
+          data={data}
+          columns={columns}
+          empty={__("No calendars found.", "eventkoi-lite")}
+          base="calendars"
+          hideStatusFilters
+          isLoading={isLoading}
+          fetchResults={fetchResults}
+          hideCategories
+          hideDateRange
+          hideSearchBox
+          hideBottomBar
+          hideToolbar
+          customTopLeft={() => null}
+        />
+      )}
       <ProLaunch
         headline={__("Upgrade to access Unlimited Calendars", "eventkoi-lite")}
         minimal

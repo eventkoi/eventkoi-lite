@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { useSettings } from "@/hooks/SettingsContext";
 import { getCurrencyOptions } from "@/lib/currencies";
 import { showToast, showToastError } from "@/lib/toast";
@@ -71,11 +70,10 @@ export function SettingsCurrency() {
   return (
     <Box>
       <div className="grid w-full">
-        <Panel variant="header">
+        <Panel variant="header" className="gap-1">
           <Heading level={3}>{__("Currency", "eventkoi-lite")}</Heading>
         </Panel>
-        <Separator />
-        <Panel className="gap-4">
+<Panel className="gap-8 pt-2">
           <div className="grid gap-2">
             <Label htmlFor="global-currency">{__("Select currency", "eventkoi-lite")}</Label>
             <Select

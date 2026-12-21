@@ -4,6 +4,7 @@ import { Heading } from "@/components/heading";
 import { Button } from "@/components/ui/button";
 import { useEventEditContext } from "@/hooks/EventEditContext";
 import { showToast, showToastError } from "@/lib/toast";
+import { useUnsavedChangesGuard } from "@/components/unsaved-changes";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 
@@ -136,50 +137,12 @@ export function EventMetaboxEmbed() {
     }
   }, [modal, modalHeight]);
 
-  // Leaving with edits still in the panel would drop them: they live in the
-  // embedded form until its own Save runs.
-  useEffect(() => {
-    if (!dirty) return undefined;
 
-    const onBeforeUnload = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
-
-  // Moving to another tab unmounts the panel, taking the embedded form with
-  // it, and that never reaches beforeunload. Catch the click before the
-  // router acts on it.
-  useEffect(() => {
-    if (!dirty) return undefined;
-
-    const onLinkCapture = (e) => {
-      const link = e.target?.closest?.("a[href]");
-      if (!link) return;
-
-      const href = link.getAttribute("href") || "";
-      const hashAt = href.indexOf("#/");
-      if (hashAt < 0) return;
-      if (href.slice(hashAt) === window.location.hash) return;
-
-      const leave = window.confirm(
-        __(
-          "The plugin fields have unsaved changes. Leave this tab and lose them?",
-          "eventkoi-lite"
-        )
-      );
-      if (!leave) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-
-    document.addEventListener("click", onLinkCapture, true);
-    return () => document.removeEventListener("click", onLinkCapture, true);
-  }, [dirty]);
+  // Edits live in the embedded form until its own Save runs: ask before a
+  // link, a reload or leaving the page drops them.
+  const { dialog: leaveDialog } = useUnsavedChangesGuard(dirty, {
+    description: __("The plugin fields have unsaved changes.", "eventkoi-lite"),
+  });
 
   const src = baseUrl
     ? baseUrl + (baseUrl.includes("?") ? "&" : "?") + "ek_embed=1"
@@ -222,7 +185,7 @@ export function EventMetaboxEmbed() {
 
   return (
     <Box container className="gap-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
         <div className="grid gap-1">
           <div className="flex items-center gap-2">
             <Heading level={3}>
@@ -296,6 +259,7 @@ export function EventMetaboxEmbed() {
           </Button>
         </div>
       )}
+      {leaveDialog}
     </Box>
   );
 }

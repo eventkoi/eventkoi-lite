@@ -52,7 +52,7 @@ export function SettingsFieldGroups() {
                 disabled
               >
                 <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                {__("Add Group", "eventkoi-lite")}
+                {__("Add group", "eventkoi-lite")}
               </Button>
             </div>
 

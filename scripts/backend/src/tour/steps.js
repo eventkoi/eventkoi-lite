@@ -79,10 +79,15 @@ export const STEPS = {
     anchor: () => "#toplevel_page_eventkoi > a",
     placement: "right",
     title: __("Welcome to EventKoi! 👋", "eventkoi-lite"),
-    body: __(
-      "To get you started, I’ve created a short tour to help you publish your first event and get familiar with our features.",
-      "eventkoi-lite"
-    ),
+    body: (window.eventkoiTour || {}).setupUrl
+      ? __(
+          "To get you started, activate your license first. Then I’ll take you on a short tour to publish your first event and get familiar with our features.",
+          "eventkoi-lite"
+        )
+      : __(
+          "To get you started, I’ve created a short tour to help you publish your first event and get familiar with our features.",
+          "eventkoi-lite"
+        ),
   },
   2: {
     on: isEventsList,
@@ -147,6 +152,8 @@ export const STEPS = {
   8: {
     on: isDemoEditor,
     anchor: () => submenu("calendars"),
+    // Phones hide the WordPress menu: go there from the card instead.
+    goTo: "/calendars",
     placement: "right",
     click: true,
     highlight: true,
@@ -165,8 +172,14 @@ export const STEPS = {
   },
   10: {
     on: isCalendarsList,
+    // The default calendar when it is on this page, else the first one.
+    // A selector list matches in page order, so pick the default first.
     anchor: () =>
-      '[data-ek-tour="calendar-link"][data-default-cal-link="true"], [data-ek-tour="calendar-link"]',
+      document.querySelector(
+        '[data-ek-tour="calendar-link"][data-default-cal-link="true"]'
+      )
+        ? '[data-ek-tour="calendar-link"][data-default-cal-link="true"]'
+        : '[data-ek-tour="calendar-link"]',
     placement: "right",
     click: true,
     highlight: true,
@@ -178,6 +191,7 @@ export const STEPS = {
   12: {
     on: isCalendarsList,
     anchor: () => submenu("settings"),
+    goTo: "/settings",
     placement: "right",
     click: true,
     highlight: true,

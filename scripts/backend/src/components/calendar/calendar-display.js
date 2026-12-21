@@ -21,10 +21,10 @@ export function CalendarDisplay({ calendar, setCalendar }) {
         className="pt-1"
       >
         <TabsList className="border border-input rounded-lg">
-          <TabsTrigger value="calendar" className="rounded-lg">
+          <TabsTrigger aria-controls={undefined} value="calendar" className="rounded-lg">
             {__("Calendar", "eventkoi-lite")}
           </TabsTrigger>
-          <TabsTrigger value="list" className="rounded-lg">
+          <TabsTrigger aria-controls={undefined} value="list" className="rounded-lg">
             {__("List", "eventkoi-lite")}
           </TabsTrigger>
         </TabsList>

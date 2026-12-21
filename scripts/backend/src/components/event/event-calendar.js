@@ -93,7 +93,7 @@ export function EventCalendar({ disabled = false }) {
         <MultiSelect
           options={items}
           placeholder={__("Select calendar(s)", "eventkoi-lite")}
-          noItems={__("No calendars are found.", "eventkoi-lite")}
+          noItems={__("No calendars found.", "eventkoi-lite")}
           searchPlaceholder={__("Search calendars", "eventkoi-lite")}
           value={selected}
           onSelectionChange={setCalendars}

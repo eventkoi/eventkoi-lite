@@ -11,18 +11,21 @@ export function EventNavBack() {
   const location = useLocation();
 
   const isEditingInstance = location.pathname.includes("/instances/edit/");
+  // A new event is saved as a draft right away, so it has an ID before the
+  // person has finished adding it: the route says what they are doing.
+  const isAdding = /^\/events\/add(\/|$)/.test(location.pathname);
   const heading = isEditingInstance
     ? __("Edit event instance", "eventkoi-lite")
-    : event?.id > 0
+    : event?.id > 0 && !isAdding
     ? __("Edit event", "eventkoi-lite")
     : __("Add event", "eventkoi-lite");
 
   return (
-    <div className="flex flex-col gap-[1px] flex-shrink-0 min-w-0 overflow-hidden">
+    <div className="ek-bar-title flex flex-row items-center gap-1 sm:flex-col sm:items-start sm:gap-[1px] min-w-0 overflow-hidden sm:flex-shrink-0">
       {/* Desktop breadcrumb (hidden on small screens) */}
       <div className="flex items-center gap-1 text-muted-foreground text-sm font-normal">
         {isEditingInstance ? (
-          <div className="hidden md:flex items-center gap-2 pl-6">
+          <div className="hidden xl:flex items-center gap-2 pl-6">
             <Link
               to="/events"
               className="text-foreground hover:underline flex items-center gap-1"
@@ -45,9 +48,15 @@ export function EventNavBack() {
             className="p-0 h-auto text-muted-foreground font-normal"
             asChild
           >
-            <Link to="/events">
-              <ChevronLeft className="mr-2 h-4 w-4" />
-              {__("Back to all events", "eventkoi-lite")}
+            <Link
+              to="/events"
+              aria-label={__("Back to all events", "eventkoi-lite")}
+              className="min-h-[32px] min-w-[32px] justify-start sm:min-h-0 sm:min-w-0 text-foreground sm:text-muted-foreground"
+            >
+              <ChevronLeft className="h-5 w-5 sm:mr-2 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {__("Back to all events", "eventkoi-lite")}
+              </span>
             </Link>
           </Button>
         )}
@@ -55,7 +64,7 @@ export function EventNavBack() {
 
       {/* Mobile back link (only visible on small screens) */}
       {isEditingInstance && (
-        <div className="flex sm:hidden items-center text-sm text-muted-foreground font-normal pl-0">
+        <div className="flex xl:hidden items-center text-sm text-muted-foreground font-normal pl-0">
           <Link
             to={`/events/${event?.id}/instances`}
             className="hover:underline flex items-center gap-1"
@@ -70,10 +79,11 @@ export function EventNavBack() {
       <div>
         <Heading
           level={3}
+          pageTitle
           className={
             isEditingInstance
-              ? "mt-[2px] pl-2 md:pl-6 truncate"
-              : "mt-[2px] pl-6 truncate"
+              ? "mt-[2px] pl-2 xl:pl-6 truncate"
+              : "mt-[2px] min-w-0 sm:pl-6 truncate"
           }
         >
           {heading}

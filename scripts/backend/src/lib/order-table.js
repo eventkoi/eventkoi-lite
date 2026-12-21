@@ -94,7 +94,7 @@ export function createOrderColumns({ includeEventColumn = false } = {}) {
           <div className={cn("text-foreground")}>
             <a
               href={url}
-              className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+              className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
               title={orderId}
             >
               {getDisplayOrderId(orderId)}
@@ -227,7 +227,7 @@ export function createOrderColumns({ includeEventColumn = false } = {}) {
       accessorKey: "created_at",
       header: ({ column }) => <SortButton title={__("Order date", "eventkoi-lite")} column={column} />,
       cell: ({ row }) => (
-        <div className="text-foreground whitespace-pre-line">
+        <div className="text-foreground whitespace-pre">
           {formatWPtime(row.original.created_at)}
         </div>
       ),

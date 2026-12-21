@@ -8,7 +8,7 @@ import { EventLocation } from "@/components/event/event-location";
 import { EventExcerpt } from "@/components/event/event-excerpt";
 import { EventMetaboxEmbed } from "@/components/event/event-metabox-embed";
 import { EventName } from "@/components/event/event-name";
-import { EventSlug } from "@/components/event/event-slug";
+import { EventPermalink } from "@/components/event/event-slug";
 import { EventTemplate } from "@/components/event/event-template";
 import { AttendanceModeSelector } from "@/components/event/attendance-mode-selector";
 import { Heading } from "@/components/heading";
@@ -28,36 +28,39 @@ export function EventEditMain() {
 
   return (
     <div className="flex flex-col w-full gap-8">
-      <Box container className="flex flex-col gap-4">
-        <div className="flex flex-col md:flex-row items-start justify-between gap-4">
-          <EventName />
-          <div className="flex items-center min-w-[170px] justify-between gap-[10px]">
-            <Label htmlFor="show-attrs" className="font-normal text-[12px]">
-              <div className="leading-[15px] flex gap-1 md:block">
-                <div>{__("Show block attributes", "eventkoi-lite")}</div>
-                <div>{__("and shortcodes", "eventkoi-lite")}</div>
-              </div>
-            </Label>
-            <Switch
-              id="show-attrs"
-              checked={showAttributes}
-              onCheckedChange={setShowAttributes}
+      {/* A page-wide view option: it shows the shortcode boxes in every card. */}
+      <div className="flex justify-end -mb-4">
+        <div className="flex items-center gap-2">
+          <Label
+            htmlFor="show-attrs"
+            className="font-normal text-[12px] text-muted-foreground"
+          >
+            {__("Show block attributes", "eventkoi-lite")}{" "}
+            {__("and shortcodes", "eventkoi-lite")}
+          </Label>
+          <Switch
+            id="show-attrs"
+            checked={showAttributes}
+            onCheckedChange={setShowAttributes}
+          />
+        </div>
+      </div>
+
+      <Box container className="flex flex-col gap-3">
+        <EventName />
+        <EventPermalink />
+        <div className="pt-3">
+          <EventExcerpt />
+        </div>
+        {showAttributes && (
+          <div className="text-sm text-muted-foreground">
+            <ShortcodeBox
+              attribute="event_excerpt"
+              data="excerpt"
+              eventId={event?.id}
             />
           </div>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-start sm:gap-6 [&>*]:flex-1 [&>*]:min-w-0">
-          <EventSlug />
-          <EventExcerpt />
-          {showAttributes && (
-            <div className="text-sm text-muted-foreground -mt-6">
-              <ShortcodeBox
-                attribute="event_excerpt"
-                data="excerpt"
-                eventId={event?.id}
-              />
-            </div>
-          )}
-        </div>
+        )}
       </Box>
 
       {/* Event Date */}
@@ -90,7 +93,7 @@ export function EventEditMain() {
       </Box>
 
       {/* Additional details */}
-      <Box container className="gap-10">
+      <Box container className="gap-8">
         <Heading level={3}>{__("Additional details", "eventkoi-lite")}</Heading>
         <EventImage />
         {showAttributes && (

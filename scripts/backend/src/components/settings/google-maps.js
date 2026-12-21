@@ -8,7 +8,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { showToast, showToastError } from "@/lib/toast";
 import apiRequest from "@wordpress/api-fetch";
 import { __ } from "@wordpress/i18n";
@@ -95,11 +94,10 @@ export function SettingsGoogleMaps({ settings, setSettings }) {
   return (
     <Box>
       <div className="grid w-full">
-        <Panel variant="header">
+        <Panel variant="header" className="gap-1">
           <Heading level={3}>{__("Google maps", "eventkoi-lite")}</Heading>
         </Panel>
-        <Separator />
-        <Panel className="gap-6">
+<Panel className="gap-8 pt-2">
           <Alert className="flex items-center gap-x-4 bg-gray-50 border-border">
             <div className="shrink-0">
               <Info className="h-4 w-4 text-muted-foreground" />
@@ -127,7 +125,7 @@ export function SettingsGoogleMaps({ settings, setSettings }) {
             </Button>
           </Alert>
 
-          <div className="flex flex-col items-start gap-1.5">
+          <div className="grid gap-2">
             <Label htmlFor="ek-gmap-api-key">{__("Google API key", "eventkoi-lite")}</Label>
             <Input
               type="password"
