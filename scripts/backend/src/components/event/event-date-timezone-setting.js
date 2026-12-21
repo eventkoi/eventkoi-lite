@@ -99,7 +99,7 @@ export function EventDateTimezoneSetting({ event, setEvent, className }) {
                 value={override || SITE_TIMEZONE}
                 onValueChange={setOverride}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label={__("Select a timezone", "eventkoi-lite")}>
                   <SelectValue
                     placeholder={__("Select a timezone", "eventkoi-lite")}
                   />

@@ -27,7 +27,20 @@ import { useEffect, useRef, useState } from "react";
 function nameTimeAxisHeader(root) {
   root?.querySelectorAll?.("th.fc-timegrid-axis").forEach((cell) => {
     cell.removeAttribute("aria-hidden");
-    cell.setAttribute("aria-label", __("Time", "eventkoi-lite"));
+    if (cell.querySelector(".ek-sr-time")) return;
+    const text = document.createElement("span");
+    text.className = "ek-sr-time";
+    text.textContent = __("Time", "eventkoi-lite");
+    Object.assign(text.style, {
+      position: "absolute",
+      width: "1px",
+      height: "1px",
+      margin: "-1px",
+      overflow: "hidden",
+      clip: "rect(0, 0, 0, 0)",
+      whiteSpace: "nowrap",
+    });
+    cell.appendChild(text);
   });
 }
 

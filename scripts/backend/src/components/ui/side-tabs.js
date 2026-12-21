@@ -15,6 +15,7 @@ export function SideTabs({
 	className = SIDE_TABS_CONTAINER_CLASS,
 	itemClassName = SIDE_TABS_ITEM_CLASS,
 	as = "nav",
+	label,
 }) {
 	if (!Array.isArray(items) || items.length === 0) {
 		return null;
@@ -22,7 +23,7 @@ export function SideTabs({
 
 	return createElement(
 		as,
-		{ className },
+		{ className, "aria-label": as === "nav" ? label : undefined },
 		items.map( ( item ) => {
 			const active = isActive ? isActive( item ) : false;
 			const base = item.itemClassName || itemClassName;

@@ -8,7 +8,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import {
   Popover,
@@ -16,10 +15,19 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCommandState } from "cmdk";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTimezoneLabel, safeNormalizeTimeZone } from "@/lib/date-utils";
 import { groupTimezones } from "@/lib/utils";
 import { useState } from "react";
+
+
+// A plain line between regions. The list may only hold options and groups,
+// and like the old separator it hides while searching.
+function GroupDivider() {
+  const search = useCommandState((state) => state.search);
+  return search ? null : <div className="-mx-1 h-px bg-border" />;
+}
 
 export function TimezonePicker({
   timezone,
@@ -59,6 +67,7 @@ export function TimezonePicker({
       <PopoverContent
         align={isMobile ? "start" : "end"}
         className="!z-[2147483647] p-0 w-[280px] !border border-border border-solid border-[1px] !bg-white !opacity-100"
+        aria-label={__("Select a timezone", "eventkoi-lite")}
       >
         <Command>
           {/* Tabs ABOVE the search input */}
@@ -70,13 +79,13 @@ export function TimezonePicker({
               className="w-full bg-muted"
             >
               <TabsList className="flex bg-muted px-2 gap-2 shadow-none rounded-none">
-                <TabsTrigger
+                <TabsTrigger aria-controls={undefined}
                   value="12"
                   className="rounded-sm bg-muted text-foreground hover:text-foreground flex-1 data-[state=active]:hover:text-primary-foreground data-[state=active]:font-semibold shadow-none border-none cursor-pointer"
                 >
                   {__("12hr (AM/PM)", "eventkoi-lite")}
                 </TabsTrigger>
-                <TabsTrigger
+                <TabsTrigger aria-controls={undefined}
                   value="24"
                   className="rounded-sm bg-muted text-foreground hover:text-foreground flex-1 data-[state=active]:hover:text-primary-foreground data-[state=active]:font-semibold shadow-none border-none cursor-pointer"
                 >
@@ -131,7 +140,7 @@ export function TimezonePicker({
                 </CommandGroup>
 
                 {/* Only add separator if not last group */}
-                {index < array.length - 1 && <CommandSeparator />}
+                {index < array.length - 1 && <GroupDivider />}
               </div>
             ))}
           </CommandList>

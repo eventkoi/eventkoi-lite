@@ -677,7 +677,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
               onValueChange={setTicketId}
               disabled={isLoadingTickets}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={__("Ticket type", "eventkoi-lite")}>
                 <SelectValue
                   placeholder={
                     isLoadingTickets
@@ -2242,7 +2242,7 @@ export function EventEditAttendees() {
                 <div className="text-foreground">
                   <a
                     href={`${window.location.origin}/wp-admin/admin.php?page=wc-orders&action=edit&id=${wcMatch[1]}`}
-                    className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+                    className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
                     title={`WooCommerce Order #${wcMatch[1]}`}
                     target="_self"
                   >
@@ -2260,7 +2260,7 @@ export function EventEditAttendees() {
               <div className="text-foreground">
                 <Link
                   to={`/tickets/orders/${encodeURIComponent(routeId)}`}
-                  className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+                  className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
                   title={label}
                 >
                   {label}
@@ -2440,7 +2440,7 @@ export function EventEditAttendees() {
                 value={instanceTs || ""}
                 onValueChange={(value) => setInstanceTs(value)}
               >
-                <SelectTrigger className="w-full sm:w-[320px]">
+                <SelectTrigger aria-label={__("Select instance", "eventkoi-lite")} className="w-full sm:w-[320px]">
                   <SelectValue placeholder={__("Select instance", "eventkoi-lite")} />
                 </SelectTrigger>
                 <SelectContent>

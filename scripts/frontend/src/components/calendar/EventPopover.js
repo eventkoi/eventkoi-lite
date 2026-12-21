@@ -667,7 +667,7 @@ export function EventPopover({
               id="eventkoi-event-popover-title"
               data-event-popover-title
               href={eventPageUrl || event.url}
-              className="text-base font-semibold leading-snug text-foreground no-underline hover:underline line-clamp-2 block"
+              className="text-base font-semibold leading-snug text-foreground no-underline hover:underline line-clamp-2 block min-h-[24px]"
             >
               {event.title}
             </a>

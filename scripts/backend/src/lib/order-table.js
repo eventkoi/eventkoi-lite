@@ -94,7 +94,7 @@ export function createOrderColumns({ includeEventColumn = false } = {}) {
           <div className={cn("text-foreground")}>
             <a
               href={url}
-              className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+              className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
               title={orderId}
             >
               {getDisplayOrderId(orderId)}

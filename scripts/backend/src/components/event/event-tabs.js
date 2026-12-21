@@ -94,7 +94,10 @@ export function EventTabs() {
       label={__("Event menu", "eventkoi-lite")}
       className="md:sticky md:top-[120px] self-start"
     >
-    <div className="grid gap-2 text-sm text-muted-foreground">
+    <nav
+      aria-label={__("Event menu", "eventkoi-lite")}
+      className="grid gap-2 text-sm text-muted-foreground"
+    >
       {items.map((item) => {
         const isActiveView = activeView === item.key ||
           (item.key === "rsvp" && activeView === "attendees") ||
@@ -120,6 +123,7 @@ export function EventTabs() {
                 disabled: item.disabled,
               }]}
               isActive={(tabItem) => isActiveView}
+              as="div"
             />
             {showChildren && childItems.length > 0 && (
               <SideTabs
@@ -135,7 +139,7 @@ export function EventTabs() {
           </div>
         );
       })}
-    </div>
+    </nav>
     </CollapsibleSideNav>
   );
 }

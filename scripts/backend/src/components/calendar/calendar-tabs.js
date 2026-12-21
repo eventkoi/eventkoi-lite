@@ -21,7 +21,10 @@ export function CalendarTabs({ calendar, setCalendar, location }) {
       currentLabel={current?.title || "Main"}
       label={__("Calendar menu", "eventkoi-lite")}
     >
-    <nav className="grid gap-1 text-sm text-muted-foreground">
+    <nav
+      aria-label={__("Calendar menu", "eventkoi-lite")}
+      className="grid gap-1 text-sm text-muted-foreground"
+    >
       {tabs.map(function (item, i) {
         let activeTabClass = "font-medium px-3 py-3 rounded-lg";
         if (parent && view && view === item.name) {

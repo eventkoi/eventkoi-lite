@@ -135,9 +135,12 @@ export function SettingsTabs({ settings, setSettings, location }) {
       currentLabel={currentLabel}
       label={__("Settings menu", "eventkoi-lite")}
     >
-      <div className="grid gap-2 text-sm text-muted-foreground">
+      <nav
+        aria-label={__("Settings menu", "eventkoi-lite")}
+        className="grid gap-2 text-sm text-muted-foreground"
+      >
         {visibleTabs.map((item) => renderItem(item))}
-      </div>
+      </nav>
     </CollapsibleSideNav>
   );
 }

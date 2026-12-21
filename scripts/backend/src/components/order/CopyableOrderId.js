@@ -27,8 +27,8 @@ export function CopyableOrderId({ id }) {
             type="button"
             onClick={handleCopy}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
-            aria-label={__("Copy order ID", "eventkoi-lite")}
           >
+            <span className="sr-only">{__("Copy order ID", "eventkoi-lite")} </span>
             <span className="max-w-full break-all text-left font-mono">
               {id}
             </span>

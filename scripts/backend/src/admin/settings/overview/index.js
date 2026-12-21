@@ -590,13 +590,13 @@ export function SettingsOverview() {
                 className="w-full max-w-[350px]"
               >
                 <TabsList className="border border-input rounded-lg w-full flex">
-                  <TabsTrigger
+                  <TabsTrigger aria-controls={undefined}
                     value="12"
                     className="flex-1 rounded-lg text-center"
                   >
                     {__("12-hour (AM/PM) clock", "eventkoi-lite")}
                   </TabsTrigger>
-                  <TabsTrigger
+                  <TabsTrigger aria-controls={undefined}
                     value="24"
                     className="flex-1 rounded-lg text-center"
                   >

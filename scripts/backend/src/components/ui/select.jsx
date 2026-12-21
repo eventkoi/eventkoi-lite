@@ -12,10 +12,41 @@ const SelectGroup = SelectPrimitive.Group;
 
 const SelectValue = SelectPrimitive.Value;
 
+// A select trigger is a combobox, which takes no name from the value it shows.
+// When a visible <label for> points at it, that label becomes its name.
+function useLabelFromFor(node, props) {
+  React.useEffect(() => {
+    const el = node.current;
+    if (!el || props["aria-label"] || props["aria-labelledby"] || !el.id) {
+      return;
+    }
+    const label = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    if (!label) {
+      return;
+    }
+    if (!label.id) {
+      label.id = `${el.id}-label`;
+    }
+    el.setAttribute("aria-labelledby", label.id);
+  });
+}
+
 const SelectTrigger = React.forwardRef(
-  ({ className, children, ...props }, ref) => (
+  ({ className, children, ...props }, ref) => {
+    const node = React.useRef(null);
+    useLabelFromFor(node, props);
+    const setRef = React.useCallback(
+      (el) => {
+        node.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      },
+      [ref]
+    );
+
+    return (
     <SelectPrimitive.Trigger
-      ref={ref}
+      ref={setRef}
       className={cn(
         "flex h-10 w-full items-center gap-4 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         className
@@ -31,7 +62,8 @@ const SelectTrigger = React.forwardRef(
         )}
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
-  )
+    );
+  }
 );
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 

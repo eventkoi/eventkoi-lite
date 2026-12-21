@@ -676,7 +676,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 value={rule.frequency}
                 onValueChange={(val) => updateRule(index, "frequency", val)}
               >
-                <SelectTrigger className="w-[100px] h-9">
+                <SelectTrigger aria-label={__("Repeats every", "eventkoi-lite")} className="w-[100px] h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -752,7 +752,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                     updateRule(index, "month_day_rule", val)
                   }
                 >
-                  <SelectTrigger className="w-[220px] h-9">
+                  <SelectTrigger aria-label={__("On", "eventkoi-lite")} className="w-[220px] h-9">
                     <SelectValue placeholder={__("Pick rule", "eventkoi-lite")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -793,6 +793,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                       <Button
                         variant="outline"
                         role="combobox"
+                        aria-label={__("Select months", "eventkoi-lite")}
                         className={cn(
                           "min-w-[260px] w-full px-2 h-9 justify-start items-center overflow-x-auto whitespace-nowrap",
                           "scrollbar-hide appearance-none",
@@ -814,19 +815,10 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                                 >
                                   {MONTHS[i]}
                                   <span
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-label={sprintf(__("Remove %s", "eventkoi-lite"), MONTHS[i])}
+                                    aria-hidden="true"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       toggleItem(index, "months", i);
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter" || e.key === " ") {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        toggleItem(index, "months", i);
-                                      }
                                     }}
                                     className="ml-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring rounded-sm"
                                   >
@@ -872,7 +864,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                       updateRule(index, "month_day_rule", val)
                     }
                   >
-                    <SelectTrigger className="w-[220px] h-9">
+                    <SelectTrigger aria-label={__("On", "eventkoi-lite")} className="w-[220px] h-9">
                       <SelectValue placeholder={__("Pick rule", "eventkoi-lite")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -908,7 +900,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                 value={rule.ends}
                 onValueChange={(val) => updateRule(index, "ends", val)}
               >
-                <SelectTrigger className="w-[100px] h-9">
+                <SelectTrigger aria-label={__("Ends", "eventkoi-lite")} className="w-[100px] h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

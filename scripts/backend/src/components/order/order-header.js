@@ -129,7 +129,7 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
   };
 
   return (
-    <header
+    <header role="none"
       style={{ top: "var(--wp-admin--admin-bar--height, 32px)" }}
       className={cn(
         "flex flex-wrap text-sm items-center border-b gap-x-6 gap-y-2 px-4 py-3 sm:px-8",

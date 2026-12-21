@@ -9,7 +9,7 @@ export function EventHeader() {
   const { event, setEvent } = useEventEditContext();
 
   return (
-    <header
+    <header role="none"
       data-ek-tour="event-header"
       style={{ top: "var(--wp-admin--admin-bar--height, 32px)" }}
       className={cn(

@@ -109,7 +109,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
             <div className={cn("text-foreground")}>
               <a
                 href={`${window.location.origin}/wp-admin/admin.php?page=wc-orders&action=edit&id=${wcMatch[1]}`}
-                className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+                className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
                 title={`WooCommerce Order #${wcMatch[1]}`}
                 target="_self"
               >
@@ -123,7 +123,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           <div className={cn("text-foreground")}>
             <a
               href={`#/tickets/orders/${encodeURIComponent(orderId)}`}
-              className="font-medium hover:underline hover:decoration-dotted underline-offset-4"
+              className="inline-block py-1 -my-1 font-medium hover:underline hover:decoration-dotted underline-offset-4"
               title={orderId}
             >
               {getDisplayOrderId(orderId)}

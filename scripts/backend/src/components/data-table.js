@@ -274,7 +274,9 @@ export function DataTable({
                   return (
                     <TableHead
                       key={header.id}
-                      aria-label={emptyHeaderNames[header.id]}
+                      aria-label={
+                        header.id === "select" ? emptyHeaderNames.select : undefined
+                      }
                       style={
                         isTitleColumn && titleColumnWidth
                           ? {
@@ -319,6 +321,11 @@ export function DataTable({
                             header.column.columnDef.header,
                             header.getContext()
                           )}
+                      {header.id === "actions" && (
+                        <span className="sr-only">
+                          {emptyHeaderNames.actions}
+                        </span>
+                      )}
                     </TableHead>
                   );
                 })}

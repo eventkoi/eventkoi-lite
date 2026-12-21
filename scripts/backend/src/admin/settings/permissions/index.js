@@ -93,7 +93,7 @@ export function SettingsPermissions() {
               <div className="space-y-2">
                 <Label>{__("User role", "eventkoi-lite")}</Label>
                 <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label={__("User role", "eventkoi-lite")} className="w-full">
                     <SelectValue placeholder={__("Select a role", "eventkoi-lite")} />
                   </SelectTrigger>
                   <SelectContent>

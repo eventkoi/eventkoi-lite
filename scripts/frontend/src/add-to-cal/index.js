@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { normalizeTimeZone } from "@/lib/date-utils";
 import { DateTime } from "luxon";
-import { useEffect } from "react";
+import { __ } from "@wordpress/i18n";
 import { createRoot } from "react-dom/client";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -498,18 +498,32 @@ function getEventLocationLine(event = {}) {
   return event.location_line || "";
 }
 
-export function AddToCal({ base, html }) {
+export function AddToCal({ html, mountEl = null }) {
   const { event } = window.eventkoi_params;
 
-  useEffect(() => {
-    if (base) {
-      base.style.padding = "0";
-      base.style.border = "none";
-    }
-  }, [base]);
+  // Keep the look of the link the button replaces.
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+  const link = doc.querySelector('a[href="#add-to-cal"]');
+  const innerHTML = link
+    ? link.innerHTML
+    : `+ ${__("Add to calendar", "eventkoi-lite")}`;
+  const className = link ? link.className : "";
+  const style = link ? link.getAttribute("style") || "" : "";
+  const styleObj = {};
+  if (style) {
+    style
+      .split(";")
+      .map((s) => s.split(":").map((v) => v.trim()))
+      .filter(([k, v]) => k && v)
+      .forEach(([key, value]) => {
+        const camelKey = key.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+        styleObj[camelKey] = value;
+      });
+  }
 
   const timezone = getDisplayTimezone(event);
-  const calendarOptions = getCalendarInstances(event, base).map((instance) => ({
+  const calendarOptions = getCalendarInstances(event, mountEl).map((instance) => ({
     instance,
     dates: getCalendarDates(instance, timezone),
   }));
@@ -556,9 +570,21 @@ export function AddToCal({ base, html }) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild className="border-none p-0 bg-transparent">
-        <div dangerouslySetInnerHTML={{ __html: html }} />
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={className}
+          style={styleObj}
+          // A button with visible text is named by that text. Only an
+          // icon-only button needs a label of its own.
+          aria-label={
+            String(innerHTML || "").replace(/<[^>]*>/g, "").trim()
+              ? undefined
+              : __("Add this event to your calendar", "eventkoi-lite")
+          }
+          dangerouslySetInnerHTML={{ __html: innerHTML }}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
@@ -593,10 +619,15 @@ export function AddToCal({ base, html }) {
 
 // Mount component for each matching element.
 document.querySelectorAll("a[href='#add-to-cal']").forEach((el) => {
-  const root = createRoot(el);
+  // The link is swapped for a real button, so the menu is not mounted inside
+  // a link and keyboard users get a button.
+  const wrapper = document.createElement("span");
+  wrapper.style.display = "contents";
+  el.replaceWith(wrapper);
+  const root = createRoot(wrapper);
   root.render(
     <ErrorBoundary>
-      <AddToCal base={el} html={el.outerHTML} />
+      <AddToCal html={el.outerHTML} mountEl={wrapper} />
     </ErrorBoundary>
   );
 });

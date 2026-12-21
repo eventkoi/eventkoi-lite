@@ -170,6 +170,13 @@
   }
 }
 
+/* A list narrower than 680px stacks each event, image on top at full width. */
+.eventkoi-front .ek-image.ek-image-stacked {
+  width: 100% !important;
+  flex-basis: auto !important;
+  max-width: none !important;
+}
+
 @media (min-width: 900px) {
   .eventkoi-front .ek-date-sm {
     display: none;

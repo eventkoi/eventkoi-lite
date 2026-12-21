@@ -1157,7 +1157,7 @@ function eventkoi_default_calendar_color() {
 	 *
 	 * @param string $color Default calendar color in hex format.
 	 */
-	return apply_filters( 'eventkoi_default_calendar_color', '#578CA7' );
+	return apply_filters( 'eventkoi_default_calendar_color', '#477C97' );
 }
 
 /**
