@@ -81,6 +81,12 @@ function place(anchor, placement, width, height) {
     arrowOffset: 0,
   });
 
+  // Small screens: a card that points at nothing sits as a sheet at the
+  // bottom, so the page header and what the step talks about stay visible.
+  if (vp.width < MOBILE && (!anchor || placement === "corner")) {
+    return { sheet: true, top: null, left: null, arrow: null, arrowOffset: 0 };
+  }
+
   if (!anchor) {
     return corner();
   }
@@ -147,6 +153,7 @@ function samePosition(a, b) {
   return (
     !!a &&
     !!b &&
+    !!a.sheet === !!b.sheet &&
     Math.round(a.top) === Math.round(b.top) &&
     Math.round(a.left) === Math.round(b.left) &&
     a.arrow === b.arrow &&

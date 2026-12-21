@@ -593,8 +593,38 @@
   font-weight: 500;
 }
 
+#eventkoi-tour-root .ek-tour-help-pill {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  background: var(--ek-tour-bg);
+  border: 1px solid var(--ek-tour-border);
+  border-radius: 20px;
+  box-shadow: var(--ek-tour-shadow);
+  color: var(--ek-tour-ink);
+  font-family: var(--ek-tour-font);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  animation: ek-tour-in 0.16s ease-out;
+}
+
+#eventkoi-tour-root .ek-tour-help-pill:focus-visible {
+  outline: 2px solid var(--ek-tour-ink);
+  outline-offset: 2px;
+}
+
 @media (max-width: 782px) {
-  #eventkoi-tour-root .ek-tour-help {
+  #eventkoi-tour-root .ek-tour-help,
+  #eventkoi-tour-root .ek-tour-help-pill {
     right: 12px;
     bottom: 12px;
   }
@@ -604,8 +634,32 @@
     bottom: 12px;
   }
 
+  /* Above the help button; higher only while the full help box is open. */
   #eventkoi-tour-root .ek-tour-resume--raised {
+    bottom: 64px;
+  }
+
+  #eventkoi-tour-root:has(.ek-tour-help) .ek-tour-resume--raised {
     bottom: 210px;
+  }
+
+  /* Cards that point at nothing: a sheet above the help button. */
+  #eventkoi-tour-root .ek-tour-pop--sheet {
+    top: auto !important;
+    left: 12px !important;
+    right: 12px;
+    bottom: 64px;
+    width: auto;
+    max-width: 420px;
+    margin-left: auto;
+  }
+
+  #eventkoi-tour-root:not(:has(.ek-tour-help-pill, .ek-tour-help)) .ek-tour-pop--sheet {
+    bottom: 12px;
+  }
+
+  #eventkoi-tour-root:has(.ek-tour-help) .ek-tour-pop--sheet {
+    bottom: 176px;
   }
 
   #eventkoi-tour-root .ek-tour-modal {

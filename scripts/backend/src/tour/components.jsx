@@ -39,6 +39,38 @@ function CloseButton({ onClick, label }) {
   );
 }
 
+// A bottom sheet is placed by the stylesheet; other cards by the measured
+// position next to their anchor.
+function sheetOrPosition(position) {
+  if (position?.sheet) return { visibility: "visible" };
+  return {
+    top: position?.top ?? -9999,
+    left: position?.left ?? -9999,
+    visibility: position ? "visible" : "hidden",
+  };
+}
+
+// Phones and small tablets, where WordPress collapses its admin menu.
+const SMALL_SCREEN = "(max-width: 782px)";
+
+function useSmallScreen() {
+  const query = () =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia(SMALL_SCREEN)
+      : null;
+  const [small, setSmall] = useState(() => !!query()?.matches);
+
+  useEffect(() => {
+    const list = query();
+    if (!list) return undefined;
+    const update = () => setSmall(list.matches);
+    list.addEventListener("change", update);
+    return () => list.removeEventListener("change", update);
+  }, []);
+
+  return small;
+}
+
 function Lines({ body }) {
   const lines = Array.isArray(body) ? body : [body];
   return (
@@ -79,12 +111,8 @@ export const Popover = forwardRef(function Popover(
   return (
     <div
       ref={ref}
-      className={`ek-tour-pop${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}`}
-      style={{
-        top: position?.top ?? -9999,
-        left: position?.left ?? -9999,
-        visibility: position ? "visible" : "hidden",
-      }}
+      className={`ek-tour-pop${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}${position?.sheet ? " ek-tour-pop--sheet" : ""}`}
+      style={sheetOrPosition(position)}
       role="dialog"
       aria-labelledby={`ek-tour-title-${step}`}
     >
@@ -150,12 +178,8 @@ export const WelcomePopover = forwardRef(function WelcomePopover(
   return (
     <div
       ref={ref}
-      className={`ek-tour-pop ek-tour-pop--welcome${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}`}
-      style={{
-        top: position?.top ?? -9999,
-        left: position?.left ?? -9999,
-        visibility: position ? "visible" : "hidden",
-      }}
+      className={`ek-tour-pop ek-tour-pop--welcome${position?.arrow ? ` ek-tour-pop--arrow-${position.arrow}` : ""}${position?.sheet ? " ek-tour-pop--sheet" : ""}`}
+      style={sheetOrPosition(position)}
       role="dialog"
       aria-labelledby="ek-tour-title-1"
     >
@@ -215,6 +239,28 @@ export function ResumeButton({ onClick, raised }) {
  */
 export function HelpBox() {
   const ctx = tourContext();
+  const small = useSmallScreen();
+  // Small screens start with a compact button, so the box does not cover the
+  // page; it opens on tap and closes back to the button.
+  const [open, setOpen] = useState(!small);
+
+  useEffect(() => {
+    setOpen(!small);
+  }, [small]);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="ek-tour-help-pill"
+        aria-expanded="false"
+        onClick={() => setOpen(true)}
+      >
+        <LogoIcon width="12" height="16" />
+        {__("Need more help?", "eventkoi-lite")}
+      </button>
+    );
+  }
 
   return (
     <aside className="ek-tour-help" aria-label={__("Need more help?", "eventkoi-lite")}>
@@ -224,7 +270,7 @@ export function HelpBox() {
           {__("Need more help?", "eventkoi-lite")}
         </span>
         <CloseButton
-          onClick={hideHelp}
+          onClick={small ? () => setOpen(false) : hideHelp}
           label={__("Close help", "eventkoi-lite")}
         />
       </div>

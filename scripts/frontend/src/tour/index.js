@@ -170,7 +170,7 @@ function helpLink(href, icon, label) {
   return link;
 }
 
-function buildHelpBox(tour) {
+function buildHelpBox(tour, onClose = null) {
   const box = el(
     "aside",
     {
@@ -231,7 +231,9 @@ function buildHelpBox(tour) {
     { type: "button", "aria-label": __("Close help", "eventkoi-lite") }
   );
   close.appendChild(lucide(ICONS.x, 15));
-  close.addEventListener("click", () => hideHelpBox(box));
+  close.addEventListener("click", () =>
+    onClose ? onClose() : hideHelpBox(box)
+  );
   head.appendChild(close);
   box.appendChild(head);
 
@@ -285,6 +287,36 @@ function buildContinueButton(tour) {
   return button;
 }
 
+function buildHelpPill(onOpen) {
+  const pill = el(
+    "button",
+    {
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      height: "40px",
+      margin: "0",
+      padding: "0 14px",
+      background: "#f7f7f7",
+      border: "1px solid #aaaaaa",
+      borderRadius: "20px",
+      boxShadow: "0 4px 10px rgba(0, 0, 0, 0.16)",
+      color: "#161616",
+      fontFamily: FONT,
+      fontSize: "14px",
+      fontWeight: "600",
+      lineHeight: "20px",
+      cursor: "pointer",
+      boxSizing: "border-box",
+    },
+    { type: "button", "aria-expanded": "false" }
+  );
+  pill.appendChild(logo());
+  pill.appendChild(document.createTextNode(__("Need more help?", "eventkoi-lite")));
+  pill.addEventListener("click", onOpen);
+  return pill;
+}
+
 function mount() {
   const tour = window.eventkoiTourFront;
   if (!tour || !tour.continueUrl || document.getElementById("eventkoi-tour-front")) {
@@ -312,9 +344,30 @@ function mount() {
     { id: "eventkoi-tour-front" }
   );
 
+  // Phones and small tablets: a compact help button that opens the box, so
+  // the box does not cover the page.
+  const small =
+    !!window.matchMedia && window.matchMedia("(max-width: 782px)").matches;
+  if (small) {
+    wrap.style.right = "12px";
+    wrap.style.bottom = "12px";
+  }
+
   wrap.appendChild(buildContinueButton(tour));
   if (!helpHidden()) {
-    wrap.appendChild(buildHelpBox(tour));
+    if (small) {
+      const showPill = (current) => {
+        const pill = buildHelpPill(() => {
+          const box = buildHelpBox(tour, () => showPill(box));
+          pill.replaceWith(box);
+        });
+        if (current) current.replaceWith(pill);
+        else wrap.appendChild(pill);
+      };
+      showPill(null);
+    } else {
+      wrap.appendChild(buildHelpBox(tour));
+    }
   }
 
   document.body.appendChild(wrap);
