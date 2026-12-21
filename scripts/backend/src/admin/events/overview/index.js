@@ -294,7 +294,7 @@ export function EventsOverview() {
       },
       {
         accessorKey: "title",
-        meta: { cellClassName: "min-w-[11rem] sm:min-w-[16rem]" },
+        meta: { cellClassName: "min-w-[12.5rem] sm:min-w-[16rem]" },
         header: ({ column }) => (
           <SortButton title={__("Event name", "eventkoi-lite")} column={column} />
         ),
@@ -302,8 +302,9 @@ export function EventsOverview() {
           const { id, wp_status, url } = row.original;
           return (
             <div className="grid space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-foreground min-w-0">
                 {/* Title + frontend link icon */}
+                <span className="ek-name-group flex items-start gap-2 min-w-0 max-w-full">
                 <a
                   href={`#/events/${parseInt(id, 10)}/main`}
                   className="min-w-0 font-medium hover:underline hover:decoration-dotted underline-offset-4 line-clamp-2 break-words"
@@ -316,7 +317,7 @@ export function EventsOverview() {
                 {url && (
                   <a
                     href={url}
-                    className="ms-2 text-muted-foreground hover:text-foreground shrink-0"
+                    className="ek-row-link ms-2 flex h-5 items-center text-muted-foreground hover:text-foreground shrink-0"
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
@@ -324,16 +325,17 @@ export function EventsOverview() {
                     <Link2 className="w-5 h-5 inline-block" />
                   <NewTabNote /></a>
                 )}
+                </span>
 
                 {/* Status badges inline with title */}
                 {["draft", "trash"].includes(wp_status) && (
-                  <Badge variant="outline" className="shrink-0 font-normal">
+                  <Badge variant="outline" className="shrink-0 -my-px font-normal">
                     {wp_status.charAt(0).toUpperCase() + wp_status.slice(1)}
                   </Badge>
                 )}
 
                 {row.original.date_type === "recurring" && (
-                  <span className="shrink-0 whitespace-nowrap text-xs font-normal px-2 py-0.5 rounded-full border border-[#D0E6FB] bg-[#F0F8FF] text-foreground">
+                  <span className="shrink-0 -my-px whitespace-nowrap text-xs font-normal px-2 py-0.5 rounded-full border border-[#D0E6FB] bg-[#F0F8FF] text-foreground">
                     Recurring
                   </span>
                 )}
@@ -488,6 +490,7 @@ export function EventsOverview() {
       },
       {
         accessorKey: "calendar",
+        meta: { cellClassName: "min-w-[9rem]" },
         header: () => <>{__("Calendar", "eventkoi-lite")}</>,
         cell: ({ row }) => {
           const calendar = row.original.calendar || [];

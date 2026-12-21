@@ -43,16 +43,20 @@ function CalendarNameCell({ row }) {
     : { backgroundColor: color };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground">
-      <span className="inline-flex items-center gap-2 min-w-0">
-        <span
-          aria-hidden="true"
-          style={dotStyle}
-          className="inline-block w-3 h-3 rounded-full shrink-0"
-        />
+    <div className="flex items-start gap-x-2 text-foreground min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
+      <span className="flex items-start gap-2 min-w-0">
+        <span className="flex h-5 items-center shrink-0">
+          <span
+            aria-hidden="true"
+            style={dotStyle}
+            className="inline-block w-3 h-3 rounded-full shrink-0"
+          />
+        </span>
         <a
           href={url}
-          className="min-w-0 break-words font-medium hover:underline hover:decoration-dotted underline-offset-4"
+          className="min-w-0 break-words line-clamp-2 font-medium hover:underline hover:decoration-dotted underline-offset-4"
+          title={row.getValue("name")}
         >
           {row.getValue("name")}
         </a>
@@ -60,11 +64,12 @@ function CalendarNameCell({ row }) {
       {isDefaultCal && (
         <Badge
           variant="outline"
-          className="shrink-0 bg-white hover:bg-white border-ring/25 font-normal"
+          className="shrink-0 -my-px bg-white hover:bg-white border-ring/25 font-normal"
         >
           {__("Default", "eventkoi-lite")}
         </Badge>
       )}
+      </div>
       <CalendarLinkIcon
         url={row.original.url}
         isDefaultCal={isDefaultCal}
@@ -131,7 +136,7 @@ function ShortcodeCell({ row }) {
 const columns = [
   {
     accessorKey: "name",
-    meta: { cellClassName: "min-w-[11rem]" },
+    meta: { cellClassName: "min-w-[12.5rem]" },
     header: ({ column }) => (
       <SortButton title={__("Calendar name", "eventkoi-lite")} column={column} />
     ),
@@ -172,7 +177,7 @@ function CalendarLinkIcon({ url, isDefaultCal, calendarId }) {
       href={url || ""}
       target="_blank"
       rel="noopener noreferrer"
-      className="ms-2 text-muted-foreground hover:text-foreground shrink-0 eventkoi-calendar-link-icon"
+      className="ek-row-link ms-2 flex h-5 items-center text-muted-foreground hover:text-foreground shrink-0 eventkoi-calendar-link-icon"
       data-default-cal-link={isDefaultCal ? "true" : undefined}
       aria-label={__("View public calendar (opens in new tab)", "eventkoi-lite")}
       data-calendar-id={calendarId}

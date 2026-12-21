@@ -398,3 +398,15 @@ body.eventkoi-active
     margin-left: 0;
   }
 }
+
+/* Row link icons: always shown on touch and narrow screens. */
+@media (hover: none), (max-width: 782px) {
+	#eventkoi-admin .ek-row-link {
+		opacity: 1 !important;
+		margin-inline-start: auto !important;
+	}
+
+	#eventkoi-admin .ek-name-group {
+		flex: 1 1 auto;
+	}
+}
