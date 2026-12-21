@@ -475,3 +475,9 @@ body.eventkoi-active
 		display: none !important;
 	}
 }
+
+@container ektable (max-width: 599px) {
+	#eventkoi-admin .ek-tb-foot-right > div:last-child {
+		margin-inline-start: auto;
+	}
+}
