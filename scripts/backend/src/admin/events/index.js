@@ -5,7 +5,11 @@ import { Wrapper } from "@/components/wrapper";
 
 export function Events() {
   // Match /events/:id/* or /events/add
-  const isEditView = useMatch("/events/:id/*") || useMatch("/events/add");
+  // Both route checks run on every render: React requires the same hooks in
+  // the same order each time, and skipping the second one crashed the page.
+  const matchEdit = useMatch("/events/:id/*");
+  const matchOther = useMatch("/events/add");
+  const isEditView = matchEdit || matchOther;
 
   if (isEditView) {
     return <Outlet />;

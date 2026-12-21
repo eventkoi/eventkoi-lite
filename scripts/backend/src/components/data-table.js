@@ -257,7 +257,9 @@ export function DataTable({
 
       <div
         className={cn(
-          "rounded-lg bg-card text-sm text-card-foreground shadow-sm w-full overflow-visible",
+          "rounded-2xl bg-card text-sm text-card-foreground shadow-sm w-full overflow-visible",
+          // Row tints follow the card's rounded corners at the bottom.
+          "[&_tbody_tr:last-child>td:first-child]:rounded-bl-2xl [&_tbody_tr:last-child>td:last-child]:rounded-br-2xl",
           !hideTableBorder && "border",
           hideTableBorder && "rounded-none shadow-none border-none",
           tableClassName

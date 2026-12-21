@@ -24,7 +24,6 @@ import { EventEditAttendees } from "@/admin/events/edit/attendees";
 import { EventEditManageTickets } from "@/admin/events/edit/tickets/manage-tickets";
 import { EventEditSalesHistory } from "@/admin/events/edit/tickets/sales-history";
 import { EventsOverview } from "@/admin/events/overview";
-import { EventTemplates } from "@/admin/events/templates";
 
 import { Calendars } from "@/admin/calendars";
 import { CalendarEdit } from "@/admin/calendars/edit";
@@ -34,8 +33,6 @@ import { CalendarEditMain } from "@/admin/calendars/edit/main";
 import { CalendarsOverview } from "@/admin/calendars/overview";
 
 import { Tickets } from "@/admin/tickets";
-import { Attendees } from "@/admin/tickets/attendees";
-import { Customers } from "@/admin/tickets/customers";
 import { Orders } from "@/admin/tickets/orders";
 import { OrderView } from "@/admin/tickets/orders/view";
 import { OrderRefundView } from "@/admin/tickets/orders/refund";
@@ -164,7 +161,7 @@ function AdminLayout() {
         <Route path="events" element={<Events />}>
           <Route index element={<EventsOverview />} />
           <Route path="" element={<EventsOverview />} />
-          <Route path="templates" element={<EventTemplates />} />
+          <Route path="templates" element={<Navigate to="/events" replace />} />
         </Route>
         <Route path="events/:id" element={<EventEdit />}>
           <Route path="main" element={<EventEditMain />} />
@@ -218,8 +215,8 @@ function AdminLayout() {
               <Route index element={<Orders />} />
               <Route path="" element={<Orders />} />
               <Route path="orders" element={<Orders />} />
-              <Route path="customers" element={<Customers />} />
-              <Route path="attendees" element={<Attendees />} />
+              <Route path="customers" element={<Navigate to="/tickets" replace />} />
+              <Route path="attendees" element={<Navigate to="/tickets" replace />} />
             </Route>
             <Route path="tickets/orders/:id" element={<OrderView />} />
             <Route path="tickets/orders/:id/refund" element={<OrderRefundView />} />
