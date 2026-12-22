@@ -340,34 +340,23 @@ export function EventRsvpSettings({ event, setEvent, className }) {
           )}
 
           {allowGuests && (
-            <div className="flex flex-col gap-4">
-              <div className="grid gap-1">
-                <Label className="font-medium">{__("Guest details", "eventkoi-lite")}</Label>
-                <p className="text-sm text-muted-foreground">
-                  {__(
-                    "Ask who each guest is. Names show on the attendee list, exports, check-in and the confirmation email. Check which fields are required.",
-                    "eventkoi-lite",
-                  )}
-                </p>
-              </div>
-              <RequiredDetailsFields
-                idPrefix="rsvp-guest"
-                nameRequired={guestDetails === "required"}
-                emailRequired={!!event?.rsvp_guest_email_required}
-                onNameRequiredChange={(value) =>
-                  setEvent((prev) => ({
-                    ...prev,
-                    rsvp_guest_details: value ? "required" : "optional",
-                  }))
-                }
-                onEmailRequiredChange={(value) =>
-                  setEvent((prev) => ({
-                    ...prev,
-                    rsvp_guest_email_required: value,
-                  }))
-                }
-              />
-            </div>
+            <RequiredDetailsFields
+              idPrefix="rsvp-guest"
+              label={__("Ask for guest details", "eventkoi-lite")}
+              description={__(
+                "Ask who each guest is. Names show on the attendee list, exports, check-in and the confirmation email.",
+                "eventkoi-lite",
+              )}
+              mode={guestDetails}
+              emailRequired={!!event?.rsvp_guest_email_required}
+              onChange={(mode, emailRequired) =>
+                setEvent((prev) => ({
+                  ...prev,
+                  rsvp_guest_details: mode,
+                  rsvp_guest_email_required: emailRequired,
+                }))
+              }
+            />
           )}
 
           <SettingToggle
