@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  /* The colour tokens carry an ek- prefix and are also set on every EventKoi
+  /* The colour tokens carry an eventkoi- prefix and are also set on every EventKoi
      container, not only on :root. Bare names clashed with themes built on
      Bootstrap 4 (Beaver Builder Theme sets "primary", "secondary", "success"
      and "warning" custom properties on :root as hex colours); loaded after us
@@ -14,35 +14,35 @@
   :root,
   .eventkoi-front:not(.eventkoi-elementor-calendar .eventkoi-front),
   .eventkoi-elementor-calendar {
-    --ek-background: 0 0% 100%;
-    --ek-card: 0 0% 100%;
-    --ek-popover: 0 0% 100%;
-    --ek-destructive-foreground: 0 0% 100%;
-    --ek-primary-foreground: 0 0% 100%;
+    --eventkoi-background: 0 0% 100%;
+    --eventkoi-card: 0 0% 100%;
+    --eventkoi-popover: 0 0% 100%;
+    --eventkoi-destructive-foreground: 0 0% 100%;
+    --eventkoi-primary-foreground: 0 0% 100%;
 
-    --ek-secondary: 0 0% 90%;
-    --ek-muted: 0 0% 90%;
-    --ek-accent: 0 0% 90%;
+    --eventkoi-secondary: 0 0% 90%;
+    --eventkoi-muted: 0 0% 90%;
+    --eventkoi-accent: 0 0% 90%;
 
-    --ek-primary: 0 1% 22%;
-    --ek-foreground: 0 1% 22%;
-    --ek-card-foreground: 0 1% 22%;
-    --ek-popover-foreground: 0 1% 22%;
-    --ek-secondary-foreground: 0 1% 22%;
-    --ek-accent-foreground: 0 1% 22%;
+    --eventkoi-primary: 0 1% 22%;
+    --eventkoi-foreground: 0 1% 22%;
+    --eventkoi-card-foreground: 0 1% 22%;
+    --eventkoi-popover-foreground: 0 1% 22%;
+    --eventkoi-secondary-foreground: 0 1% 22%;
+    --eventkoi-accent-foreground: 0 1% 22%;
 
-    --ek-border: 0 0% 86.3%;
+    --eventkoi-border: 0 0% 86.3%;
     /* Field borders only: 55% grey is #8c8c8c, 3.4:1 on white (3:1 needed).
-       Never use it as a background; --ek-muted is the light grey fill. */
-    --ek-input: 0 0% 55%;
-    --ek-ring: 0 0% 50%;
-    --ek-muted-foreground: 0 0% 43%;
+       Never use it as a background; --eventkoi-muted is the light grey fill. */
+    --eventkoi-input: 0 0% 55%;
+    --eventkoi-ring: 0 0% 50%;
+    --eventkoi-muted-foreground: 0 0% 43%;
 
-    --ek-destructive: 0 62% 53%;
-    --ek-radius: 0.5rem;
-    --ek-warning: 38 92% 50%;
-    --ek-warning-foreground: 48 96% 89%;
-    --ek-success: 158 48% 45%;
+    --eventkoi-destructive: 0 62% 53%;
+    --eventkoi-radius: 0.5rem;
+    --eventkoi-warning: 38 92% 50%;
+    --eventkoi-warning-foreground: 48 96% 89%;
+    --eventkoi-success: 158 48% 45%;
   }
 
   /* Page builders and themes style bare buttons with class-scoped rules that
@@ -89,7 +89,7 @@
 
 @layer utilities {
   .fc .fc-event:focus-visible {
-    outline: 2px solid hsl(var(--ek-primary)) !important;
+    outline: 2px solid hsl(var(--eventkoi-primary)) !important;
     outline-offset: 1px !important;
     box-shadow: none !important;
   }
@@ -97,13 +97,13 @@
   .fc .fc-daygrid-day-number:focus-visible,
   .fc .fc-col-header-cell-cushion:focus-visible,
   .fc .fc-daygrid-more-link:focus-visible {
-    outline: 2px solid hsl(var(--ek-primary));
+    outline: 2px solid hsl(var(--eventkoi-primary));
     outline-offset: 1px;
     border-radius: 3px;
   }
 
   .fc .fc-button:focus-visible {
-    outline: 2px solid hsl(var(--ek-primary)) !important;
+    outline: 2px solid hsl(var(--eventkoi-primary)) !important;
     outline-offset: 2px;
     box-shadow: none !important;
   }

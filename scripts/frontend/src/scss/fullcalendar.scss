@@ -762,16 +762,16 @@
   [data-event-popover],
   .eventkoi-calendar-toolbar :is(button, input),
   .eventkoi-calendar-filter {
-    color: hsl(var(--ek-foreground));
+    color: hsl(var(--eventkoi-foreground));
   }
 
   .eventkoi-calendar-timezone {
-    --ek-foreground: 0 0% 92%;
+    --eventkoi-foreground: 0 0% 92%;
   }
 
   .eventkoi-calendar-list,
   .eventkoi-calendar-count {
-    --ek-muted-foreground: 0 0% 76%;
+    --eventkoi-muted-foreground: 0 0% 76%;
   }
 }
 
