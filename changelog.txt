@@ -2,6 +2,11 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.7.1 – Guest details switch – 2026-12-22 =
+* Improvement: Guest and attendee details have an on/off switch, and stay off until you turn them on.
+* Improvement: Screen readers announce each admin screen and name its buttons and tables.
+* Fix: The new RSVP email to admins shows the event end time.
+
 = 1.5.7.0 – Admin and accessibility improvements – 2026-12-22 =
 * New: Add RSVP answers to emails.
 * New: Choose which guest and attendee details are required.
