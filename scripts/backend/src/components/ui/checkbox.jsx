@@ -18,7 +18,7 @@ const Checkbox = React.forwardRef(({ className, ...props }, forwardedRef) => {
     )}
     {...props}>
     <CheckboxPrimitive.Indicator className={cn("flex items-center justify-center text-current")}>
-      <Check className="h-4 w-4" />
+      <Check aria-hidden="true" className="h-4 w-4" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
   )

@@ -37,7 +37,7 @@ export function CalendarFeed({ calendar }) {
               if (webcalUrl) window.location.href = webcalUrl;
             }}
           >
-            <CalendarPlus className="mr-2 h-4 w-4" />
+            <CalendarPlus aria-hidden="true" className="mr-2 h-4 w-4" />
             {__("Subscribe", "eventkoi-lite")}
           </Button>
         </div>

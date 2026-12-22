@@ -27,9 +27,9 @@ export function CopyValueBox({
   };
   const copyLabel = copying ? __("Copied!", "eventkoi-lite") : __("Copy", "eventkoi-lite");
   const icon = copying ? (
-    <CheckCheck className="h-4 w-4" />
+    <CheckCheck aria-hidden="true" className="h-4 w-4" />
   ) : (
-    <Copy className="h-4 w-4" />
+    <Copy aria-hidden="true" className="h-4 w-4" />
   );
 
   return (
@@ -75,9 +75,9 @@ export function CopyValueBox({
           onClick={copy}
         >
           {copying ? (
-            <CheckCheck className="mr-2 h-4 w-4" />
+            <CheckCheck aria-hidden="true" className="mr-2 h-4 w-4" />
           ) : (
-            <Copy className="mr-2 h-4 w-4" />
+            <Copy aria-hidden="true" className="mr-2 h-4 w-4" />
           )}
           {copyLabel}
         </Button>

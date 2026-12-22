@@ -24,7 +24,7 @@ export function FeatureDisabled({
     <Wrapper>
       <div className="mx-auto flex max-w-md flex-col items-center justify-center py-24 text-center">
         <div className="mb-4 rounded-full bg-amber-100 p-4 text-amber-700">
-          <CircleAlert className="h-8 w-8" />
+          <CircleAlert aria-hidden="true" className="h-8 w-8" />
         </div>
         <h2 className="mb-2 text-xl font-semibold text-foreground">
           {title || __("Tickets feature is disabled", "eventkoi-lite")}

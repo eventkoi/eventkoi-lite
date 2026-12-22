@@ -591,7 +591,7 @@ export function EventDateMultiple({ showAttributes }) {
                       className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                       disabled={days.length <= 1}
                     >
-                      <Trash2 className="h-4 w-4 text-muted-foreground" />
+                      <Trash2 aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   )}
                 </div>
@@ -632,7 +632,7 @@ export function EventDateMultiple({ showAttributes }) {
             className="w-auto justify-start text-sm"
             disabled={tbc}
           >
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus aria-hidden="true" className="w-4 h-4 mr-2" />
             {__("Add day", "eventkoi-lite")}
           </Button>
         </div>

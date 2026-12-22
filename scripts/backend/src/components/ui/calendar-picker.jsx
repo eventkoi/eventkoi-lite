@@ -45,7 +45,7 @@ function CustomCaption({ displayMonth }) {
           className="p-1 hover:bg-muted rounded"
           aria-label={__("Previous year", "eventkoi-lite")}
         >
-          <ChevronsLeft className="h-4 w-4" />
+          <ChevronsLeft aria-hidden="true" className="h-4 w-4" />
         </button>
 
         {/* Prev month */}
@@ -54,7 +54,7 @@ function CustomCaption({ displayMonth }) {
           className="p-1 hover:bg-muted rounded"
           aria-label={__("Previous month", "eventkoi-lite")}
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft aria-hidden="true" className="h-4 w-4" />
         </button>
 
         {/* Localized month + year */}
@@ -68,7 +68,7 @@ function CustomCaption({ displayMonth }) {
           className="p-1 hover:bg-muted rounded"
           aria-label={__("Next month", "eventkoi-lite")}
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </button>
 
         {/* Jump next year */}
@@ -77,7 +77,7 @@ function CustomCaption({ displayMonth }) {
           className="p-1 hover:bg-muted rounded"
           aria-label={__("Next year", "eventkoi-lite")}
         >
-          <ChevronsRight className="h-4 w-4" />
+          <ChevronsRight aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
     </div>

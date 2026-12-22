@@ -562,7 +562,7 @@ export function EventPopover({
               className="h-8 w-8 p-0 shadow-none border-none bg-transparent hover:bg-muted/20 cursor-pointer"
               onClick={() => window.open(eventPageUrl || event.url, "_self")}
             >
-              <Maximize2 className="h-4 w-4" />
+              <Maximize2 aria-hidden="true" className="h-4 w-4" />
             </Button>
             <Button
               size="icon"
@@ -570,7 +570,7 @@ export function EventPopover({
               className="h-8 w-8 p-0 shadow-none border-none bg-transparent hover:bg-muted/20 cursor-pointer"
               onClick={onClose}
             >
-              <X className="h-4 w-4" />
+              <X aria-hidden="true" className="h-4 w-4" />
             </Button>
           </div>
 
@@ -595,13 +595,13 @@ export function EventPopover({
         {/* Content */}
         <div className="p-4 flex flex-col gap-3">
           <div className="flex items-start gap-2 text-foreground text-sm leading-snug">
-            <Calendar className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+            <Calendar aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
             <div className="flex-1">{formattedDate}</div>
           </div>
 
           {location && (
             <div className="flex items-start gap-2 text-foreground text-sm leading-snug">
-              <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+              <MapPin aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
               <div className="flex-1">{location}</div>
             </div>
           )}
@@ -640,7 +640,7 @@ export function EventPopover({
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 {__("Add to calendar", "eventkoi-lite")}
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -693,7 +693,7 @@ export function EventPopover({
             onClick={() => setShareOpen(true)}
             className="text-[13px] gap-2 bg-transparent border border-solid border-[#ddd] rounded-sm shadow-none cursor-pointer h-8 min-h-0"
           >
-            <Share2 className="w-3.5 h-3.5" />
+            <Share2 aria-hidden="true" className="w-3.5 h-3.5" />
             {__("Share", "eventkoi-lite")}
           </Button>
         </div>
@@ -791,9 +791,9 @@ export function EventPopover({
                   }}
                 >
                   {copied ? (
-                    <CheckCheck className="mr-2 h-5 w-5" />
+                    <CheckCheck aria-hidden="true" className="mr-2 h-5 w-5" />
                   ) : (
-                    <Copy className="mr-2 h-5 w-5" />
+                    <Copy aria-hidden="true" className="mr-2 h-5 w-5" />
                   )}
                   {copied ? __("Copied!", "eventkoi-lite") : __("Copy", "eventkoi-lite")}
                 </Button>

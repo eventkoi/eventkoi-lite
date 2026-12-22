@@ -55,7 +55,7 @@ const DialogContent = React.forwardRef(
             "disabled:pointer-events-none"
           )}
         >
-          <X className="h-5 w-5" />
+          <X aria-hidden="true" className="h-5 w-5" />
           <span className="sr-only">{__("Close", "eventkoi-lite")}</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>

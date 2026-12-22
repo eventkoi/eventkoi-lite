@@ -977,7 +977,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
           onClick={addRule}
           className="w-auto justify-start text-sm"
         >
-          <Plus className="w-4 h-4 mr-2" />
+          <Plus aria-hidden="true" className="w-4 h-4 mr-2" />
           {__("Add recurring rule", "eventkoi-lite")}
         </Button>
       </div>

@@ -20,7 +20,7 @@ export function WeekPopover({ calendarApi, currentDate, setCurrentDate }) {
           className="text-sm box-border text-foreground bg-background shadow-none rounded border-[1px] border-border border-solid px-3 py-1 pr-2 gap-2 h-10 justify-between hover:bg-muted cursor-pointer font-normal"
         >
           {calendarApi?.view?.title || ""}
-          <ChevronDown className="h-4 w-4 min-w-4" />
+          <ChevronDown aria-hidden="true" className="h-4 w-4 min-w-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

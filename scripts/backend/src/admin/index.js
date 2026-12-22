@@ -56,6 +56,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { SettingsProvider } from "@/hooks/SettingsContext";
 import { useWindowDimensions } from "@/lib/use-window-dimensions";
+import { useRouteFocus } from "@/lib/route-focus";
 
 // The server renders every EventKoi admin screen under the single "Events"
 // menu page, so the browser tab always reads "Events ‹ …". Capture whatever
@@ -95,6 +96,13 @@ function getRouteTitle(pathname) {
     case "settings":
       if (seg[1] === "fields") return __("Custom fields", "eventkoi-lite");
       if (seg[1] === "taxonomies") return __("Taxonomies", "eventkoi-lite");
+      if (seg[1] === "default") return __("Default settings", "eventkoi-lite");
+      if (seg[1] === "submissions") return __("Frontend submissions", "eventkoi-lite");
+      if (seg[1] === "emails") return __("Emails", "eventkoi-lite");
+      if (seg[1] === "payments") return __("Payments", "eventkoi-lite");
+      if (seg[1] === "integrations") return __("API & integrations", "eventkoi-lite");
+      if (seg[1] === "import") return __("Import", "eventkoi-lite");
+      if (seg[1] === "permissions") return __("User permissions", "eventkoi-lite");
       return __("Settings", "eventkoi-lite");
     default:
       return __("Events", "eventkoi-lite");
@@ -103,6 +111,7 @@ function getRouteTitle(pathname) {
 
 function AdminLayout() {
   const location = useLocation();
+  useRouteFocus(location.pathname);
   const { width } = useWindowDimensions();
   const ticketsEnabled = !!window?.eventkoi_params?.tickets_feature_enabled;
 

@@ -85,7 +85,7 @@ export function CalendarName({ calendar, setCalendar }) {
         }}
         className="cursor-pointer inline-flex items-center gap-x-1"
       >
-        <PencilLine className="w-3.5 h-3.5 text-ring" />
+        <PencilLine aria-hidden="true" className="w-3.5 h-3.5 text-ring" />
         <span className="text-xs">{__("Click to edit", "eventkoi-lite")}</span>
       </div>
       {error && (

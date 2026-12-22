@@ -65,6 +65,7 @@ export function DataTable({
   hideTableBorder = false,
   tableClassName = "",
   hideSearchBox = false,
+  label,
   statusCounts,
   refreshStatusCounts,
   titleColumnWidth,
@@ -265,7 +266,7 @@ export function DataTable({
           tableClassName
         )}
       >
-        <Table>
+        <Table aria-label={label || undefined}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

@@ -164,7 +164,7 @@ const CarouselPrevious = React.forwardRef(({ className, variant = "outline", siz
       disabled={!canScrollPrev}
       onClick={scrollPrev}
       {...props}>
-      <ArrowLeft className="h-4 w-4" />
+      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
       <span className="sr-only">{__("Previous slide", "eventkoi-lite")}</span>
     </Button>)
   );
@@ -185,7 +185,7 @@ const CarouselNext = React.forwardRef(({ className, variant = "outline", size = 
       disabled={!canScrollNext}
       onClick={scrollNext}
       {...props}>
-      <ArrowRight className="h-4 w-4" />
+      <ArrowRight aria-hidden="true" className="h-4 w-4" />
       <span className="sr-only">{__("Next slide", "eventkoi-lite")}</span>
     </Button>)
   );

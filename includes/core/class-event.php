@@ -3502,10 +3502,6 @@ class Event {
 	 */
 	public static function get_tickets_attendee_details() {
 		$mode = Attendees::normalize_mode( get_post_meta( self::$event_id, 'tickets_attendee_details', true ) );
-		// Name and email are always asked; the event only picks which are required.
-		if ( 'off' === $mode ) {
-			$mode = 'optional';
-		}
 
 		return apply_filters( 'eventkoi_get_event_tickets_attendee_details', $mode, self::$event_id, self::$event );
 	}
@@ -3630,10 +3626,6 @@ class Event {
 	 */
 	public static function get_rsvp_guest_details() {
 		$mode = Attendees::normalize_mode( get_post_meta( self::$event_id, 'rsvp_guest_details', true ) );
-		// Name and email are always asked; the event only picks which are required.
-		if ( 'off' === $mode ) {
-			$mode = 'optional';
-		}
 
 		return apply_filters( 'eventkoi_get_event_rsvp_guest_details', $mode, self::$event_id, self::$event );
 	}

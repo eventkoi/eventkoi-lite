@@ -386,7 +386,7 @@ function IntegrationCard({
       <div className="px-5 py-3 mt-auto border-t bg-muted/20 flex items-center justify-between gap-3" style={{ minHeight: 61 }}>
         {loading && (
           <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
             {__("Detecting...", "eventkoi-lite")}
           </span>
         )}
@@ -471,7 +471,7 @@ function IntegrationCard({
                     </Button>
                   </DialogClose>
                   <Button onClick={onImport} className="gap-1.5 cursor-pointer shadow-none" style={{ border: "1px solid transparent" }}>
-                    <Download className="h-3.5 w-3.5" />
+                    <Download aria-hidden="true" className="h-3.5 w-3.5" />
                     {__("Import", "eventkoi-lite")}
                   </Button>
                 </DialogFooter>
@@ -482,7 +482,7 @@ function IntegrationCard({
 
         {!loading && importing && (
           <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
             {progress?.total > 0
               ? sprintf(
                   /* translators: 1: events handled so far, 2: events to import in total. */
@@ -509,7 +509,7 @@ function IntegrationCard({
               className="h-8 gap-1.5 text-xs"
             >
               {__("View events", "eventkoi-lite")}
-              <ArrowRight className="h-3 w-3" />
+              <ArrowRight aria-hidden="true" className="h-3 w-3" />
             </Button>
           </>
         )}
@@ -530,7 +530,7 @@ function IntegrationCard({
             onClick={handleMoveToDefault}
             disabled={movingToDefault}
           >
-            {movingToDefault && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+            {movingToDefault && <Loader2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
             {__("Move all events into default calendar", "eventkoi-lite")}
           </Button>
         </div>
@@ -577,7 +577,7 @@ function ICSImportCard({
       <div className="flex items-start gap-4 p-5 flex-1">
         <div className="flex-shrink-0">
           <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <CalendarDays className="h-5 w-5 text-primary" />
+            <CalendarDays aria-hidden="true" className="h-5 w-5 text-primary" />
           </div>
         </div>
         <div className="flex-1 min-w-0">
@@ -604,7 +604,7 @@ function ICSImportCard({
 
         {importing && (
           <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
             {__("Importing events...", "eventkoi-lite")}
           </span>
         )}
@@ -624,7 +624,7 @@ function ICSImportCard({
               className="h-8 gap-1.5 text-xs"
             >
               {__("View events", "eventkoi-lite")}
-              <ArrowRight className="h-3 w-3" />
+              <ArrowRight aria-hidden="true" className="h-3 w-3" />
             </Button>
           </>
         )}
@@ -639,7 +639,7 @@ function URLImportCard({ onOpen }) {
       <div className="flex items-start gap-4 p-5 flex-1">
         <div className="flex-shrink-0">
           <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Link2 className="h-5 w-5 text-primary" />
+            <Link2 aria-hidden="true" className="h-5 w-5 text-primary" />
           </div>
         </div>
         <div className="flex-1 min-w-0">

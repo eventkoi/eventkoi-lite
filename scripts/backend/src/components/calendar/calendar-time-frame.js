@@ -46,7 +46,7 @@ export function CalendarTimeFrame({ calendar, setCalendar }) {
 
       {isDisabled && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
-          <Info className="w-4 h-4" />
+          <Info aria-hidden="true" className="w-4 h-4" />
           {__(
             "This setting is only available in calendar view.",
             "eventkoi-lite",

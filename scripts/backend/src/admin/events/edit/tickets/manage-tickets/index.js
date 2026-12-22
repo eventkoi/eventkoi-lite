@@ -304,19 +304,11 @@ export function EventEditManageTickets() {
     );
   };
 
-  const handleAttendeeDetailsChange = (value) => {
+  const handleAttendeeDetailsChange = (mode, emailRequired) => {
     const newSettings = {
       ...ticketSettings,
-      attendee_details: value,
-    };
-    setTicketSettings(newSettings);
-    updateEvent(newSettings);
-  };
-
-  const handleAttendeeEmailRequiredChange = (value) => {
-    const newSettings = {
-      ...ticketSettings,
-      attendee_email_required: value,
+      attendee_details: mode,
+      attendee_email_required: emailRequired,
     };
     setTicketSettings(newSettings);
     updateEvent(newSettings);
@@ -836,24 +828,17 @@ export function EventEditManageTickets() {
       <Box container>
         <Heading level={3}>{__("Attendee details", "eventkoi-lite")}</Heading>
 
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            {__(
-              "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email. Check which fields are required.",
-              "eventkoi-lite",
-            )}
-          </p>
-
-          <RequiredDetailsFields
-            idPrefix="tickets-attendee"
-            nameRequired={ticketSettings.attendee_details === "required"}
-            emailRequired={!!ticketSettings.attendee_email_required}
-            onNameRequiredChange={(value) =>
-              handleAttendeeDetailsChange(value ? "required" : "optional")
-            }
-            onEmailRequiredChange={handleAttendeeEmailRequiredChange}
-          />
-        </div>
+        <RequiredDetailsFields
+          idPrefix="tickets-attendee"
+          label={__("Ask for attendee details", "eventkoi-lite")}
+          description={__(
+            "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email.",
+            "eventkoi-lite",
+          )}
+          mode={ticketSettings.attendee_details}
+          emailRequired={!!ticketSettings.attendee_email_required}
+          onChange={handleAttendeeDetailsChange}
+        />
       </Box>
 
       <Box container>
@@ -937,7 +922,7 @@ export function EventEditManageTickets() {
                     onClick={() => handleRemoveAgreement(index)}
                     aria-label={__("Remove agreement", "eventkoi-lite")}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -948,7 +933,7 @@ export function EventEditManageTickets() {
               className="w-fit"
               onClick={handleAddAgreement}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus aria-hidden="true" className="mr-2 h-4 w-4" />
               {__("Add agreement", "eventkoi-lite")}
             </Button>
           </div>

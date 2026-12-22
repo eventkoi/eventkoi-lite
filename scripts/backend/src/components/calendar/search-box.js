@@ -211,7 +211,7 @@ export function SearchBox({
         autoComplete="off"
       />
       <span className="absolute inset-y-0 left-3 flex items-center text-muted-foreground pointer-events-none">
-        <Search className="w-4 h-4" />
+        <Search aria-hidden="true" className="w-4 h-4" />
       </span>
 
       {open && search && (

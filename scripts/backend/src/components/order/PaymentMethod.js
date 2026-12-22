@@ -121,7 +121,7 @@ export function PaymentMethod({ order }) {
               rel="noreferrer"
             >
               <span className="truncate">{order.stripe_payment_intent_id}</span>
-              <SquareArrowOutUpRight className="w-4 h-4 flex-shrink-0" />
+              <SquareArrowOutUpRight aria-hidden="true" className="w-4 h-4 flex-shrink-0" />
             <NewTabNote /></a>
           )}
         </div>

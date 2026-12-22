@@ -218,7 +218,7 @@ export function PhysicalLocationForm({ location, onChange, settings }) {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-8">
                 <Card className="select-none relative">
                   <div className="absolute -right-2.5 top-0 rounded-full w-6 h-6 bg-red-500 text-white inline-flex items-center justify-center -translate-y-1/2">
-                    <X size={20} />
+                    <X aria-hidden="true" size={20} />
                   </div>
                   <CardHeader className="py-2 px-4">
                     <CardTitle className="text-base font-normal">
@@ -243,7 +243,7 @@ export function PhysicalLocationForm({ location, onChange, settings }) {
 
                 <Card className="select-none relative">
                   <div className="absolute -right-2.5 top-0 rounded-full w-6 h-6 bg-green-500 text-white inline-flex items-center justify-center -translate-y-1/2">
-                    <Check size={20} />
+                    <Check aria-hidden="true" size={20} />
                   </div>
                   <CardHeader className="py-2 px-4">
                     <CardTitle className="text-base font-normal">

@@ -138,7 +138,7 @@ export function UpcomingEvents() {
             asChild
           >
             <Link to="/events/add/main">
-              <CirclePlus className="w-5 h-5" />
+              <CirclePlus aria-hidden="true" className="w-5 h-5" />
               {__("Add event", "eventkoi-lite")}
             </Link>
           </Button>
@@ -148,7 +148,7 @@ export function UpcomingEvents() {
             asChild
           >
             <Link to="/events">
-              <List className="w-5 h-5" />
+              <List aria-hidden="true" className="w-5 h-5" />
               {__("View all events", "eventkoi-lite")}
             </Link>
           </Button>
@@ -162,7 +162,7 @@ export function UpcomingEvents() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Calendar className="w-5 h-5" />
+              <Calendar aria-hidden="true" className="w-5 h-5" />
               {__("View default calendar", "eventkoi-lite")}
             <NewTabNote /></a>
           </Button>

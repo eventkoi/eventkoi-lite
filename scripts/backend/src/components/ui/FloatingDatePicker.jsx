@@ -7,7 +7,7 @@ import { toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __ } from "@wordpress/i18n";
 import { DateTime } from "luxon";
-import { useRef, useState } from "react";
+import { useRef, useState, useId } from "react";
 import { useClickAway } from "react-use";
 import { toLocaleTag } from "@/lib/locale-tag";
 
@@ -18,7 +18,9 @@ export function FloatingDatePicker({
   className,
   disabled = false,
   defaultMonth,
+  labelId,
 }) {
+  const buttonId = useId();
   const [open, setOpen] = useState(false);
   const { settings } = useSettings();
   const ref = useRef(null);
@@ -68,6 +70,8 @@ export function FloatingDatePicker({
       <Button
         type="button"
         variant="outline"
+        id={buttonId}
+        aria-labelledby={labelId ? `${labelId} ${buttonId}` : undefined}
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}

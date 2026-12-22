@@ -100,7 +100,7 @@ export function CalendarNavBar({
               disabled={disabled}
               aria-label={__("More actions", "eventkoi-lite")}
             >
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown aria-hidden="true" className="w-4 h-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56 z-[510000]" align="end">
