@@ -832,7 +832,7 @@ export function EventEditManageTickets() {
           idPrefix="tickets-attendee"
           label={__("Ask for attendee details", "eventkoi-lite")}
           description={__(
-            "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email.",
+            "Ask for the name and email address of the person using each ticket.",
             "eventkoi-lite",
           )}
           mode={ticketSettings.attendee_details}

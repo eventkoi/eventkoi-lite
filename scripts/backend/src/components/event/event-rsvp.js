@@ -1,4 +1,5 @@
 import { __ } from "@wordpress/i18n";
+import { Box } from "@/components/box";
 import { EventDatePackageSetting } from "@/components/event/event-date-package-setting";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -224,8 +225,8 @@ export function EventRsvpSettings({ event, setEvent, className }) {
   const autoAccount = !!event?.rsvp_auto_account;
 
   return (
-    <div className={cn("flex flex-col gap-6", className)}>
-      <div className="flex flex-col gap-6">
+    <>
+      <Box container className={className}>
         <RsvpWindowPicker event={event} setEvent={setEvent} />
 
         <div className="flex flex-col gap-2">
@@ -294,6 +295,41 @@ export function EventRsvpSettings({ event, setEvent, className }) {
           />
 
           <SettingToggle
+            id="rsvp_allow_edit"
+            label={__("Allow RSVP edits", "eventkoi-lite")}
+            description={__(
+              "Let attendees update their RSVP from the event page.",
+              "eventkoi"
+            )}
+            checked={allowEdit}
+            onCheckedChange={(value) =>
+              setEvent((prev) => ({
+                ...prev,
+                rsvp_allow_edit: value,
+              }))
+            }
+          />
+
+          <SettingToggle
+            id="rsvp_auto_account"
+            label={__("Auto-create attendee account", "eventkoi-lite")}
+            description={__(
+              "Create a WordPress user when someone RSVPs as going.",
+              "eventkoi"
+            )}
+            checked={autoAccount}
+            onCheckedChange={(value) =>
+              setEvent((prev) => ({
+                ...prev,
+                rsvp_auto_account: value,
+              }))
+            }
+          />
+      </Box>
+
+      <Box container>
+        <Label className="font-semibold">{__("Guests", "eventkoi-lite")}</Label>
+          <SettingToggle
             id="rsvp_allow_guests"
             label={__("Allow guests", "eventkoi-lite")}
             description={__(
@@ -342,9 +378,9 @@ export function EventRsvpSettings({ event, setEvent, className }) {
           {allowGuests && (
             <RequiredDetailsFields
               idPrefix="rsvp-guest"
-              label={__("Ask for guest details", "eventkoi-lite")}
+              label={__("Guest details", "eventkoi-lite")}
               description={__(
-                "Ask who each guest is. Names show on the attendee list, exports, check-in and the confirmation email.",
+                "Ask for the name and email address of each guest.",
                 "eventkoi-lite",
               )}
               mode={guestDetails}
@@ -358,39 +394,7 @@ export function EventRsvpSettings({ event, setEvent, className }) {
               }
             />
           )}
-
-          <SettingToggle
-            id="rsvp_allow_edit"
-            label={__("Allow RSVP edits", "eventkoi-lite")}
-            description={__(
-              "Let attendees update their RSVP from the event page.",
-              "eventkoi"
-            )}
-            checked={allowEdit}
-            onCheckedChange={(value) =>
-              setEvent((prev) => ({
-                ...prev,
-                rsvp_allow_edit: value,
-              }))
-            }
-          />
-
-          <SettingToggle
-            id="rsvp_auto_account"
-            label={__("Auto-create attendee account", "eventkoi-lite")}
-            description={__(
-              "Create a WordPress user when someone RSVPs as going.",
-              "eventkoi"
-            )}
-            checked={autoAccount}
-            onCheckedChange={(value) =>
-              setEvent((prev) => ({
-                ...prev,
-                rsvp_auto_account: value,
-              }))
-            }
-          />
-      </div>
-    </div>
+      </Box>
+    </>
   );
 }

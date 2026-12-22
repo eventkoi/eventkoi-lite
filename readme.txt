@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.7.1
+Stable tag: 1.5.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,9 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.7.2 – Clearer RSVP settings – 2026-12-22 =
+* Improvement: RSVP settings are split into clearer sections, with guest options in their own Guests section.
+
 = 1.5.7.1 – Guest details switch – 2026-12-22 =
 * Improvement: Guest and attendee details have an on/off switch, and stay off until you turn them on.
 * Improvement: Screen readers announce each admin screen and name its buttons and tables.
@@ -291,5 +294,5 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 
 == Upgrade Notice ==
 
-= 1.5.7.1 =
-Guest and attendee details get an on/off switch and stay off until you turn them on.
+= 1.5.7.2 =
+RSVP settings are split into clearer sections, with guest options in their own Guests section.
