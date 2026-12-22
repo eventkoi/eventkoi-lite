@@ -115,8 +115,9 @@ export function CalendarHeaderPopover({
       <PopoverContent
         side="bottom"
         align="start"
-        sideOffset={20}
-        className="w-[240px] rounded !border !bg-white !opacity-100 shadow-[0_0_4px_#bbb] text-sm overflow-hidden"
+        sideOffset={8}
+        collisionPadding={8}
+        className="ek-menu w-[240px] p-3 text-sm overflow-hidden"
         aria-label={__("Month and year selection", "eventkoi-lite")}
       >
         {/* Year header */}

@@ -292,22 +292,6 @@ export function Calendar(props) {
 
   return (
     <div className="relative">
-      {activeDisplay === "calendar" && showTimezone && (
-        <div className="flex justify-start md:justify-end py-4 text-sm text-foreground">
-          {isEmpty ? (
-            <Skeleton className="h-5 w-40 rounded-md" />
-          ) : (
-            <TimezonePicker
-              timezone={timezone}
-              setTimezone={setTimezone}
-              timeFormat={timeFormat}
-              setTimeFormat={setTimeFormat}
-            />
-          )}
-        </div>
-      )}
-
-
       <CalendarToolbar
         calendar={calendar}
         calendarApi={calendarApi}
@@ -338,6 +322,22 @@ export function Calendar(props) {
         feedWebcal={feedWebcal}
       />
 
+      {/* The timezone sits on the line under the toolbar in every view. The
+          list draws its own line. */}
+      {activeDisplay === "calendar" && showTimezone && (
+        <div className="eventkoi-calendar-meta flex items-center justify-end gap-3 pt-4 text-sm text-foreground">
+          {isEmpty ? (
+            <Skeleton className="h-5 w-40 rounded-md" />
+          ) : (
+            <TimezonePicker
+              timezone={timezone}
+              setTimezone={setTimezone}
+              timeFormat={timeFormat}
+              setTimeFormat={setTimeFormat}
+            />
+          )}
+        </div>
+      )}
 
       {activeDisplay === "list" ? (
         <CalendarListMode

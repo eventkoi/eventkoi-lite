@@ -281,7 +281,7 @@ export function SearchBox({
   return (
     <div
       ref={containerRef}
-      className="eventkoi-calendar-search relative w-full min-w-0 lg:w-[350px] lg:max-w-full"
+      className="eventkoi-calendar-search relative w-full min-w-0"
       aria-busy={isLoading || searching}
       aria-live="polite"
     >

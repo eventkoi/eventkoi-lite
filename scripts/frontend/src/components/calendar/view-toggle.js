@@ -24,7 +24,7 @@ export function ViewToggle({ calendarApi, view, setView, display, setDisplay, vi
   return (
     <ToggleGroup
       type="single"
-      className="eventkoi-calendar-views bg-muted text-foreground gap-2 border border-solid border-border p-[4px] h-10 box-border rounded shadow-none"
+      className="eventkoi-calendar-views bg-[rgb(0_0_0/0.024)] text-foreground gap-2 border border-solid border-border p-[4px] h-10 box-border rounded shadow-none"
       value={isList ? "list" : view}
       onValueChange={(val) => {
         if (!val) return;

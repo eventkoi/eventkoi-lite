@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { toLocaleTag } from "@/lib/locale-tag";
 
 const MAX_RESULTS = 10;
+// Below this width the calendar gets the stacked phone toolbar.
+const PHONE_TOOLBAR_MAX = 600;
 
 export function CalendarToolbar({
   calendar,
@@ -29,6 +31,28 @@ export function CalendarToolbar({
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const inputRef = useRef(null);
+  const wrapRef = useRef(null);
+  const [isPhoneWidth, setIsPhoneWidth] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < PHONE_TOOLBAR_MAX
+  );
+
+  useEffect(() => {
+    const node = wrapRef.current;
+    if (!node || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width || 0;
+      if (width > 0) {
+        setIsPhoneWidth(width < PHONE_TOOLBAR_MAX);
+      }
+    });
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
 
   // In global-search mode `events` is already the backend's matched set (across
   // all dates), so use it as-is. Otherwise filter the visible month's events.
@@ -135,10 +159,11 @@ export function CalendarToolbar({
     feedWebcal,
   };
 
+  // One toolbar, laid out for the room the calendar itself has (a narrow
+  // column on a desktop page gets the phone layout, a wide tablet does not).
   return (
-    <>
-      <ToolbarMobile {...props} />
-      <ToolbarDesktop {...props} />
-    </>
+    <div ref={wrapRef} className="eventkoi-calendar-toolbar-wrap w-full min-w-0">
+      {isPhoneWidth ? <ToolbarMobile {...props} /> : <ToolbarDesktop {...props} />}
+    </div>
   );
 }

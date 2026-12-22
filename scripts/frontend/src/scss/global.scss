@@ -11,6 +11,31 @@
     display: flex !important;
   }
 
+  // The calendar toolbar draws one layout at a time, chosen from the width
+  // the calendar itself has. Same theme-proofing as above.
+  .ek-toolbar {
+    display: flex !important;
+  }
+
+  // On the phone layout the month takes the spare room in its row and the
+  // view switch runs the full width.
+  .ek-toolbar-phone {
+    .ek-toolbar-when > :nth-child(2) {
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: space-between;
+    }
+
+    .eventkoi-calendar-views {
+      display: flex;
+      width: 100%;
+    }
+
+    .eventkoi-calendar-view {
+      flex: 1 1 0%;
+    }
+  }
+
   @media (min-width: 1024px) {
     .ek-desktop-only {
       display: flex !important;
@@ -411,6 +436,7 @@ main.eventkoi-main:not(.wp-site-blocks > main) {
 .eventkoi-calendar-timezone::before {
   content: attr(data-label);
   text-decoration: underline;
+  order: 1;
 }
 
 // Divi gives the body a line height in em, so children inherit it as a fixed
@@ -516,4 +542,26 @@ main.eventkoi-main > .eventkoi-front > .wp-block-group__inner-container > * {
 // Back and forward arrows point the other way in right-to-left languages.
 [dir="rtl"] .eventkoi-front :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
   transform: scaleX(-1);
+}
+
+// One look for every dropdown the calendar toolbar opens (month, week,
+// Subscribe, filters, timezone). They render outside the calendar element, so
+// these rules are not nested under it.
+.ek-menu {
+  border: 1px solid hsl(var(--eventkoi-border)) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  opacity: 1 !important;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.06) !important;
+  color: hsl(var(--eventkoi-foreground));
+  font-size: 14px;
+}
+
+.ek-menu .ek-menu-item {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
 }

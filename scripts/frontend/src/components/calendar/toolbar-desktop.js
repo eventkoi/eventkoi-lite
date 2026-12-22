@@ -72,7 +72,7 @@ export function ToolbarDesktop(props) {
       return (
         <div
           ref={desktopRef}
-          className="eventkoi-calendar-toolbar ek-desktop-only flex-col gap-3 w-full min-w-0"
+          className="eventkoi-calendar-toolbar ek-toolbar flex-col gap-3 w-full min-w-0"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3 min-w-0 overflow-visible">
@@ -90,28 +90,96 @@ export function ToolbarDesktop(props) {
     return (
       <div
         ref={desktopRef}
-        className="eventkoi-calendar-toolbar ek-desktop-only flex-nowrap items-center justify-between gap-3 w-full min-w-0"
+        className="eventkoi-calendar-toolbar ek-toolbar flex-nowrap items-center justify-between gap-3 w-full min-w-0"
       >
-        {/* Left skeletons: nav + popover + today + search */}
-        <div className="flex items-center gap-2 flex-nowrap min-w-0 flex-1 overflow-visible">
+        {/* Left skeletons: nav + popover + today */}
+        <div className="flex items-center gap-2 flex-nowrap min-w-0 shrink-0 overflow-visible">
           <Skeleton className="h-10 w-24 max-w-full rounded-md" /> {/* NavControls */}
           <Skeleton className="h-10 w-32 max-w-full rounded-md" /> {/* Popover */}
           <Skeleton className="h-10 w-20 max-w-full rounded-md" /> {/* Today */}
-          <Skeleton className="h-10 w-full max-w-[350px] rounded-md" /> {/* SearchBox */}
         </div>
 
-        {/* Right skeleton: view toggle */}
-        <Skeleton className="h-10 w-28 max-w-full rounded-md shrink-0" />
+        {/* Right skeletons: search + view toggle */}
+        <div className="flex items-center justify-end gap-2 min-w-0 flex-[1_1_0%]">
+          <Skeleton className="h-10 w-full max-w-[320px] rounded-md" /> {/* SearchBox */}
+          <Skeleton className="h-10 w-28 max-w-full rounded-md shrink-0" />
+        </div>
       </div>
     );
   }
 
   if (isTight) {
     return (
-      <div ref={desktopRef} className="eventkoi-calendar-toolbar ek-desktop-only flex-col gap-3 w-full min-w-0">
+      <div ref={desktopRef} className="eventkoi-calendar-toolbar ek-toolbar flex-col gap-3 w-full min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-3 min-w-0 overflow-visible">
             <NavControls
+                  calendarApi={calendarApi}
+                  currentDate={currentDate}
+                  setCurrentDate={setCurrentDate}
+                  timezone={timezone}
+                />
+                {display !== "list" && (view === "timeGridWeek" || view === "week") ? (
+                  <WeekPopover
+                    calendarApi={calendarApi}
+                    currentDate={currentDate}
+                    setCurrentDate={setCurrentDate}
+                  />
+                ) : (
+                  <CalendarHeaderPopover
+                    calendarApi={calendarApi}
+                    currentDate={currentDate}
+                    setCurrentDate={setCurrentDate}
+                    timezone={timezone}
+                  />
+                )}
+                <TodayButton
+                  calendarApi={calendarApi}
+                  setCurrentDate={setCurrentDate}
+                  isTodayInRange={isTodayInRange}
+                />
+              
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-3 min-w-0">
+            <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 w-full min-w-0">
+          <div className="min-w-0 flex-1">
+          <SearchBox
+              inputRef={inputRef}
+              search={search}
+              setSearch={setSearch}
+              open={open}
+              setOpen={setOpen}
+              events={events}
+              filteredResults={filteredResults}
+              paginatedResults={paginatedResults}
+              totalPages={totalPages}
+              page={page}
+              setPage={setPage}
+              timezone={timezone}
+              timeFormat={timeFormat}
+              searchScope={searchScope}
+              searching={searching}
+              onSearchScopePrev={onSearchScopePrev}
+              onSearchScopeNext={onSearchScopeNext}
+            />
+          </div>
+          <SubscribeButton feedUrl={feedUrl} feedWebcal={feedWebcal} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={desktopRef}
+      className="eventkoi-calendar-toolbar ek-toolbar flex-nowrap items-center justify-between text-sm gap-3 w-full min-w-0"
+    >
+      {/* Left: nav + popover + today */}
+      <div className="flex items-center gap-2 flex-nowrap min-w-0 shrink-0 overflow-visible">
+        <NavControls
               calendarApi={calendarApi}
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}
@@ -136,13 +204,12 @@ export function ToolbarDesktop(props) {
               setCurrentDate={setCurrentDate}
               isTodayInRange={isTodayInRange}
             />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-3 min-w-0">
-            <SubscribeButton feedUrl={feedUrl} feedWebcal={feedWebcal} />
-            <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
-          </div>
-        </div>
-        <div className="w-full min-w-0">
+          
+      </div>
+
+      {/* Right: search + subscribe + view toggle */}
+      <div className="flex items-center justify-end gap-2 min-w-0 flex-[1_1_0%]">
+        <div className="min-w-0 flex-[1_1_220px] max-w-[320px]">
           <SearchBox
             inputRef={inputRef}
             search={search}
@@ -163,67 +230,6 @@ export function ToolbarDesktop(props) {
             onSearchScopeNext={onSearchScopeNext}
           />
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      ref={desktopRef}
-      className="eventkoi-calendar-toolbar ek-desktop-only flex-nowrap items-center justify-between text-sm gap-3 w-full min-w-0"
-    >
-      {/* Left: nav + today + popover + search */}
-      <div className="flex items-center gap-2 flex-nowrap min-w-0 flex-1 overflow-visible">
-        <NavControls
-          calendarApi={calendarApi}
-          currentDate={currentDate}
-          setCurrentDate={setCurrentDate}
-          timezone={timezone}
-        />
-        {display !== "list" && (view === "timeGridWeek" || view === "week") ? (
-          <WeekPopover
-            calendarApi={calendarApi}
-            currentDate={currentDate}
-            setCurrentDate={setCurrentDate}
-          />
-        ) : (
-          <CalendarHeaderPopover
-            calendarApi={calendarApi}
-            currentDate={currentDate}
-            setCurrentDate={setCurrentDate}
-            timezone={timezone}
-          />
-        )}
-        <TodayButton
-          calendarApi={calendarApi}
-          setCurrentDate={setCurrentDate}
-          isTodayInRange={isTodayInRange}
-        />
-        <div className="min-w-0 flex-[1_1_220px] max-w-[350px]">
-          <SearchBox
-            inputRef={inputRef}
-            search={search}
-            setSearch={setSearch}
-            open={open}
-            setOpen={setOpen}
-            events={events}
-            filteredResults={filteredResults}
-            paginatedResults={paginatedResults}
-            totalPages={totalPages}
-            page={page}
-            setPage={setPage}
-            timezone={timezone}
-            timeFormat={timeFormat}
-            searchScope={searchScope}
-            searching={searching}
-            onSearchScopePrev={onSearchScopePrev}
-            onSearchScopeNext={onSearchScopeNext}
-          />
-        </div>
-      </div>
-
-      {/* Right: subscribe + view toggle */}
-      <div className="shrink-0 flex items-center gap-2">
         <SubscribeButton feedUrl={feedUrl} feedWebcal={feedWebcal} />
         <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
       </div>

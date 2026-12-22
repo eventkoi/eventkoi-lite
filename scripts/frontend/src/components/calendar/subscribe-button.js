@@ -19,8 +19,9 @@ import {
  * @param {Object} props
  * @param {string} props.feedUrl    The https text/calendar feed URL.
  * @param {string} props.feedWebcal The webcal:// variant for one-click subscribe.
+ * @param {boolean} props.compact   Icon only, for the phone toolbar.
  */
-export function SubscribeButton({ feedUrl, feedWebcal }) {
+export function SubscribeButton({ feedUrl, feedWebcal, compact = false }) {
   const [copied, setCopied] = useState(false);
 
   if (!feedUrl) {
@@ -45,14 +46,26 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
         <Button
           variant="outline"
           size="sm"
-          className="eventkoi-calendar-subscribe h-10 rounded shadow-sm border border-solid border-border cursor-pointer"
+          className={
+            compact
+              ? "eventkoi-calendar-subscribe h-10 w-10 shrink-0 p-0 rounded shadow-sm border border-solid border-border cursor-pointer"
+              : "eventkoi-calendar-subscribe h-10 rounded shadow-sm border border-solid border-border cursor-pointer"
+          }
         >
-          <CalendarPlus className="me-2 h-4 w-4" aria-hidden="true" />
-          {__("Subscribe", "eventkoi-lite")}
+          <CalendarPlus
+            className={compact ? "h-4 w-4" : "me-2 h-4 w-4"}
+            aria-hidden="true"
+          />
+          {compact ? (
+            <span className="sr-only">{__("Subscribe", "eventkoi-lite")}</span>
+          ) : (
+            __("Subscribe", "eventkoi-lite")
+          )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" sideOffset={8} className="ek-menu p-1">
         <DropdownMenuItem
+          className="ek-menu-item"
           onClick={() => {
             window.location.href = webcal;
           }}
@@ -61,6 +74,7 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
           {__("Apple Calendar / Outlook", "eventkoi-lite")}
         </DropdownMenuItem>
         <DropdownMenuItem
+          className="ek-menu-item"
           onClick={() => {
             window.open(googleUrl, "_blank", "noopener");
           }}
@@ -69,6 +83,7 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
           {__("Google Calendar", "eventkoi-lite")}
         </DropdownMenuItem>
         <DropdownMenuItem
+          className="ek-menu-item"
           onSelect={(event) => {
             event.preventDefault();
             copyLink();
@@ -79,9 +94,7 @@ export function SubscribeButton({ feedUrl, feedWebcal }) {
           ) : (
             <Copy className="me-2 h-4 w-4" aria-hidden="true" />
           )}
-          {copied
-            ? __("Copied!", "eventkoi-lite")
-            : __("Copy feed link", "eventkoi-lite")}
+          {copied ? __("Copied!", "eventkoi-lite") : __("Copy feed link", "eventkoi-lite")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
