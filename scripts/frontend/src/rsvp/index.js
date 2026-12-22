@@ -438,14 +438,14 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
     document.body?.classList?.contains("single-eventkoi_event");
 
   return (
-    <div className="eventkoi-rsvp__widget flex max-w-[450px] flex-col gap-6">
+    <div className="eventkoi-rsvp__widget flex flex-col gap-6">
       {!isEventPage && eventTitle ? (
         <div className="text-2xl font-semibold text-foreground -mb-2">
           {eventTitle}
         </div>
       ) : null}
       {showStats && (
-        <div className="rounded-2xl border border-input bg-card px-4 py-3 shadow-sm">
+        <div className="rounded-[10px] border border-border bg-card px-4 py-3">
           <div
             className={cn(
               "grid gap-4 text-center",
@@ -466,7 +466,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
               <div
                 className={cn(
                   "flex flex-col gap-1",
-                  showCount && "border-s border-input ps-4"
+                  showCount && "border-s border-border ps-4"
                 )}
               >
                 <div className="text-4xl font-semibold text-foreground tabular-nums">

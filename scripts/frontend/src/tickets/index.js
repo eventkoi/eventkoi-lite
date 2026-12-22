@@ -1350,7 +1350,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   };
 
   return (
-    <div className="eventkoi-tickets__widget w-full max-w-[450px] rounded-[10px] border p-6" style={{ backgroundColor: '#f3f3f3', borderColor: '#dcdcdc' }}>
+    <div className="eventkoi-tickets__widget w-full rounded-[10px] border p-6" style={{ backgroundColor: '#f3f3f3', borderColor: '#dcdcdc' }}>
       <div className="flex flex-col gap-6">
         {checkoutSuccessValue && checkoutSuccessValue !== "pending" ? (
           <div
