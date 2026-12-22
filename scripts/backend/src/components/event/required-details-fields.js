@@ -23,50 +23,50 @@ export function RequiredDetailsFields({
   const legendId = `${idPrefix}-required-label`;
 
   return (
-    <div className="flex items-start gap-4">
-      <Switch
-        id={toggleId}
-        checked={enabled}
-        onCheckedChange={(value) => onChange(value ? "optional" : "off", false)}
-        className="mt-[1px]"
-      />
-      <div className="grid gap-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start gap-4">
+        <Switch
+          id={toggleId}
+          checked={enabled}
+          onCheckedChange={(value) => onChange(value ? "optional" : "off", false)}
+          className="mt-[1px]"
+        />
         <div className="space-y-1">
           <Label className="font-semibold" htmlFor={toggleId}>
             {label}
           </Label>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        {enabled && (
-          <div role="group" aria-labelledby={legendId} className="grid gap-3">
-            <p id={legendId} className="text-sm font-medium">
-              {__("Check which fields are required", "eventkoi-lite")}
-            </p>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id={nameId}
-                checked={mode === "required"}
-                onCheckedChange={(value) =>
-                  onChange(value === true ? "required" : "optional", !!emailRequired)
-                }
-              />
-              <Label htmlFor={nameId} className="font-normal cursor-pointer">
-                {__("Attendee name", "eventkoi-lite")}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id={emailId}
-                checked={!!emailRequired}
-                onCheckedChange={(value) => onChange(mode, value === true)}
-              />
-              <Label htmlFor={emailId} className="font-normal cursor-pointer">
-                {__("Attendee email address", "eventkoi-lite")}
-              </Label>
-            </div>
-          </div>
-        )}
       </div>
+      {enabled && (
+        <div role="group" aria-labelledby={legendId} className="grid gap-3">
+          <p id={legendId} className="text-sm">
+            {__("Check which fields are required", "eventkoi-lite")}
+          </p>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={nameId}
+              checked={mode === "required"}
+              onCheckedChange={(value) =>
+                onChange(value === true ? "required" : "optional", !!emailRequired)
+              }
+            />
+            <Label htmlFor={nameId} className="font-normal cursor-pointer">
+              {__("Attendee name", "eventkoi-lite")}
+            </Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={emailId}
+              checked={!!emailRequired}
+              onCheckedChange={(value) => onChange(mode, value === true)}
+            />
+            <Label htmlFor={emailId} className="font-normal cursor-pointer">
+              {__("Attendee email address", "eventkoi-lite")}
+            </Label>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

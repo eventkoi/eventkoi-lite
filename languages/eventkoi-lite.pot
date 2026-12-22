@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: EventKoi Lite 1.5.7.1\n"
+"Project-Id-Version: EventKoi Lite 1.5.7.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/eventkoi-lite\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T07:59:24+00:00\n"
+"POT-Creation-Date: 2026-12-22T08:48:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: eventkoi-lite\n"
@@ -801,7 +801,7 @@ msgid "Ask for attendee details"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-msgid "Ask buyers who each ticket is for. Names show on the attendee list, exports, check-in and the confirmation email."
+msgid "Ask for the name and email address of the person using each ticket."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
@@ -4076,6 +4076,10 @@ msgid "Show remaining spots"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
+msgid "Allow RSVP edits"
+msgstr ""
+
+#: scripts/backend/build/index.js:1
 msgid "Allow guests"
 msgstr ""
 
@@ -4084,15 +4088,11 @@ msgid "Max guests per RSVP"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-msgid "Ask for guest details"
+msgid "Guest details"
 msgstr ""
 
 #: scripts/backend/build/index.js:1
-msgid "Ask who each guest is. Names show on the attendee list, exports, check-in and the confirmation email."
-msgstr ""
-
-#: scripts/backend/build/index.js:1
-msgid "Allow RSVP edits"
+msgid "Ask for the name and email address of each guest."
 msgstr ""
 
 #: scripts/backend/build/index.js:1
