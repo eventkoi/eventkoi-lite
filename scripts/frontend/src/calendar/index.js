@@ -304,16 +304,20 @@ export function Calendar(props) {
         visibleViews={visibleViews}
         // A search in list view is answered by the list request itself
         // (searchResults stays empty there), so the toolbar reads allEvents;
-        // in grid view a typed term switches to the global results.
+        // in grid view a typed term switches to the global results. The list
+        // has no rows yet while its first request is on its way.
         events={
           activeDisplay === "list"
-            ? allEvents
+            ? allEvents || []
             : isGlobalSearch
             ? searchResults
             : events
         }
         globalSearch={isGlobalSearch}
-        searching={isGlobalSearch && activeDisplay !== "list" && searchPending}
+        searching={
+          isGlobalSearch &&
+          (activeDisplay === "list" ? !allEvents : searchPending)
+        }
         timezone={timezone}
         timeFormat={timeFormat}
         search={search}
