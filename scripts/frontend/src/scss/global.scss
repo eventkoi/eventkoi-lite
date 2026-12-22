@@ -238,6 +238,8 @@ main.eventkoi-main:not(.wp-site-blocks > main) {
 .eventkoi-front.eventkoi-classic-page {
   margin-top: 0 !important;
   padding-top: 40px;
+  margin-bottom: 0 !important;
+  padding-bottom: 40px;
 }
 
 // The scoped preflight zeroes input borders, which left a locked event's
