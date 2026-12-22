@@ -652,6 +652,22 @@ class Event {
 		? array_values( array_filter( $meta['recurrence_rules'], 'is_array' ) )
 		: array();
 		$recurrence_rules = self::prepare_recurrence_rules_for_storage( $recurrence_rules );
+
+		// A recurring event was made with EventKoi Pro. This edition cannot edit
+		// its dates, so saving it here keeps the dates and the repeat rule as
+		// they are stored.
+		if ( self::$event_id && 'recurring' === get_post_meta( self::$event_id, 'date_type', true ) ) {
+			$stored_rules     = get_post_meta( self::$event_id, 'recurrence_rules', true );
+			$stored_days      = get_post_meta( self::$event_id, 'event_days', true );
+			$stored_standard  = (string) get_post_meta( self::$event_id, 'standard_type', true );
+			$date_type        = 'recurring';
+			$recurrence_rules = is_array( $stored_rules ) ? $stored_rules : array();
+			$event_days       = is_array( $stored_days ) ? $stored_days : array();
+			$standard_type    = '' !== $stored_standard ? $stored_standard : 'selected';
+			$all_day_timezone = '';
+			$start_date       = (string) get_post_meta( self::$event_id, 'start_date', true );
+			$end_date         = (string) get_post_meta( self::$event_id, 'end_date', true );
+		}
 		$stored_attendance_mode      = get_post_meta( self::$event_id, 'attendance_mode', true );
 		$attendance_mode             = isset( $meta['attendance_mode'] )
 			? sanitize_text_field( $meta['attendance_mode'] )
