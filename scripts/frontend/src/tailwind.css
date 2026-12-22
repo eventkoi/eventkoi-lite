@@ -3,36 +3,46 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 0 0% 100%;
-    --card: 0 0% 100%;
-    --popover: 0 0% 100%;
-    --destructive-foreground: 0 0% 100%;
-    --primary-foreground: 0 0% 100%;
+  /* The colour tokens carry an ek- prefix and are also set on every EventKoi
+     container, not only on :root. Bare names clashed with themes built on
+     Bootstrap 4 (Beaver Builder Theme sets "primary", "secondary", "success"
+     and "warning" custom properties on :root as hex colours); loaded after us
+     they replaced our values, the hsl() colours stopped painting and the Get
+     tickets button lost its background. The Elementor calendar widget puts its
+     colour pickers on a wrapper, so the wrapper gets the defaults and the
+     calendar inside it keeps what the wrapper says. */
+  :root,
+  .eventkoi-front:not(.eventkoi-elementor-calendar .eventkoi-front),
+  .eventkoi-elementor-calendar {
+    --ek-background: 0 0% 100%;
+    --ek-card: 0 0% 100%;
+    --ek-popover: 0 0% 100%;
+    --ek-destructive-foreground: 0 0% 100%;
+    --ek-primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 90%;
-    --muted: 0 0% 90%;
-    --accent: 0 0% 90%;
+    --ek-secondary: 0 0% 90%;
+    --ek-muted: 0 0% 90%;
+    --ek-accent: 0 0% 90%;
 
-    --primary: 0 1% 22%;
-    --foreground: 0 1% 22%;
-    --card-foreground: 0 1% 22%;
-    --popover-foreground: 0 1% 22%;
-    --secondary-foreground: 0 1% 22%;
-    --accent-foreground: 0 1% 22%;
+    --ek-primary: 0 1% 22%;
+    --ek-foreground: 0 1% 22%;
+    --ek-card-foreground: 0 1% 22%;
+    --ek-popover-foreground: 0 1% 22%;
+    --ek-secondary-foreground: 0 1% 22%;
+    --ek-accent-foreground: 0 1% 22%;
 
-    --border: 0 0% 86.3%;
+    --ek-border: 0 0% 86.3%;
     /* Field borders only: 55% grey is #8c8c8c, 3.4:1 on white (3:1 needed).
-       Never use it as a background; --muted is the light grey fill. */
-    --input: 0 0% 55%;
-    --ring: 0 0% 50%;
-    --muted-foreground: 0 0% 43%;
+       Never use it as a background; --ek-muted is the light grey fill. */
+    --ek-input: 0 0% 55%;
+    --ek-ring: 0 0% 50%;
+    --ek-muted-foreground: 0 0% 43%;
 
-    --destructive: 0 62% 53%;
-    --radius: 0.5rem;
-    --warning: 38 92% 50%;
-    --warning-foreground: 48 96% 89%;
-    --success: 158 48% 45%;
+    --ek-destructive: 0 62% 53%;
+    --ek-radius: 0.5rem;
+    --ek-warning: 38 92% 50%;
+    --ek-warning-foreground: 48 96% 89%;
+    --ek-success: 158 48% 45%;
   }
 
   /* Page builders and themes style bare buttons with class-scoped rules that
@@ -79,7 +89,7 @@
 
 @layer utilities {
   .fc .fc-event:focus-visible {
-    outline: 2px solid hsl(var(--primary)) !important;
+    outline: 2px solid hsl(var(--ek-primary)) !important;
     outline-offset: 1px !important;
     box-shadow: none !important;
   }
@@ -87,13 +97,13 @@
   .fc .fc-daygrid-day-number:focus-visible,
   .fc .fc-col-header-cell-cushion:focus-visible,
   .fc .fc-daygrid-more-link:focus-visible {
-    outline: 2px solid hsl(var(--primary));
+    outline: 2px solid hsl(var(--ek-primary));
     outline-offset: 1px;
     border-radius: 3px;
   }
 
   .fc .fc-button:focus-visible {
-    outline: 2px solid hsl(var(--primary)) !important;
+    outline: 2px solid hsl(var(--ek-primary)) !important;
     outline-offset: 2px;
     box-shadow: none !important;
   }

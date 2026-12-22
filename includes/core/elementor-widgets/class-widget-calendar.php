@@ -1114,10 +1114,10 @@ class Calendar_Widget extends Widget_Base {
 	 */
 	private static function color_style( $settings ) {
 		$tokens = array(
-			'calendar_background_color'  => array( '--background', '--card', '--popover' ),
-			'calendar_text_color'        => array( '--foreground', '--card-foreground', '--popover-foreground', '--secondary-foreground', '--accent-foreground' ),
-			'calendar_button_color'      => array( '--primary' ),
-			'calendar_button_text_color' => array( '--primary-foreground' ),
+			'calendar_background_color'  => array( '--ek-background', '--ek-card', '--ek-popover' ),
+			'calendar_text_color'        => array( '--ek-foreground', '--ek-card-foreground', '--ek-popover-foreground', '--ek-secondary-foreground', '--ek-accent-foreground' ),
+			'calendar_button_color'      => array( '--ek-primary' ),
+			'calendar_button_text_color' => array( '--ek-primary-foreground' ),
 		);
 
 		$declarations = array();
