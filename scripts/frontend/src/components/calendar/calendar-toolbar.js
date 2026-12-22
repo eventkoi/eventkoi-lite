@@ -1,3 +1,5 @@
+import { getCalendarZone } from "@/lib/calendar-zone";
+import { DateTime } from "luxon";
 import { ToolbarDesktop } from "@/components/calendar/toolbar-desktop";
 import { ToolbarMobile } from "@/components/calendar/toolbar-mobile";
 import { __, sprintf } from "@wordpress/i18n";
@@ -89,6 +91,7 @@ export function CalendarToolbar({
     {
       month: "long",
       year: "numeric",
+      timeZone: getCalendarZone(calendarApi, timezone),
     }
   ).format(searchScopeDate);
   const searchScope = isMonthScopedSearch
@@ -104,10 +107,12 @@ export function CalendarToolbar({
     }
 
     const base = calendarApi.getDate?.() || searchScopeDate;
-    const target = new Date(base);
-
-    target.setDate(1);
-    target.setMonth(target.getMonth() + direction);
+    const target = DateTime.fromJSDate(base, {
+      zone: getCalendarZone(calendarApi, timezone),
+    })
+      .startOf("month")
+      .plus({ months: direction })
+      .toJSDate();
     calendarApi.gotoDate(target);
     setCurrentDate(target);
     setPage(0);

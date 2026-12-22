@@ -5,6 +5,7 @@
  */
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { getCalendarZone, isSameCalendarMonth } from "@/lib/calendar-zone";
 import { __ } from "@wordpress/i18n";
 
 export function ViewToggle({ calendarApi, view, setView, display, setDisplay, visibleViews }) {
@@ -45,8 +46,7 @@ export function ViewToggle({ calendarApi, view, setView, display, setDisplay, vi
           const today = new Date();
           if (
             current &&
-            current.getFullYear() === today.getFullYear() &&
-            current.getMonth() === today.getMonth()
+            isSameCalendarMonth(current, today, getCalendarZone(calendarApi))
           ) {
             calendarApi.gotoDate(today);
           }

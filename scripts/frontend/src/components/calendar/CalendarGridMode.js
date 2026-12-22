@@ -982,7 +982,7 @@ export function CalendarGridMode({
           // (eventkoi_settings.working_days, Mon-first 0..6). Falls
           // back to Sat/Sun when the setting is unavailable.
           const wd = window.eventkoi_params?.working_days;
-          const jsDay = arg.date.getDay();
+          const jsDay = arg.dow; // 0=Sun..6=Sat, in the calendar's timezone
           const monFirst = (jsDay + 6) % 7;
           const isWorking = Array.isArray(wd)
             ? wd.map((n) => Number(n)).includes(monFirst)
