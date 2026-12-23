@@ -4306,16 +4306,17 @@ class Event {
 			$args['post_content'] = wp_slash( get_post_field( 'post_content', self::$event_id, 'raw' ) );
 		}
 
-		$last_id        = wp_insert_post( $args );
-		$event          = get_post( $last_id );
-		self::$event    = $event;
-		self::$event_id = ! empty( $event->ID ) ? $event->ID : 0;
-
-		if ( $has_blocks && self::$event_id ) {
-			update_post_meta( self::$event_id, Block_Description::META, '1' );
+		$last_id = wp_insert_post( $args );
+		if ( $has_blocks && $last_id ) {
+			update_post_meta( $last_id, Block_Description::META, '1' );
 		}
 
 		wp_update_post( array( 'ID' => $last_id ) );
+
+		// Saving renders the blocks, which can point these at another event.
+		$event          = get_post( $last_id );
+		self::$event    = $event;
+		self::$event_id = ! empty( $event->ID ) ? $event->ID : 0;
 
 		self::update_meta( $meta );
 

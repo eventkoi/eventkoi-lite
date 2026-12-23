@@ -1531,12 +1531,6 @@ parameters:
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
-			message: '#^Call to method has_status\(\) on an unknown class WC_Order\.$#'
-			identifier: class.notFound
-			count: 1
-			path: includes/core/class-woocommerce-checkout.php
-
-		-
 			message: '#^Call to method is_paid\(\) on an unknown class WC_Order\.$#'
 			identifier: class.notFound
 			count: 1
