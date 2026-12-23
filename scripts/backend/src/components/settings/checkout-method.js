@@ -129,9 +129,10 @@ export function SettingsCheckoutMethod({ settings, setSettings }) {
               href={upgradeUrl("pro-feature-card", "checkout-stripe")}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col items-center gap-3 py-6 px-4 bg-white border rounded-2xl border-border opacity-60 hover:opacity-80 transition-opacity no-underline"
+              className="flex flex-col items-center gap-3 py-6 px-4 bg-white border rounded-2xl border-border hover:border-foreground/40 transition-colors no-underline"
             >
               <div className="inline-flex items-center gap-2">
+                <span className="sr-only">Stripe</span>
                 <StripeLogo className="h-5 w-auto" />
                 <ProBadge className="ml-0" />
               </div>
@@ -155,9 +156,10 @@ export function SettingsCheckoutMethod({ settings, setSettings }) {
               href={upgradeUrl("pro-feature-card", "checkout-surecart")}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col items-center gap-3 py-6 px-4 bg-white border rounded-2xl border-border opacity-60 hover:opacity-80 transition-opacity no-underline"
+              className="flex flex-col items-center gap-3 py-6 px-4 bg-white border rounded-2xl border-border hover:border-foreground/40 transition-colors no-underline"
             >
               <div className="inline-flex items-center gap-2">
+                <span className="sr-only">SureCart</span>
                 <SureCartLogo className="text-lg" />
                 <ProBadge className="ml-0" />
               </div>

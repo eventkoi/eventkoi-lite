@@ -1,3 +1,4 @@
+import { selectRowLabel } from "@/lib/select-row-label";
 import { SortButton } from "@/components/sort-button";
 import { RefundStatusIcon } from "@/components/icons/refund-status-icon";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -97,7 +98,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label={__("Select row", "eventkoi-lite")}
+            aria-label={selectRowLabel(getOrderId(row.original))}
           />
         </div>
       ),

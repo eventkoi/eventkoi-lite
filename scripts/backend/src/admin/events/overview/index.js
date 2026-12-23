@@ -1,3 +1,4 @@
+import { selectRowLabel } from "@/lib/select-row-label";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { NewTabNote } from "@/components/new-tab-note";
 import { AddButton } from "@/components/add-button";
@@ -286,7 +287,7 @@ export function EventsOverview() {
             <Checkbox
               checked={row.getIsSelected()}
               onCheckedChange={(value) => row.toggleSelected(!!value)}
-              aria-label={__("Select row", "eventkoi-lite")}
+              aria-label={selectRowLabel(row.original.title)}
             />
           </div>
         ),
@@ -656,6 +657,7 @@ export function EventsOverview() {
       ) : (
       <DataTable
         label={__("Events", "eventkoi-lite")}
+        keepInAddress
         data={data}
         columns={columns}
         empty={__("No events found.", "eventkoi-lite")}

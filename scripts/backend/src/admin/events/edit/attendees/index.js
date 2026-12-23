@@ -1,3 +1,4 @@
+import { selectRowLabel } from "@/lib/select-row-label";
 import { DataTable } from "@/components/data-table";
 import { Heading } from "@/components/heading";
 import { OrderStatus } from "@/components/order/OrderStatus";
@@ -1696,7 +1697,7 @@ export function EventEditAttendees() {
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label={__("Select row", "eventkoi-lite")}
+                aria-label={selectRowLabel(row.original.name || row.original.email)}
               />
             </div>
           ),
@@ -2099,7 +2100,7 @@ export function EventEditAttendees() {
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label={__("Select row", "eventkoi-lite")}
+                aria-label={selectRowLabel(row.original.name || row.original.email)}
               />
             </div>
           ),

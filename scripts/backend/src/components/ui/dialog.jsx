@@ -1,5 +1,6 @@
 "use client";
 
+import { useReturnFocus } from "@/lib/return-focus";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { __ } from "@wordpress/i18n";
 import { X } from "lucide-react";
@@ -29,6 +30,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef(
   ({ className, children, ...props }, ref) => {
+    const returnFocus = useReturnFocus(props);
     const container =
       typeof document !== "undefined"
         ? document.querySelector(".eventkoi-admin") || document.body
@@ -44,6 +46,7 @@ const DialogContent = React.forwardRef(
           className
         )}
         {...props}
+        {...returnFocus}
       >
         {children}
         <DialogPrimitive.Close

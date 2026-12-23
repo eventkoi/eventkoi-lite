@@ -72,6 +72,9 @@ function SettingToggle({ id, label, description, checked, onCheckedChange }) {
   );
 }
 
+// Several tickets share the same buttons: say which one.
+const withName = (label, name) => (name ? `${label}: ${name}` : label);
+
 export function EventEditManageTickets() {
   const { event, setEvent, registerBeforeSave } = useEventEditContext();
   const { settings: globalSettings } = useSettings();
@@ -991,7 +994,7 @@ export function EventEditManageTickets() {
                         size="icon"
                         className="ek-drag-handle h-7 w-7 text-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
                         onClick={(e) => e.preventDefault()}
-                        aria-label={__("Reorder ticket", "eventkoi-lite")}
+                        aria-label={withName(__("Reorder ticket", "eventkoi-lite"), ticket.name)}
                         title={__("Drag to reorder", "eventkoi-lite")}
                         draggable
                         onDragStart={handleDragStart(index)}
@@ -1017,7 +1020,7 @@ export function EventEditManageTickets() {
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-2">
                         <Switch
-                          aria-label={__("Toggle ticket active", "eventkoi-lite")}
+                          aria-label={withName(__("Toggle ticket active", "eventkoi-lite"), ticket.name)}
                           checked={ticket.status !== "inactive"}
                           onCheckedChange={(checked) =>
                             handleTicketChange(index, {
@@ -1036,7 +1039,12 @@ export function EventEditManageTickets() {
                         className="h-7 w-7 text-foreground/90 hover:text-foreground"
                         onClick={() => toggleTicket(key)}
                         aria-expanded={isExpanded}
-                        aria-label={isExpanded ? __("Collapse ticket", "eventkoi-lite") : __("Expand ticket", "eventkoi-lite")}
+                        aria-label={withName(
+                          isExpanded
+                            ? __("Collapse ticket", "eventkoi-lite")
+                            : __("Expand ticket", "eventkoi-lite"),
+                          ticket.name
+                        )}
                       >
                         {isExpanded ? (
                           <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -1049,7 +1057,7 @@ export function EventEditManageTickets() {
                         size="icon"
                         className="h-7 w-7 text-foreground/90 hover:text-destructive"
                         onClick={() => handleDeleteTicket(ticket, index)}
-                        aria-label={__("Delete ticket", "eventkoi-lite")}
+                        aria-label={withName(__("Delete ticket", "eventkoi-lite"), ticket.name)}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>

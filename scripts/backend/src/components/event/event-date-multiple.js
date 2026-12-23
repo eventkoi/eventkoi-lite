@@ -575,7 +575,7 @@ export function EventDateMultiple({ showAttributes }) {
                       size="icon"
                       variant="ghost"
                       onClick={() => deleteDay(index)}
-                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200"
                       disabled={days.length <= 1}
                     >
                       <Trash2 aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
