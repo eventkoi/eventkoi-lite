@@ -390,8 +390,8 @@ class Ticket_Order_Sync {
 		}
 
 		// Archived tickets stay archived, but come back as refunded when unarchived.
-		if ( 'refunded' === $new_status && '' !== $order_id ) {
-			self::mark_archived_rows_refunded( $order_id );
+		if ( 'refunded' === $new_status ) {
+			self::mark_archived_rows_refunded( $order_id, $charge_id );
 		}
 
 		self::recount_restocked_tickets( $refund_items );
@@ -402,13 +402,27 @@ class Ticket_Order_Sync {
 	/**
 	 * Remember a full refund on archived tickets, so unarchiving never makes them valid again.
 	 *
-	 * @param string $order_id Base order ID.
+	 * @param string $order_id  Base order ID.
+	 * @param string $charge_id Stripe charge ID, used when there is no order ID.
 	 * @return void
 	 */
-	public static function mark_archived_rows_refunded( $order_id ) {
+	public static function mark_archived_rows_refunded( $order_id, $charge_id = '' ) {
 		global $wpdb;
 
 		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+
+		if ( '' === (string) $order_id ) {
+			if ( '' !== (string) $charge_id ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$table} SET archived_prev_status = 'refunded', checked_in = 0, checked_in_at = NULL WHERE charge_id = %s AND payment_status = 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$charge_id
+					)
+				);
+			}
+			return;
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
