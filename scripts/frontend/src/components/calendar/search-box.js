@@ -266,7 +266,11 @@ export function SearchBox({
       }
     };
     const onPointerDown = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      const box = containerRef.current;
+
+      // The toolbar renders one search box per layout and hides the others.
+      // Only the visible one may decide what counts as a click outside.
+      if (box?.getClientRects().length && !box.contains(event.target)) {
         close();
       }
     };
@@ -348,7 +352,10 @@ export function SearchBox({
             openEventInNewTab(activeEvent);
           }
         }}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setOpen(true);
+        }}
         className="eventkoi-calendar-search-input ps-9 h-10 w-full min-w-0 shadow-none border border-solid border-border box-border rounded disabled:bg-background"
         autoComplete="off"
         // Only disable while the calendar is still loading. Never disable for an

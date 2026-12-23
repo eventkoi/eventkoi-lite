@@ -483,6 +483,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   const [data, setData] = useState(null);
   const stepOneCheckoutButtonRef = useRef(null);
   const firstNameInputRef = useRef(null);
+  const checkoutFormRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -1138,26 +1139,33 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   const isFirstNameInvalid = checkoutAttempted && firstNameValue === "";
   const isLastNameInvalid = checkoutAttempted && lastNameValue === "";
   const isEmailInvalid =
-    (checkoutAttempted || emailTouched) &&
-    emailValue !== "" &&
+    (checkoutAttempted || (emailTouched && emailValue !== "")) &&
     !hasValidBillingEmail;
   const hasRequiredCheckoutFields = checkoutCustomFields.every(
     (field) =>
       !field.required ||
       String(checkoutFieldValues[field.key] || "").trim() !== ""
   );
-  const hasRequiredBillingFields =
-    firstNameValue !== "" &&
-    lastNameValue !== "" &&
-    hasValidBillingEmail &&
-    hasRequiredCheckoutFields &&
-    hasValidAttendees &&
-    (!eventTermsRequired || termsAccepted) &&
-    allRequiredAgreementsAccepted;
+
+  // Bring the first field that still needs attention into view.
+  const showFirstProblem = () => {
+    window.requestAnimationFrame(() => {
+      const problem = checkoutFormRef.current?.querySelector(
+        '[aria-invalid="true"]'
+      );
+      const target = problem?.matches("fieldset")
+        ? problem.querySelector("input")
+        : problem;
+
+      target?.focus({ preventScroll: true });
+      problem?.scrollIntoView({ block: "center" });
+    });
+  };
 
   const startHostedCheckout = async () => {
     if (!canContinueCheckout || isCheckoutLoading) return;
     setCheckoutAttempted(true);
+    showFirstProblem();
 
     const email = emailValue;
     if (firstNameValue === "" || lastNameValue === "" || email === "") {
@@ -1166,6 +1174,10 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     }
     if (!hasValidBillingEmail) {
       setCheckoutError(__("Please enter a valid email address.", "eventkoi-lite"));
+      return;
+    }
+    if (!hasRequiredCheckoutFields) {
+      setCheckoutError(__("Please complete all required fields.", "eventkoi-lite"));
       return;
     }
     if (missingAttendeeNames) {
@@ -1822,6 +1834,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
 
                 <div className="grid grid-cols-1 gap-12 md:grid-cols-[1fr_320px]">
                   <form
+                    ref={checkoutFormRef}
                     className="space-y-4"
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -2084,6 +2097,11 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                     }
                                     className={inputClass(nameInvalid)}
                                   />
+                                  {nameInvalid ? (
+                                    <p className="text-xs text-destructive">
+                                      {__("Please enter a name for each ticket.", "eventkoi-lite")}
+                                    </p>
+                                  ) : null}
                                 </div>
                                 <div className="space-y-1.5">
                                   <label
@@ -2108,6 +2126,11 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                     }
                                     className={inputClass(emailInvalid)}
                                   />
+                                  {emailInvalid ? (
+                                    <p className="text-xs text-destructive">
+                                      {__("Please enter a valid email address.", "eventkoi-lite")}
+                                    </p>
+                                  ) : null}
                                 </div>
                               </div>
                             </div>
@@ -2167,6 +2190,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               type="checkbox"
                               checked={!!value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               onChange={(event) =>
                                 setValue(event.target.checked ? "1" : "")
                               }
@@ -2190,6 +2214,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               id={fieldId}
                               value={value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               placeholder={field.placeholder || undefined}
                               onChange={(event) => setValue(event.target.value)}
                               className={`${inputClass} h-auto min-h-[80px] py-2`}
@@ -2199,6 +2224,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               id={fieldId}
                               value={value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               onChange={(event) => setValue(event.target.value)}
                               className={inputClass}
                             >
@@ -2218,6 +2244,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               type={field.type === "text" ? "text" : field.type}
                               value={value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               placeholder={field.placeholder || undefined}
                               onChange={(event) => setValue(event.target.value)}
                               className={inputClass}
@@ -2259,6 +2286,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               }}
                             />
                             {eventTermsRequired ? (
+                              <div className="space-y-1.5">
                               <label
                                 htmlFor={`${idPrefix}-terms-accept`}
                                 className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
@@ -2267,6 +2295,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   id={`${idPrefix}-terms-accept`}
                                   type="checkbox"
                                   checked={termsAccepted}
+                                  aria-invalid={checkoutAttempted && !termsAccepted ? "true" : "false"}
                                   onChange={(event) => {
                                     setTermsAccepted(event.target.checked);
                                     if (event.target.checked) setCheckoutError("");
@@ -2280,6 +2309,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   )}
                                 </span>
                               </label>
+                              {checkoutAttempted && !termsAccepted ? (
+                                <p className="m-0 text-xs text-destructive">
+                                  {__("Please agree to the terms & conditions to continue.", "eventkoi-lite")}
+                                </p>
+                              ) : null}
+                              </div>
                             ) : null}
                           </>
                         ) : null}
@@ -2293,6 +2328,13 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               id={`${idPrefix}-agreement-${agreement.id}`}
                               type="checkbox"
                               checked={!!agreementsAccepted[agreement.id]}
+                              aria-invalid={
+                                checkoutAttempted &&
+                                agreement.required !== false &&
+                                !agreementsAccepted[agreement.id]
+                                  ? "true"
+                                  : "false"
+                              }
                               onChange={(event) => {
                                 setAgreementsAccepted((prev) => ({
                                   ...prev,
@@ -2325,7 +2367,6 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         }
                         disabled={
                           !canContinueCheckout ||
-                          !hasRequiredBillingFields ||
                           isCheckoutLoading
                         }
                         className="min-w-[190px]"

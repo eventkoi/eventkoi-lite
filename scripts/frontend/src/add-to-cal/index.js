@@ -224,7 +224,12 @@ function getCalendarInstances(event, mountEl = null) {
   const renderedInstances = getRenderedInstances(mountEl, timestamp);
 
   if (renderedInstances.length) {
-    return renderedInstances;
+    // Offer the dates still to come. An event that is over keeps them all.
+    const upcoming = renderedInstances.filter(
+      (item) => Date.parse(item.end_date || item.start_date) >= Date.now()
+    );
+
+    return upcoming.length ? upcoming : renderedInstances;
   }
 
   return [getActiveInstance(event, mountEl)].filter(Boolean);
@@ -444,7 +449,7 @@ function CalendarProviderMenuItem({ label, options, onSelect }) {
           }
         }}
       >
-        <span className="min-w-0 truncate">
+        <span className="min-w-0 whitespace-normal break-words">
           {label}: {occurrenceLabel}
         </span>
       </DropdownMenuItem>
@@ -588,7 +593,7 @@ export function AddToCal({ html, mountEl = null }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className={`${getMenuWidthClass(calendarOptions)} px-3 py-2 shadow-2xl border border-border bg-popover rounded-md`}
+        className={`${getMenuWidthClass(calendarOptions)} max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto px-3 py-2 shadow-2xl border border-border bg-popover rounded-md`}
       >
         <CalendarProviderMenuItem
           label="Google Calendar"

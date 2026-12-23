@@ -3277,7 +3277,7 @@ class Tickets {
 
 		$name               = sanitize_text_field( $data['name'] ?? '' );
 		$description        = wp_kses_post( $data['description'] ?? '' );
-		$price              = floatval( $data['price'] ?? 0 );
+		$price              = max( 0, floatval( $data['price'] ?? 0 ) );
 		$currency           = self::get_global_currency();
 		$quantity_available = isset( $data['quantity_available'] ) ? absint( $data['quantity_available'] ) : null;
 		$max_per_order      = isset( $data['max_per_order'] ) ? absint( $data['max_per_order'] ) : null;
@@ -3387,7 +3387,7 @@ class Tickets {
 		}
 
 		if ( isset( $data['price'] ) ) {
-			$update_data['price'] = floatval( $data['price'] );
+			$update_data['price'] = max( 0, floatval( $data['price'] ) );
 			$format[]             = '%f';
 		}
 

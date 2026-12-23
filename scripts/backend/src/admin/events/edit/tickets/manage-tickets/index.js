@@ -542,6 +542,11 @@ export function EventEditManageTickets() {
       return false;
     }
 
+    if (ticketsToValidate.some((ticket) => Number(ticket?.price) < 0)) {
+      showToastError(__("A ticket price cannot be below 0.", "eventkoi-lite"));
+      return false;
+    }
+
     const invalidDates = ticketsToValidate.find((ticket) => {
       if (isEmptyNewTicket(ticket)) return false;
       if (!ticket.sale_start || !ticket.sale_end) return false;
@@ -1076,6 +1081,11 @@ export function EventEditManageTickets() {
                               }
                             />
                           </InputGroup>
+                          {Number(ticket.price) < 0 ? (
+                            <p className="m-0 text-xs text-destructive">
+                              {__("The price cannot be below 0.", "eventkoi-lite")}
+                            </p>
+                          ) : null}
                           <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                             <span>{globalCurrency}</span>
                             <span aria-hidden="true">•</span>
@@ -1129,6 +1139,12 @@ export function EventEditManageTickets() {
                               })
                             }
                           />
+                          {Number(ticket.quantity_available) > 0 &&
+                          Number(ticket.max_per_order) > Number(ticket.quantity_available) ? (
+                            <p className="m-0 max-w-[180px] text-xs text-muted-foreground">
+                              {__("This is more than the quantity available.", "eventkoi-lite")}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
 

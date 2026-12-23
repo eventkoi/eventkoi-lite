@@ -252,18 +252,19 @@
       margin: 3px 2px 0 0;
     }
     // Drops "pm" to a second line where the whole time does not fit. There is
-    // no room for the title next to it, screen readers still get it.
-    .fc-daygrid-dot-event .fc-event-time {
+    // no room for the title next to it, screen readers still get it. Only in
+    // the day cells: the "+N" pop-up has room for both.
+    .fc-daygrid-day-events .fc-daygrid-dot-event .fc-event-time {
       max-width: calc(100% - var(--fc-daygrid-event-dot-width) - 2px);
       margin-right: 0;
       line-height: 1.2;
       text-align: left;
       white-space: normal;
     }
-    .fc-daygrid-dot-event .fc-event-time wbr {
+    .fc-daygrid-day-events .fc-daygrid-dot-event .fc-event-time wbr {
       display: inline;
     }
-    .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
+    .fc-daygrid-day-events .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
       flex: 0 0 0;
       width: 0;
     }
