@@ -366,4 +366,40 @@ function rewriteEventDates() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", rewriteEventDates);
+// Rows added later (load more, infinite scroll, paging without a reload) come
+// from the server in the site's time, so they get the visitor's time as well.
+function watchForNewDates() {
+  if (!shouldAutoDetect && !hasDisplayZoneOverride()) return;
+
+  const selector = ".ek-datetime, .ek-datetime-part, .ek-timezone";
+  let queued = false;
+
+  new MutationObserver((mutations) => {
+    const hasNewDates = mutations.some(
+      (mutation) =>
+        mutation.type === "attributes" ||
+        Array.from(mutation.addedNodes).some(
+          (node) =>
+            node.nodeType === 1 &&
+            (node.matches(selector) || node.querySelector(selector))
+        )
+    );
+    if (!hasNewDates || queued) return;
+
+    queued = true;
+    window.requestAnimationFrame(() => {
+      queued = false;
+      rewriteEventDates();
+    });
+  }).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-start", "data-end"],
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  rewriteEventDates();
+  watchForNewDates();
+});
