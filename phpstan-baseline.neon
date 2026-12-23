@@ -1509,7 +1509,7 @@ parameters:
 		-
 			message: '#^Call to method get_meta\(\) on an unknown class WC_Order\.$#'
 			identifier: class.notFound
-			count: 4
+			count: 6
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
@@ -1526,6 +1526,30 @@ parameters:
 
 		-
 			message: '#^Call to method get_order_id\(\) on an unknown class WC_Order_Item_Product\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method get_refunds\(\) on an unknown class WC_Order\.$#'
+			identifier: class.notFound
+			count: 2
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method get_total_refunded\(\) on an unknown class WC_Order\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method has_status\(\) on an unknown class WC_Order\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method is_paid\(\) on an unknown class WC_Order\.$#'
 			identifier: class.notFound
 			count: 1
 			path: includes/core/class-woocommerce-checkout.php
@@ -1603,6 +1627,12 @@ parameters:
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
+			message: '#^Class WC_Order not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
 			message: '#^Function WC not found\.$#'
 			identifier: function.notFound
 			count: 22
@@ -1617,7 +1647,7 @@ parameters:
 		-
 			message: '#^Function wc_get_order not found\.$#'
 			identifier: function.notFound
-			count: 8
+			count: 10
 			path: includes/core/class-woocommerce-checkout.php
 
 		-

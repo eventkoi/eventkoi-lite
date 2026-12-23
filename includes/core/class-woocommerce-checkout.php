@@ -97,6 +97,9 @@ class WooCommerce_Checkout {
 		// Delete local EK orders when a WC order is permanently deleted.
 		add_action( 'woocommerce_before_delete_order', array( __CLASS__, 'on_order_deleted' ), 10, 2 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_order_post_deleted' ) );
+
+		// Tickets that an earlier version marked as refunded by mistake.
+		add_action( 'admin_init', array( __CLASS__, 'repair_refund_marks' ) );
 	}
 
 	/**
@@ -1263,6 +1266,113 @@ class WooCommerce_Checkout {
 		}
 
 		return absint( $updated );
+	}
+
+	/**
+	 * One-time repair of tickets that were marked as refunded by mistake.
+	 *
+	 * Refunding order 12 used to mark orders 120 to 129 as refunded too. An order
+	 * is only corrected when WooCommerce has it as paid with no refund at all, and
+	 * a ticket order whose number it starts with really was refunded. Works through
+	 * the orders in small groups, and keeps the corrected order IDs in the option.
+	 *
+	 * @return void
+	 */
+	public static function repair_refund_marks() {
+		$state = get_option( 'eventkoi_refund_marks_repair', array() );
+		$state = is_array( $state ) ? $state : array();
+		if ( ! empty( $state['done'] ) || wp_doing_ajax() || ! function_exists( 'wc_get_order' ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$group = 100;
+		$last  = absint( $state['last'] ?? 0 );
+		$fixed = array_map( 'absint', (array) ( $state['fixed'] ?? array() ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT CAST( SUBSTRING( SUBSTRING_INDEX( order_id, ':', 1 ), 4 ) AS UNSIGNED ) AS wc_id
+				   FROM {$table}
+				  WHERE order_id LIKE %s
+				    AND ( payment_status IN ( 'refunded', 'partially_refunded' ) OR ( payment_status = 'archived' AND archived_prev_status IN ( 'refunded', 'partially_refunded' ) ) )
+				 HAVING wc_id > %d
+				  ORDER BY wc_id ASC
+				  LIMIT %d",
+				$wpdb->esc_like( 'wc_' ) . '%',
+				$last,
+				$group
+			)
+		);
+
+		foreach ( array_map( 'absint', $ids ) as $wc_id ) {
+			$last = $wc_id;
+			if ( ! self::was_marked_refunded_by_mistake( $wc_id ) ) {
+				continue;
+			}
+
+			$base_id = 'wc_' . $wc_id;
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$table}
+					    SET archived_prev_status = CASE WHEN payment_status = 'archived' THEN 'complete' ELSE archived_prev_status END,
+					        payment_status = CASE WHEN payment_status = 'archived' THEN payment_status ELSE 'complete' END,
+					        refund_amount = 0,
+					        updated_at = %s
+					  WHERE ( order_id = %s OR order_id LIKE %s )
+					    AND ( payment_status IN ( 'refunded', 'partially_refunded' ) OR ( payment_status = 'archived' AND archived_prev_status IN ( 'refunded', 'partially_refunded' ) ) )",
+					gmdate( 'Y-m-d H:i:s' ),
+					$base_id,
+					$wpdb->esc_like( $base_id ) . ':%'
+				)
+			);
+
+			$order = wc_get_order( $wc_id );
+			self::recount_inventory_for_wc_order( $wc_id, absint( $order->get_meta( '_eventkoi_event_id' ) ) );
+			$fixed[] = $wc_id;
+		}
+		// phpcs:enable
+
+		update_option(
+			'eventkoi_refund_marks_repair',
+			array(
+				'done'  => count( $ids ) < $group,
+				'last'  => $last,
+				'fixed' => array_values( array_unique( $fixed ) ),
+			)
+		);
+	}
+
+	/**
+	 * Check whether another order's refund marked this order as refunded.
+	 *
+	 * @param int $wc_id WooCommerce order ID.
+	 * @return bool
+	 */
+	private static function was_marked_refunded_by_mistake( $wc_id ) {
+		$order = wc_get_order( $wc_id );
+		if ( ! $order instanceof \WC_Order || ! $order->is_paid() || ! absint( $order->get_meta( '_eventkoi_event_id' ) ) ) {
+			return false;
+		}
+		if ( $order->get_refunds() || (float) $order->get_total_refunded() > 0 ) {
+			return false;
+		}
+
+		$number = (string) $wc_id;
+		for ( $length = strlen( $number ) - 1; $length > 0; --$length ) {
+			$other = wc_get_order( absint( substr( $number, 0, $length ) ) );
+			if (
+				$other instanceof \WC_Order
+				&& absint( $other->get_meta( '_eventkoi_event_id' ) )
+				&& ( $other->get_refunds() || $other->has_status( 'refunded' ) )
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
