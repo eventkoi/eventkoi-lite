@@ -1,6 +1,7 @@
 "use client";
 
 import { endsBeforeStart } from "@/lib/event-date-errors";
+import { switchStandardType } from "@/lib/event-date-type";
 import { __ } from "@wordpress/i18n";
 import { ContinuousEventDates } from "@/components/event/continuous-event-dates";
 import { StandardTypeSelector } from "@/components/event/standard-type-selector";
@@ -18,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Plus, Trash2 } from "lucide-react";
 import { DateTime } from "luxon";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RangeArrow } from "@/components/range-arrow";
 
 const getValidTimezone = (timezone, fallback = "UTC") => {
@@ -249,7 +250,7 @@ export function EventDateMultiple({ showAttributes }) {
             Object.assign(day, allDayFieldsFromBounds(bounds));
           }
         } else {
-          let newStart = DateTime.fromObject(
+          const newStart = DateTime.fromObject(
             {
               year: currentStart.year,
               month: currentStart.month,
@@ -261,18 +262,36 @@ export function EventDateMultiple({ showAttributes }) {
             },
             { zone: wpTz }
           );
+          const endLooksLikeAllDayBoundary =
+            (currentEnd.hour === 0 &&
+              currentEnd.minute === 0 &&
+              currentEnd.second === 0) ||
+            currentEnd.hour >= 23;
           let newEnd = DateTime.fromObject(
             {
               year: currentEnd.year,
               month: currentEnd.month,
               day: currentEnd.day,
-              hour: currentEnd.hour >= 23 ? 17 : currentEnd.hour,
-              minute: currentEnd.hour >= 23 ? 0 : currentEnd.minute,
+              hour: endLooksLikeAllDayBoundary ? 17 : currentEnd.hour,
+              minute: endLooksLikeAllDayBoundary ? 0 : currentEnd.minute,
               second: 0,
               millisecond: 0,
             },
             { zone: wpTz }
           );
+
+          if (newEnd <= newStart) {
+            newEnd = newStart.set({
+              hour: 17,
+              minute: 0,
+              second: 0,
+              millisecond: 0,
+            });
+          }
+
+          if (newEnd <= newStart) {
+            newEnd = newStart.plus({ hours: 1 });
+          }
 
           day.start_date = newStart
             .setZone("utc")
@@ -367,47 +386,23 @@ export function EventDateMultiple({ showAttributes }) {
     }));
   };
 
-  const standardType = event.standard_type || "continuous";
+  // What was entered under each date type, so switching back restores it.
+  const enteredDates = useRef({});
+
+  // Events from early versions can hold a type that no longer exists.
+  const standardType =
+    event.standard_type === "selected" ? "selected" : "continuous";
 
   return (
     <div className="flex flex-col gap-6">
       {/* Event Type Selector */}
       <StandardTypeSelector
         value={standardType}
-        onChange={(value) => {
-          setEvent((prev) => {
-            if (value === "continuous") {
-              return {
-                ...prev,
-                standard_type: "continuous",
-                start_date: null,
-                end_date: null,
-                event_days: [],
-              };
-            }
-
-            if (value === "selected") {
-              // Always start with an empty event_day
-              const days = [
-                {
-                  start_date: null,
-                  end_date: null,
-                  all_day: false,
-                },
-              ];
-
-              return {
-                ...prev,
-                standard_type: "selected",
-                start_date: null, // clear continuous span
-                end_date: null,
-                event_days: days,
-              };
-            }
-
-            return prev;
-          });
-        }}
+        onChange={(value) =>
+          setEvent(
+            switchStandardType(event, value, enteredDates.current, wpTz)
+          )
+        }
       />
 
       {standardType === "selected" && (
