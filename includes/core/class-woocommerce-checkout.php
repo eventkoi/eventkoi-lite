@@ -1056,7 +1056,7 @@ class WooCommerce_Checkout {
 	}
 
 	/**
-	 * Handle WC order refund — sync to local + send refund email.
+	 * Handle WC order refund — sync to local and send refund email.
 	 *
 	 * @param int $wc_order_id WC order ID.
 	 * @param int $refund_id   WC refund ID.
@@ -1076,7 +1076,7 @@ class WooCommerce_Checkout {
 
 		$refund        = wc_get_order( $refund_id );
 		$refund_amount = $refund ? abs( (float) $refund->get_total() ) : 0;
-		$refund_cents  = (int) round( $refund_amount * 100 );
+		$refund_items  = self::get_eventkoi_refund_items( $refund );
 
 		// Determine if this is a partial or full refund.
 		$total_refunded = abs( (float) $order->get_total_refunded() );
@@ -1088,11 +1088,76 @@ class WooCommerce_Checkout {
 		Ticket_Order_Sync::sync_refund_to_local(
 			$ek_order_id,
 			$refund_status,
-			$total_refunded
+			$total_refunded,
+			$refund_items
 		);
 
 		// Send refund confirmation email.
-		Ticket_Emails::send_refund_for_order( $ek_order_id, $refund_amount );
+		Ticket_Emails::send_refund_for_order( $ek_order_id, $refund_amount, $refund_items );
+	}
+
+	/**
+	 * Extract refunded EventKoi ticket rows from a WooCommerce refund object.
+	 *
+	 * @param mixed $refund WC refund order object.
+	 * @return array
+	 */
+	private static function get_eventkoi_refund_items( $refund ) {
+		if ( ! is_object( $refund ) || ! method_exists( $refund, 'get_items' ) ) {
+			return array();
+		}
+
+		$items = array();
+
+		foreach ( (array) $refund->get_items( 'line_item' ) as $item ) {
+			if ( ! is_object( $item ) ) {
+				continue;
+			}
+
+			$ticket_id = self::get_refunded_ticket_id_from_item( $item );
+			$quantity  = method_exists( $item, 'get_quantity' ) ? absint( $item->get_quantity() ) : 0;
+
+			if ( ! $ticket_id || ! $quantity ) {
+				continue;
+			}
+
+			$items[] = array(
+				'ticket_id'          => $ticket_id,
+				'quantity'           => $quantity,
+				'restock_tickets'    => true,
+				'retire_ticket_rows' => true,
+			);
+		}
+
+		return $items;
+	}
+
+	/**
+	 * Resolve the EventKoi ticket ID for a WooCommerce refund line item.
+	 *
+	 * Woo stores refund lines separately from original order lines and may omit
+	 * custom line-item meta on the refund row. In that case, `_refunded_item_id`
+	 * points back to the original order item that carries `_eventkoi_ticket_id`.
+	 *
+	 * @param object $item WooCommerce refund line item.
+	 * @return int
+	 */
+	private static function get_refunded_ticket_id_from_item( $item ) {
+		if ( ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
+			return 0;
+		}
+
+		$ticket_id = absint( $item->get_meta( '_eventkoi_ticket_id', true ) );
+		if ( $ticket_id > 0 ) {
+			return $ticket_id;
+		}
+
+		$original_item_id = absint( $item->get_meta( '_refunded_item_id', true ) );
+		if ( $original_item_id <= 0 || ! function_exists( 'wc_get_order_item_meta' ) ) {
+			return 0;
+		}
+
+		return absint( wc_get_order_item_meta( $original_item_id, '_eventkoi_ticket_id', true ) );
 	}
 
 	/**
@@ -1152,15 +1217,21 @@ class WooCommerce_Checkout {
 	public static function update_local_order_status( $wc_order_id, $status ) {
 		global $wpdb;
 
-		$base_id = 'wc_' . absint( $wc_order_id );
-		$table   = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$base_id       = 'wc_' . absint( $wc_order_id );
+		$table         = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$status        = sanitize_key( $status );
+		$checkin_alive = in_array( $status, array( 'complete', 'completed', 'succeeded', 'paid', 'partially_refunded' ), true );
+		$updated_at    = gmdate( 'Y-m-d H:i:s' );
+		$sql           = $checkin_alive
+			? "UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE order_id = %s OR order_id LIKE %s"
+			: "UPDATE {$table} SET payment_status = %s, updated_at = %s, checked_in = 0, checked_in_at = NULL WHERE order_id = %s OR order_id LIKE %s";
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE order_id = %s OR order_id LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				sanitize_key( $status ),
-				gmdate( 'Y-m-d H:i:s' ),
+				$sql, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- SQL is selected from fixed query strings above.
+				$status,
+				$updated_at,
 				$base_id,
 				$wpdb->esc_like( $base_id ) . ':%'
 			)

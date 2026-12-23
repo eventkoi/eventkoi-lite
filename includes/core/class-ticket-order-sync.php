@@ -266,27 +266,29 @@ class Ticket_Order_Sync {
 	/**
 	 * Update local ticket_orders rows after a successful refund.
 	 *
-	 * Matches rows by order ID prefix (order_id LIKE) or by charge_id
+	 * Matches rows by edge order ID prefix (order_id LIKE) or by charge_id
 	 * when the optional $charge_id parameter is provided.
 	 *
-	 * @param string $order_id      Order ID (e.g. "wc_123").
+	 * @param string $order_id      Edge order ID (can be empty when charge_id is provided).
 	 * @param string $new_status    New payment status (refunded, partially_refunded).
 	 * @param float  $refund_amount Refund amount in major currency units.
 	 * @param array  $refund_items  Refunded items with ticket_id and quantity.
-	 * @param string $charge_id     Optional. Stripe charge ID to match rows.
+	 * @param string $charge_id     Optional. Stripe charge ID to match rows when edge order ID is unavailable.
 	 * @return int Number of rows updated.
 	 */
 	public static function sync_refund_to_local( $order_id, $new_status, $refund_amount, $refund_items = array(), $charge_id = '' ) {
 		global $wpdb;
 
-		$order_id  = sanitize_text_field( (string) $order_id );
-		$charge_id = sanitize_text_field( (string) $charge_id );
+		$order_id   = sanitize_text_field( (string) $order_id );
+		$charge_id  = sanitize_text_field( (string) $charge_id );
+		$new_status = sanitize_key( (string) $new_status );
 
 		if ( '' === $order_id && '' === $charge_id ) {
 			return 0;
 		}
 
-		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$table                      = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$is_itemized_partial_refund = 'partially_refunded' === $new_status && self::has_retirable_refund_items( $refund_items );
 
 		// Update payment_status on all matching rows, but set refund_amount
 		// only on the first row to avoid SUM(refund_amount) over-counting
@@ -294,21 +296,44 @@ class Ticket_Order_Sync {
 		$now = gmdate( 'Y-m-d H:i:s' );
 
 		if ( '' !== $order_id ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Updates local cache rows after edge refund.
-			$updated = $wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$table} SET payment_status = %s, refund_amount = 0, updated_at = %s WHERE order_id LIKE %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					sanitize_key( $new_status ),
+			if ( $is_itemized_partial_refund ) {
+				$update_sql = $wpdb->prepare(
+					"UPDATE {$table} SET refund_amount = 0, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$now,
-					$wpdb->esc_like( $order_id ) . '%'
-				)
-			);
+					$order_id,
+					$wpdb->esc_like( $order_id ) . ':%'
+				);
+			} elseif ( 'refunded' === $new_status ) {
+				$update_sql = $wpdb->prepare(
+					"UPDATE {$table} SET payment_status = %s, refund_amount = 0, checked_in = 0, checked_in_at = NULL, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$new_status,
+					$now,
+					$order_id,
+					$wpdb->esc_like( $order_id ) . ':%'
+				);
+			} else {
+				$update_sql = $wpdb->prepare(
+					"UPDATE {$table} SET payment_status = CASE WHEN payment_status = 'refunded' THEN payment_status ELSE %s END, refund_amount = 0, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$new_status,
+					$now,
+					$order_id,
+					$wpdb->esc_like( $order_id ) . ':%'
+				);
+			}
+
+			// Skip archived rows so archive state survives late refund syncs.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- SQL is prepared above based on refund type.
+			$updated = $wpdb->query( $update_sql );
+			if ( $is_itemized_partial_refund ) {
+				$updated += self::mark_refunded_ticket_rows( $table, $refund_items, $order_id, '', $now );
+			}
 			// Set the actual refund amount on first row only.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$first_id = $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT id FROM {$table} WHERE order_id LIKE %s ORDER BY id ASC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					$wpdb->esc_like( $order_id ) . '%'
+					"SELECT id FROM {$table} WHERE order_id = %s OR order_id LIKE %s ORDER BY id ASC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$order_id,
+					$wpdb->esc_like( $order_id ) . ':%'
 				)
 			);
 			if ( $first_id ) {
@@ -316,15 +341,33 @@ class Ticket_Order_Sync {
 				$wpdb->update( $table, array( 'refund_amount' => floatval( $refund_amount ) ), array( 'id' => absint( $first_id ) ) );
 			}
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Updates local cache rows after Stripe refund by charge_id.
-			$updated = $wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$table} SET payment_status = %s, refund_amount = 0, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					sanitize_key( $new_status ),
+			if ( $is_itemized_partial_refund ) {
+				$update_sql = $wpdb->prepare(
+					"UPDATE {$table} SET refund_amount = 0, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$now,
 					$charge_id
-				)
-			);
+				);
+			} elseif ( 'refunded' === $new_status ) {
+				$update_sql = $wpdb->prepare(
+					"UPDATE {$table} SET payment_status = %s, refund_amount = 0, checked_in = 0, checked_in_at = NULL, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$new_status,
+					$now,
+					$charge_id
+				);
+			} else {
+				$update_sql = $wpdb->prepare(
+					"UPDATE {$table} SET payment_status = CASE WHEN payment_status = 'refunded' THEN payment_status ELSE %s END, refund_amount = 0, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$new_status,
+					$now,
+					$charge_id
+				);
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- SQL is prepared above based on refund type.
+			$updated = $wpdb->query( $update_sql );
+			if ( $is_itemized_partial_refund ) {
+				$updated += self::mark_refunded_ticket_rows( $table, $refund_items, '', $charge_id, $now );
+			}
 			// Set the actual refund amount on first row only.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$first_id = $wpdb->get_var(
@@ -339,31 +382,179 @@ class Ticket_Order_Sync {
 			}
 		}
 
-		if ( ! empty( $refund_items ) && is_array( $refund_items ) ) {
-			$ticket_table = $wpdb->prefix . 'eventkoi_tickets';
-			foreach ( $refund_items as $refund_item ) {
-				if ( ! is_array( $refund_item ) ) {
+		self::recount_restocked_tickets( $refund_items );
+
+		return absint( $updated );
+	}
+
+	/**
+	 * Recount the sold tickets of refunded items that go back on sale.
+	 *
+	 * Counting the remaining paid rows gives the same number however many
+	 * WooCommerce or Stripe events report the same refund. Subtracting the
+	 * refunded quantity gave tickets back once per event.
+	 *
+	 * @param mixed $refund_items Refunded items payload.
+	 * @return void
+	 */
+	private static function recount_restocked_tickets( $refund_items ) {
+		global $wpdb;
+
+		if ( empty( $refund_items ) || ! is_array( $refund_items ) ) {
+			return;
+		}
+
+		$table = $wpdb->prefix . 'eventkoi_tickets';
+
+		foreach ( $refund_items as $refund_item ) {
+			if ( ! is_array( $refund_item ) || ! self::refund_item_boolean( $refund_item['restock_tickets'] ?? true ) ) {
+				continue;
+			}
+
+			$ticket_id = absint( $refund_item['ticket_id'] ?? 0 );
+			if ( ! $ticket_id || ! absint( $refund_item['quantity'] ?? 0 ) ) {
+				continue;
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Event of the refunded ticket type.
+			$event_id = absint( $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$table} WHERE id = %d", $ticket_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( $event_id ) {
+				self::sync_quantity_sold( $event_id, array( array( 'ticket_id' => $ticket_id ) ) );
+			}
+		}
+	}
+
+	/**
+	 * Determine whether a refund payload identifies concrete ticket rows.
+	 *
+	 * @param mixed $refund_items Refunded items payload.
+	 * @return bool
+	 */
+	private static function has_retirable_refund_items( $refund_items ) {
+		if ( empty( $refund_items ) || ! is_array( $refund_items ) ) {
+			return false;
+		}
+
+		foreach ( $refund_items as $refund_item ) {
+			if ( ! is_array( $refund_item ) ) {
+				continue;
+			}
+
+			if (
+				absint( $refund_item['ticket_id'] ?? 0 ) > 0 &&
+				absint( $refund_item['quantity'] ?? 0 ) > 0 &&
+				self::should_retire_refunded_ticket_rows( $refund_item )
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Determine if a refunded item should disable corresponding ticket rows.
+	 *
+	 * @param array $refund_item Refunded item payload.
+	 * @return bool
+	 */
+	private static function should_retire_refunded_ticket_rows( array $refund_item ) {
+		if ( array_key_exists( 'retire_ticket_rows', $refund_item ) ) {
+			return self::refund_item_boolean( $refund_item['retire_ticket_rows'] );
+		}
+
+		if ( array_key_exists( 'restock_tickets', $refund_item ) ) {
+			return self::refund_item_boolean( $refund_item['restock_tickets'] );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Normalize refund-item booleans that may arrive from REST or webhooks.
+	 *
+	 * @param mixed $value Boolean-like value.
+	 * @return bool
+	 */
+	private static function refund_item_boolean( $value ) {
+		return rest_sanitize_boolean( $value );
+	}
+
+	/**
+	 * Mark the refunded quantity of concrete ticket rows as refunded.
+	 *
+	 * @param string $table        Local ticket orders table.
+	 * @param array  $refund_items Refunded items with ticket_id and quantity.
+	 * @param string $order_id     Optional order ID prefix.
+	 * @param string $charge_id    Optional charge ID.
+	 * @param string $now          Current UTC datetime.
+	 * @return int Number of rows marked refunded.
+	 */
+	private static function mark_refunded_ticket_rows( $table, array $refund_items, $order_id, $charge_id, $now ) {
+		global $wpdb;
+
+		$marked = 0;
+
+		foreach ( $refund_items as $refund_item ) {
+			if ( ! is_array( $refund_item ) || ! self::should_retire_refunded_ticket_rows( $refund_item ) ) {
+				continue;
+			}
+
+			$ticket_id = absint( $refund_item['ticket_id'] ?? 0 );
+			$qty       = absint( $refund_item['quantity'] ?? 0 );
+
+			if ( ! $ticket_id || ! $qty ) {
+				continue;
+			}
+
+			if ( '' !== $order_id ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Select concrete seat rows to retire after itemized refund.
+				$row_ids = $wpdb->get_col(
+					$wpdb->prepare(
+						"SELECT id FROM {$table} WHERE ( order_id = %s OR order_id LIKE %s ) AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$order_id,
+						$wpdb->esc_like( $order_id ) . ':%',
+						$ticket_id,
+						$qty
+					)
+				);
+			} else {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Select concrete seat rows to retire after itemized refund.
+				$row_ids = $wpdb->get_col(
+					$wpdb->prepare(
+						"SELECT id FROM {$table} WHERE charge_id = %s AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$charge_id,
+						$ticket_id,
+						$qty
+					)
+				);
+			}
+
+			foreach ( array_map( 'absint', (array) $row_ids ) as $row_id ) {
+				if ( ! $row_id ) {
 					continue;
 				}
 
-				$ticket_id = absint( $refund_item['ticket_id'] ?? 0 );
-				$qty       = absint( $refund_item['quantity'] ?? 0 );
-				$restock   = rest_sanitize_boolean( $refund_item['restock_tickets'] ?? true );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Update concrete seat row after itemized refund.
+				$updated = $wpdb->update(
+					$table,
+					array(
+						'payment_status' => 'refunded',
+						'refund_amount'  => 0,
+						'checked_in'     => 0,
+						'checked_in_at'  => null,
+						'updated_at'     => $now,
+					),
+					array( 'id' => $row_id )
+				);
 
-				if ( $ticket_id > 0 && $qty > 0 && $restock ) {
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Decrements local sold count after edge refund with restock.
-					$wpdb->query(
-						$wpdb->prepare(
-							"UPDATE {$ticket_table} SET quantity_sold = GREATEST(0, CAST(quantity_sold AS SIGNED) - %d) WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							$qty,
-							$ticket_id
-						)
-					);
+				if ( false !== $updated ) {
+					++$marked;
 				}
 			}
 		}
 
-		return absint( $updated );
+		return $marked;
 	}
 
 	/**
