@@ -17,6 +17,12 @@ import { useEventPopover } from "@/components/calendar/useEventPopover";
 import publicApi from "@/lib/public-api";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
+// The picker's "local" as a real timezone.
+const zoneName = (timezone) =>
+  timezone === "local"
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+    : timezone || window.eventkoi_params?.timezone || "UTC";
+
 /**
  * Main EventKoi Calendar component.
  *
@@ -135,10 +141,7 @@ export function Calendar(props) {
     }
     // Same zone as the picker label and the nav stepping: the display
     // timezone (site by default, visitor-local with auto-detect or ?tz=).
-    const zone =
-      timezone === "local"
-        ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
-        : timezone || window.eventkoi_params?.timezone || "UTC";
+    const zone = zoneName(timezone);
     const dt = DateTime.fromJSDate(listMonthDate).setZone(zone);
     return {
       dateStart: dt.startOf("month").toISODate(),
@@ -204,6 +207,21 @@ export function Calendar(props) {
       setListMonthDate(next);
     }
     setCurrentDate?.(next);
+  };
+
+  // The open month is kept as a moment in time. Midnight on 1 January in one
+  // timezone is still December in another, so carry the calendar day over.
+  const changeTimezone = (next) => {
+    if (activeDisplay === "list" && currentDate instanceof Date) {
+      const sameDay = DateTime.fromJSDate(currentDate)
+        .setZone(zoneName(timezone))
+        .setZone(zoneName(next), { keepLocalTime: true });
+      if (sameDay.isValid) {
+        setListMonthDate(sameDay.toJSDate());
+        setCurrentDate?.(sameDay.toJSDate());
+      }
+    }
+    setTimezone(next);
   };
 
   const {
@@ -335,7 +353,7 @@ export function Calendar(props) {
           ) : (
             <TimezonePicker
               timezone={timezone}
-              setTimezone={setTimezone}
+              setTimezone={changeTimezone}
               timeFormat={timeFormat}
               setTimeFormat={setTimeFormat}
             />
@@ -347,7 +365,7 @@ export function Calendar(props) {
         <CalendarListMode
           events={allEvents}
           timezone={timezone}
-          setTimezone={setTimezone}
+          setTimezone={changeTimezone}
           timeFormat={timeFormat}
           setTimeFormat={setTimeFormat}
           showImage={showImage}
