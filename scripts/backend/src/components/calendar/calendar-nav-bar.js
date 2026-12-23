@@ -108,7 +108,7 @@ export function CalendarNavBar({
           <DropdownMenuContent className="w-56 z-[510000]" align="end">
             <DropdownMenuItem
               disabled
-              className="opacity-60"
+              className="data-[disabled]:opacity-100 text-muted-foreground"
             >
               {__("Create duplicate calendar", "eventkoi-lite")}
               <ProBadge />

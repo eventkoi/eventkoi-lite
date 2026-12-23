@@ -101,8 +101,8 @@ export function PaymentMethod({ order }) {
   };
 
   return (
-    <div className="rounded-xl border bg-white p-6">
-      <h2 className="text-base font-medium mb-4">
+    <div className="rounded-2xl border bg-white shadow-sm p-6">
+      <h2 className="text-xl tracking-tight font-medium mb-4">
         {__("Payment method", "eventkoi-lite")}
       </h2>
       <div className="space-y-2 text-sm">

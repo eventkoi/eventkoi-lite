@@ -555,7 +555,7 @@
   box-shadow: none;
   color: var(--ek-tour-ink);
   font-family: var(--ek-tour-font);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 44px;
 }
 
@@ -592,8 +592,20 @@
   opacity: 0.85;
 }
 
-#eventkoi-tour-root .ek-tour-form .ek-tour-error {
+#eventkoi-tour-root .ek-tour-modal-main .ek-tour-form .ek-tour-error {
   margin: 0;
+  color: #b42318;
+}
+
+#eventkoi-tour-root .ek-tour-form .ek-tour-label {
+  margin: 0 0 -6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ek-tour-ink);
+}
+
+#eventkoi-tour-root .ek-tour-sent:focus {
+  outline: none;
 }
 
 #eventkoi-tour-root .ek-tour-modal-main .ek-tour-sent {

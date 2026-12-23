@@ -39,7 +39,7 @@ export function SettingsTaxonomies() {
   return (
     <div className="grid gap-8">
       <ProLaunch
-        headline={__("Upgrade to access Custom Taxonomies", "eventkoi-lite")}
+        headline={__("Upgrade to access custom taxonomies", "eventkoi-lite")}
         minimal
         source="settings-taxonomies"
       />

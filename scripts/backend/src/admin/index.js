@@ -26,7 +26,6 @@ import { EventsOverview } from "@/admin/events/overview";
 
 import { Calendars } from "@/admin/calendars";
 import { CalendarEdit } from "@/admin/calendars/edit";
-import { CalendarEditDetails } from "@/admin/calendars/edit/details";
 import { CalendarEditEmbed } from "@/admin/calendars/edit/embed";
 import { CalendarEditMain } from "@/admin/calendars/edit/main";
 import { CalendarsOverview } from "@/admin/calendars/overview";
@@ -217,7 +216,7 @@ function AdminLayout() {
         </Route>
         <Route path="calendars/:id" element={<CalendarEdit />}>
           <Route path="main" element={<CalendarEditMain />} />
-          <Route path="details" element={<CalendarEditDetails />} />
+          <Route path="details" element={<Navigate to="../main" replace />} />
           <Route path="embed" element={<CalendarEditEmbed />} />
         </Route>
 

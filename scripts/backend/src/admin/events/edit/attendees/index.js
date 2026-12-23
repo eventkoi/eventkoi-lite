@@ -2370,7 +2370,7 @@ export function EventEditAttendees() {
       <div className="flex flex-col w-full min-w-0 gap-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-2">
-            <Heading>{__("Attendees", "eventkoi-lite")}</Heading>
+            <Heading ariaLevel={2}>{__("Attendees", "eventkoi-lite")}</Heading>
           </div>
         </div>
 
@@ -2442,7 +2442,7 @@ export function EventEditAttendees() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <Heading>{__("Attendees", "eventkoi-lite")}</Heading>
+            <Heading ariaLevel={2}>{__("Attendees", "eventkoi-lite")}</Heading>
             {event?.date_type === "recurring" && (
               <Select
                 value={instanceTs || ""}

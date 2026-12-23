@@ -13,11 +13,13 @@ export function useRouteFocus(pathname) {
     }
 
     let tries = 0;
+    let limit = 100;
     let timer;
     let target = null;
 
     // The new screen can arrive a moment after the route changes, so keep
-    // checking for a short while and stop as soon as focus goes elsewhere.
+    // checking for up to ten seconds, a little longer once the title is there,
+    // and stop as soon as focus goes elsewhere.
     const attempt = () => {
       const active = document.activeElement;
       const lost = !active || active === document.body || active === document.documentElement;
@@ -34,12 +36,15 @@ export function useRouteFocus(pathname) {
           }
           title.style.outline = "none";
           title.focus({ preventScroll: true });
+          if (!target) {
+            limit = tries + 15;
+          }
           target = title;
         }
       }
 
       tries += 1;
-      if (tries < 15) {
+      if (tries < limit) {
         timer = setTimeout(attempt, 100);
       }
     };

@@ -153,8 +153,8 @@ export function OrderSummary({ order }) {
   };
 
   return (
-    <div className="rounded-xl border bg-white p-6">
-      <h2 className="text-lg font-medium mb-4">
+    <div className="rounded-2xl border bg-white shadow-sm p-6">
+      <h2 className="text-xl tracking-tight font-medium mb-4">
         {__("Order summary", "eventkoi-lite")}
       </h2>
       <div role="row" aria-hidden="true" className="grid grid-cols-[3fr_1fr_1fr_1fr] py-3 text-xs font-medium text-muted-foreground border-b">

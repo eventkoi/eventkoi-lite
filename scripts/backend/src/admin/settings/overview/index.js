@@ -663,6 +663,7 @@ export function SettingsOverview() {
               <RadioGroup
                 value={autoDetectTimezone}
                 onValueChange={handleAutoDetectChange}
+                aria-label={__("Timezone display", "eventkoi-lite")}
                 className="grid gap-2"
                 disabled={isSaving}
               >

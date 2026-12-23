@@ -413,7 +413,12 @@ export function EventEditInstances() {
 
   return (
     <>
-      <ProLaunch className="mb-8" source="event-instances" />
+      <ProLaunch
+        headline={__("Upgrade to access recurring events", "eventkoi-lite")}
+        minimal
+        className="mb-8"
+        source="event-instances"
+      />
       <div className="flex flex-col w-full gap-8">
         <Box container>
           <Panel className="flex gap-2 p-0">

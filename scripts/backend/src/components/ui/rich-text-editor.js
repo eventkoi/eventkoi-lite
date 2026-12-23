@@ -477,7 +477,7 @@ export function RichTextEditor({
         if (hasBlockEditorButton) {
           ed.addButton("blockEditor", {
             text: __("Edit in block editor", "eventkoi-lite"),
-            tooltip: __("Build this description with blocks in the WordPress editor", "eventkoi-lite"),
+            tooltip: __("Edit in block editor", "eventkoi-lite"),
             onclick: () => onEditInBlocksRef.current?.(),
           });
         }

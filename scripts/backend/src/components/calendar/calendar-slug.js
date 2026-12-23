@@ -3,13 +3,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { Panel } from "@/components/panel";
-import { foldAccents } from "@/lib/slug";
+import { cleanSlug, slugifyWhileTyping } from "@/lib/slug";
 
 export function CalendarSlug({ calendar, setCalendar }) {
-  let sanitizedSlug = calendar.name
-    ? foldAccents(calendar.name).replace(/\s+/g, "-").toLowerCase()
-    : "";
-  const slugPath = calendar.slug ? calendar.slug : sanitizedSlug;
+  const slugPath = calendar.slug ? calendar.slug : cleanSlug(calendar.name);
 
   return (
     <Panel className="p-0">
@@ -18,13 +15,22 @@ export function CalendarSlug({ calendar, setCalendar }) {
         type="text"
         id={"slug"}
         value={slugPath}
-        placeholder={__("Address", "eventkoi-lite")}
+        placeholder={__("my-calendar", "eventkoi-lite")}
         className="max-w-[422px]"
         onChange={(e) => {
           setCalendar((prevState) => ({
             ...prevState,
-            slug: e.target.value,
+            slug: slugifyWhileTyping(e.target.value),
           }));
+        }}
+        onBlur={() => {
+          setCalendar((prevState) => {
+            const slug = prevState?.slug;
+            if (!slug || cleanSlug(slug) === slug) {
+              return prevState;
+            }
+            return { ...prevState, slug: cleanSlug(slug) };
+          });
         }}
       />
       <div className="text-muted-foreground">
@@ -35,7 +41,7 @@ export function CalendarSlug({ calendar, setCalendar }) {
             /* translators: 1: calendar base URL, 2: calendar slug */
             __("(e.g. %1$s%2$s)", "eventkoi-lite"),
             eventkoi_params.default_cal_url,
-            slugPath,
+            slugPath || "my-calendar",
           )}
         </>
       </div>

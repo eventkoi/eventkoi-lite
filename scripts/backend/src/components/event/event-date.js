@@ -76,7 +76,13 @@ export function EventDate({ showAttributes }) {
           </TabsTrigger>
           <TabsTrigger value="recurring" className="rounded-lg">
             Recurring
-            <ProBadge />
+            <ProBadge
+              className={
+                tabValue === "recurring"
+                  ? "bg-white text-primary [&_svg]:fill-primary"
+                  : ""
+              }
+            />
           </TabsTrigger>
         </TabsList>
 
@@ -90,7 +96,7 @@ export function EventDate({ showAttributes }) {
 
         <TabsContent value="recurring">
           <ProLaunch
-            headline={__("Upgrade to access Recurring Events", "eventkoi-lite")}
+            headline={__("Upgrade to access recurring events", "eventkoi-lite")}
             minimal
             className="mb-8 mt-6"
             source="event-recurring"

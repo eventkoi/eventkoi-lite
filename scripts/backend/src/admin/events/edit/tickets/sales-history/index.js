@@ -265,7 +265,7 @@ export function EventEditSalesHistory() {
     <div className="flex flex-col w-full gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <Heading>{__("Sales history", "eventkoi-lite")}</Heading>
+          <Heading ariaLevel={2}>{__("Sales history", "eventkoi-lite")}</Heading>
         </div>
       </div>
 

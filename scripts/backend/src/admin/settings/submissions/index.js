@@ -19,7 +19,7 @@ export function SettingsSubmissions() {
   return (
     <div className="grid gap-8">
       <ProLaunch
-        headline={__("Upgrade to access Frontend Submissions", "eventkoi-lite")}
+        headline={__("Upgrade to access frontend submissions", "eventkoi-lite")}
         minimal
         source="settings-submissions"
       />

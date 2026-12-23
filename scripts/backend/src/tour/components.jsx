@@ -342,6 +342,12 @@ export function FinalModal({ onClose, onDone }) {
     dialogRef.current?.focus();
   }, []);
 
+  // The form goes away once sent, so keep focus inside the box.
+  const sentRef = useRef(null);
+  useEffect(() => {
+    if (status === "sent") sentRef.current?.focus();
+  }, [status]);
+
   const submit = async (event) => {
     event.preventDefault();
     if (status === "sending") return;
@@ -445,12 +451,12 @@ export function FinalModal({ onClose, onDone }) {
           </p>
           <p>{__("Would you like me to email it to you?", "eventkoi-lite")}</p>
           {status === "sent" ? (
-            <p className="ek-tour-sent" role="status">
+            <p className="ek-tour-sent" role="status" ref={sentRef} tabIndex={-1}>
               {__("Thanks! Check your inbox.", "eventkoi-lite")}
             </p>
           ) : (
             <form className="ek-tour-form" onSubmit={submit}>
-              <label className="screen-reader-text" htmlFor="ek-tour-email">
+              <label className="ek-tour-label" htmlFor="ek-tour-email">
                 {__("Email address", "eventkoi-lite")}
               </label>
               <input

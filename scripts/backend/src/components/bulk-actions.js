@@ -240,6 +240,7 @@ export function BulkActions({
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         icon={confirmAction === "remove" ? "delete" : "default"}
+        tone={confirmAction === "duplicate" ? "default" : "destructive"}
         title={
           confirmAction === "remove"
             ? __("Delete permanently?", "eventkoi-lite")

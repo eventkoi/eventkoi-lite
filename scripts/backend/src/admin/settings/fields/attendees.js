@@ -26,7 +26,7 @@ export function SettingsAttendeeFields() {
   return (
     <div className="grid gap-8">
       <ProLaunch
-        headline={__("Upgrade to access Tickets & RSVP Fields", "eventkoi-lite")}
+        headline={__("Upgrade to access tickets & RSVP fields", "eventkoi-lite")}
         minimal
         source="settings-attendee-fields"
       />

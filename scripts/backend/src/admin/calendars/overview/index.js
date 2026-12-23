@@ -282,7 +282,7 @@ export function CalendarsOverview() {
         />
       )}
       <ProLaunch
-        headline={__("Upgrade to access Unlimited Calendars", "eventkoi-lite")}
+        headline={__("Upgrade to access unlimited calendars", "eventkoi-lite")}
         minimal
         source="calendars"
       />

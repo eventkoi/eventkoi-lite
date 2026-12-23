@@ -1,3 +1,4 @@
+import { wholeNumber } from "@/lib/whole-number";
 import { __ } from "@wordpress/i18n";
 import { Box } from "@/components/box";
 import { EventDatePackageSetting } from "@/components/event/event-date-package-setting";
@@ -246,7 +247,7 @@ export function EventRsvpSettings({ event, setEvent, className }) {
                   rsvp_capacity:
                     e.target.value === ""
                       ? ""
-                      : parseInt(e.target.value, 10),
+                      : Number(wholeNumber(e.target.value)),
                 }))
               }
             />

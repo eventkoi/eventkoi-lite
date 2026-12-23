@@ -63,6 +63,9 @@ const viewsUnder = (item) => {
   return views;
 };
 
+const leavesOf = (items) =>
+  items.flatMap((item) => (item.children ? leavesOf(item.children) : [item]));
+
 export function SettingsTabs({ settings, setSettings, location }) {
   const ticketsEnabled = !!window?.eventkoi_params?.tickets_feature_enabled;
   const caps = window?.eventkoi_params?.caps || {};
@@ -74,11 +77,19 @@ export function SettingsTabs({ settings, setSettings, location }) {
   const view = segments[1]; // /settings/<view>/...
   const child = segments[2];
 
+  const hasOwnEntry = leavesOf(tabs).some(
+    (item) => item.to === [view, child].filter(Boolean).join("/")
+  );
+
   // A group is current whenever one of its own screens is open. A leaf has to
   // match the whole path, or "Fields" would stay lit while "Groups" is open.
   const isCurrent = (item) => {
     if (item.children) {
-      return viewsUnder(item).includes(view);
+      // "fields/attendees" is a screen of its own, next to "Custom fields".
+      return (
+        item.children.some(isCurrent) ||
+        (viewsUnder(item).includes(view) && !hasOwnEntry)
+      );
     }
 
     const [leafView, leafChild = ""] = String(item.to || "").split("/");

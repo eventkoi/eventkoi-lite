@@ -57,7 +57,7 @@ export function EventEditPriceFrom() {
           <Input
             id="price-from-url"
             type="url"
-            className="w-[400px] max-w-full"
+            className="w-full max-w-[400px]"
             placeholder="https://"
             value={event?.price_from_url ?? ""}
             onChange={(e) => updateField("price_from_url", e.target.value)}

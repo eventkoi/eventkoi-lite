@@ -377,6 +377,7 @@ export function EventInstancesTable({
   return (
     <DataTable
       data={instances}
+      label={__("Recurring instances", "eventkoi-lite")}
       columns={columns}
       empty={
         status === "trash"

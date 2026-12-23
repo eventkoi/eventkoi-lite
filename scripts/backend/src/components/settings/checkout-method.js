@@ -145,7 +145,7 @@ export function SettingsCheckoutMethod({ settings, setSettings }) {
               className="flex flex-col items-center gap-3 py-6 px-4 bg-white border rounded-2xl shadow-[inset_0_0_0_1px_black] border-primary"
             >
               <WooLogo className="h-5 w-auto" />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground text-center">
                 {wooActive
                   ? __("Any WooCommerce gateway", "eventkoi-lite")
                   : __("Install and activate WooCommerce to start selling tickets.", "eventkoi-lite")}

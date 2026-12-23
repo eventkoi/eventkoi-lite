@@ -1,3 +1,4 @@
+import { wholeNumber } from "@/lib/whole-number";
 import { Box } from "@/components/box";
 import { ReorderButtons } from "@/components/reorder-buttons";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -1126,7 +1127,7 @@ export function EventEditManageTickets() {
                             value={ticket.quantity_available ?? ""}
                             onChange={(e) =>
                               handleTicketChange(index, {
-                                quantity_available: e.target.value,
+                                quantity_available: wholeNumber(e.target.value),
                               })
                             }
                           />
@@ -1143,7 +1144,7 @@ export function EventEditManageTickets() {
                             value={ticket.max_per_order ?? ""}
                             onChange={(e) =>
                               handleTicketChange(index, {
-                                max_per_order: e.target.value,
+                                max_per_order: wholeNumber(e.target.value),
                               })
                             }
                           />

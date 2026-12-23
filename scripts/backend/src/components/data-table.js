@@ -1,4 +1,4 @@
-import { __ } from "@wordpress/i18n";
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { BulkActions } from "@/components/bulk-actions";
 import { Filters } from "@/components/filters";
 import { Pagination } from "@/components/pagination";
@@ -182,6 +182,30 @@ export function DataTable({
     }
   }, [keepInAddress, pagination, searchValue, sortKey, searchParams]);
 
+  // Screen readers hear how many rows a search found, once typing pauses.
+  const [searched, setSearched] = useState(null);
+  const [searchNote, setSearchNote] = useState("");
+  const foundCount =
+    typeof totalCount === "number"
+      ? totalCount
+      : table.getFilteredRowModel().rows.length;
+
+  useEffect(() => {
+    if (searched === null || isLoading) return undefined;
+    const timer = setTimeout(() => {
+      setSearchNote(
+        foundCount > 0
+          ? sprintf(
+              /* translators: %s: number of rows found */
+              _n("%s result found", "%s results found", foundCount, "eventkoi-lite"),
+              foundCount.toLocaleString()
+            )
+          : __("No results found", "eventkoi-lite")
+      );
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [searched, foundCount, isLoading]);
+
   const statusRef = useRef(null);
   const statusMask = useScrollFade(statusRef);
   const showFoot = !hideBottomBar && table.getRowModel().rows?.length > 0;
@@ -206,11 +230,19 @@ export function DataTable({
         "ek-data-table w-full grid grid-cols-1 self-start",
         gap ? `gap-${gap}` : "gap-6"
       )}
+      onInput={(event) => {
+        if (event.target?.type === "search") {
+          setSearched(event.target.value);
+        }
+      }}
       data-foot={showFoot ? "" : undefined}
       data-foot-count={showFoot && !hideBottomSelected ? "" : undefined}
     >
       {!hideToolbar && (
         <>
+      <span className="sr-only" role="status">
+        {searchNote}
+      </span>
       <div className="ek-tb-row1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="ek-tb-left flex items-center gap-3">
           {customTopLeft ? (

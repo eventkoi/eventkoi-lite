@@ -32,6 +32,7 @@ export function AttendanceModeSelector({ event, setEvent }) {
         <RadioGroup
           value={attendanceMode}
           onValueChange={handleModeChange}
+          aria-label={__("Attendance", "eventkoi-lite")}
           className="grid gap-4"
         >
           <div className="flex items-start space-x-3">

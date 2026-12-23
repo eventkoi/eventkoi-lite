@@ -121,8 +121,8 @@ export function OrderActivity({
   submittingNote,
 }) {
   return (
-    <div className="rounded-xl border bg-white p-6 flex flex-col h-full">
-      <h2 className="text-base font-medium mb-4">
+    <div className="rounded-2xl border bg-white shadow-sm p-6 flex flex-col h-full">
+      <h2 className="text-xl tracking-tight font-medium mb-4">
         {__("Activity", "eventkoi-lite")}
       </h2>
       <div className="grow overflow-y-auto text-sm pr-1">
@@ -170,7 +170,7 @@ export function OrderActivity({
           placeholder={__("Add note...", "eventkoi-lite")}
           value={newNote}
           onChange={(e) => setNewNote(e.target.value)}
-          className="w-full border rounded-md p-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+          className="w-full border rounded-md p-2 text-sm resize-none placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
           rows={3}
           aria-label={__("Add order note", "eventkoi-lite")}
         />

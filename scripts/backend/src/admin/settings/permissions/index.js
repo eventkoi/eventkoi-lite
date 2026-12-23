@@ -50,7 +50,7 @@ export function SettingsPermissions() {
 
   const proLaunch = (
     <ProLaunch
-      headline={__("Upgrade to access User Permissions", "eventkoi-lite")}
+      headline={__("Upgrade to access user permissions", "eventkoi-lite")}
       minimal
       source="settings-permissions"
     />

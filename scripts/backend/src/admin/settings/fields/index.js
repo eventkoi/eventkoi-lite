@@ -26,7 +26,7 @@ export function SettingsFields() {
   return (
     <div className="grid gap-8">
       <ProLaunch
-        headline={__("Upgrade to access Custom Fields", "eventkoi-lite")}
+        headline={__("Upgrade to access custom fields", "eventkoi-lite")}
         minimal
         source="settings-fields"
       />
