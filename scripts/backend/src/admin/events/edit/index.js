@@ -2,6 +2,7 @@ import { LoadError } from "@/components/empty-state/LoadError";
 import { EventHeader } from "@/components/event/event-header";
 import { EventTabs } from "@/components/event/event-tabs";
 import { Button } from "@/components/ui/button";
+import { useEditorGuard } from "@/components/unsaved-changes";
 import { Wrapper } from "@/components/wrapper";
 import { EventEditContext } from "@/hooks/EventEditContext";
 import { InstanceEditContext } from "@/hooks/InstanceEditContext";
@@ -53,6 +54,8 @@ export function EventEdit() {
     notFound,
     loadFailed,
     restoreEvent,
+    savedVersion,
+    markSaved,
   } = useEventEdit();
 
   const [isPublishing, setIsPublishing] = useState(false);
@@ -163,6 +166,25 @@ export function EventEdit() {
       setInstanceData(instanceWithOverride);
     }
   }, [isEditingInstance, event, timestamp]);
+
+  // Tickets and single dates save on their own. A new event saves itself as a
+  // draft while it is being filled in.
+  const guardedValue = useMemo(() => {
+    if (isEditingInstance) return instanceData;
+    const {
+      tickets,
+      tickets_custom_fields,
+      recurrence_overrides,
+      ...rest
+    } = event || {};
+    return rest;
+  }, [isEditingInstance, instanceData, event]);
+  const { dialog: leaveDialog } = useEditorGuard(guardedValue, {
+    version: `${savedVersion}:${timestamp || ""}`,
+    enabled: !!event && Number(id) > 0 && event.wp_status !== "trash",
+    staysOn: (url) =>
+      !isEditingInstance && url.hash.startsWith(`#/events/${id}/`),
+  });
 
   if (!event || (isEditingInstance && !originalInstanceData)) {
     if (loadFailed) {
@@ -285,6 +307,7 @@ export function EventEdit() {
         setNameError,
         registerBeforeSave,
         runBeforeSave,
+        markSaved,
       }}
     >
       {isEditingInstance ? (
@@ -305,6 +328,7 @@ export function EventEdit() {
       ) : (
         layout
       )}
+      {leaveDialog}
 
     </EventEditContext.Provider>
   );

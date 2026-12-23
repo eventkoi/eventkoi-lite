@@ -1,6 +1,7 @@
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LogoIcon } from "@/components/logo-icon";
 import { Button } from "@/components/ui/button";
+import { isDeepEqual } from "@/lib/utils";
 import { __ } from "@wordpress/i18n";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -105,10 +106,12 @@ export function SaveBar({ show, saving = false, onSave, onDiscard }) {
  * reloading the page, or by a switch on the screen itself (pass that action
  * to confirmLeave). Render the returned dialog once on the screen.
  */
-export function useUnsavedChangesGuard(dirty, { description } = {}) {
+export function useUnsavedChangesGuard(dirty, { description, staysOn } = {}) {
   const [pending, setPending] = useState(null);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  const staysOnRef = useRef(staysOn);
+  staysOnRef.current = staysOn;
 
   useEffect(() => {
     const onBeforeUnload = (event) => {
@@ -135,6 +138,7 @@ export function useUnsavedChangesGuard(dirty, { description } = {}) {
       }
       const url = new URL(link.href, window.location.href);
       if (url.href === window.location.href) return;
+      if (staysOnRef.current?.(url)) return;
       event.preventDefault();
       event.stopPropagation();
       setPending(() => () => {
@@ -179,4 +183,60 @@ export function useUnsavedChangesGuard(dirty, { description } = {}) {
   );
 
   return { confirmLeave, dialog };
+}
+
+/**
+ * The same question for the editors that save from their top bar.
+ *
+ * Editors fill in defaults on their own (an empty date row, the field layout),
+ * so a change counts only once the person has touched the screen. A new
+ * version (after loading, saving or refreshing) starts over.
+ *
+ * @param {Object}   value           What the editor would save.
+ * @param {Object}   options         Options.
+ * @param {*}        options.version Changes when value comes from the server.
+ * @param {boolean}  options.enabled Whether leaving can lose anything.
+ * @param {Function} options.staysOn Tells whether an address keeps the editor open.
+ */
+export function useEditorGuard(
+  value,
+  { version = 0, enabled = true, staysOn } = {}
+) {
+  const touchedRef = useRef(false);
+  const baselineRef = useRef(value);
+  const versionRef = useRef(version);
+
+  if (versionRef.current !== version) {
+    versionRef.current = version;
+    touchedRef.current = false;
+  }
+  if (!touchedRef.current) {
+    baselineRef.current = value;
+  }
+
+  useEffect(() => {
+    const touch = () => {
+      touchedRef.current = true;
+    };
+    // Typing in the description happens in a frame, which only reports that
+    // the page itself lost focus.
+    const onBlur = () => {
+      if (document.activeElement?.tagName === "IFRAME") touch();
+    };
+    window.addEventListener("pointerdown", touch, true);
+    window.addEventListener("keydown", touch, true);
+    window.addEventListener("input", touch, true);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("pointerdown", touch, true);
+      window.removeEventListener("keydown", touch, true);
+      window.removeEventListener("input", touch, true);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
+  const dirty =
+    enabled && touchedRef.current && !isDeepEqual(value, baselineRef.current);
+
+  return useUnsavedChangesGuard(dirty, { staysOn });
 }

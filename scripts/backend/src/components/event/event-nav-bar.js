@@ -64,6 +64,7 @@ export function EventNavBar() {
     setDisableAutoSave,
     setNameError,
     runBeforeSave,
+    markSaved,
   } = useEventEditContext();
 
   const [saving, setSaving] = useState(false);
@@ -113,6 +114,7 @@ export function EventNavBar() {
         };
       });
 
+      markSaved?.();
       showToast({ message: __("Instance updated!", "eventkoi-lite") });
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 3000);
@@ -192,6 +194,7 @@ export function EventNavBar() {
       if (response?.id) {
         // Always trust the server response for the ID
         setEvent?.(response);
+        markSaved?.();
         tourEventSaved(response);
 
         // Mark that we have a permanent ID now
@@ -231,6 +234,7 @@ export function EventNavBar() {
       );
     }
     setEvent?.(response);
+    markSaved?.();
   };
 
   const hasInstanceChanges =

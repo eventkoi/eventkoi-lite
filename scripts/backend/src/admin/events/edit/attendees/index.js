@@ -1058,7 +1058,7 @@ function EditAttendeeDialog({ row, onSaved, children }) {
 }
 
 export function EventEditAttendees() {
-  const { event, setEvent } = useEventEditContext();
+  const { event, setEvent, markSaved } = useEventEditContext();
   const { settings } = useSettings();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -1265,6 +1265,7 @@ export function EventEditAttendees() {
 
       if (response?.id) {
         setEvent?.(response);
+        markSaved?.();
       }
 
       showToast({ message: __("RSVP enabled.", "eventkoi-lite") });

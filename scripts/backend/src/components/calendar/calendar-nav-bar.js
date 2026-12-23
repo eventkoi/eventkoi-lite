@@ -22,6 +22,7 @@ export function CalendarNavBar({
   calendar,
   setCalendar,
   runBeforeSave,
+  markSaved,
 }) {
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState(false);
@@ -54,6 +55,7 @@ export function CalendarNavBar({
         setSaving(false);
         if (!response.error) {
           setCalendar(response);
+          markSaved?.();
           showToast(response);
 
           if (response.update_endpoint) {
