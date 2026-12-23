@@ -1258,6 +1258,10 @@ class WooCommerce_Checkout {
 			)
 		);
 
+		if ( 'refunded' === $status ) {
+			Ticket_Order_Sync::mark_archived_rows_refunded( $base_id );
+		}
+
 		return absint( $updated );
 	}
 

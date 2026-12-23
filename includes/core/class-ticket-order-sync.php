@@ -389,9 +389,35 @@ class Ticket_Order_Sync {
 			}
 		}
 
+		// Archived tickets stay archived, but come back as refunded when unarchived.
+		if ( 'refunded' === $new_status && '' !== $order_id ) {
+			self::mark_archived_rows_refunded( $order_id );
+		}
+
 		self::recount_restocked_tickets( $refund_items );
 
 		return absint( $updated );
+	}
+
+	/**
+	 * Remember a full refund on archived tickets, so unarchiving never makes them valid again.
+	 *
+	 * @param string $order_id Base order ID.
+	 * @return void
+	 */
+	public static function mark_archived_rows_refunded( $order_id ) {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET archived_prev_status = 'refunded', checked_in = 0, checked_in_at = NULL WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status = 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$order_id,
+				$wpdb->esc_like( $order_id ) . ':%'
+			)
+		);
 	}
 
 	/**
@@ -519,7 +545,7 @@ class Ticket_Order_Sync {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Select concrete seat rows to retire after itemized refund.
 				$row_ids = $wpdb->get_col(
 					$wpdb->prepare(
-						"SELECT id FROM {$table} WHERE ( order_id = %s OR order_id LIKE %s ) AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY checked_in ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						"SELECT id FROM {$table} WHERE ( order_id = %s OR order_id LIKE %s ) AND ticket_id = %d AND payment_status <> 'refunded' AND NOT ( payment_status = 'archived' AND COALESCE( archived_prev_status, '' ) = 'refunded' ) ORDER BY checked_in ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$order_id,
 						$wpdb->esc_like( $order_id ) . ':%',
 						$ticket_id,
@@ -530,7 +556,7 @@ class Ticket_Order_Sync {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Select concrete seat rows to retire after itemized refund.
 				$row_ids = $wpdb->get_col(
 					$wpdb->prepare(
-						"SELECT id FROM {$table} WHERE charge_id = %s AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY checked_in ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						"SELECT id FROM {$table} WHERE charge_id = %s AND ticket_id = %d AND payment_status <> 'refunded' AND NOT ( payment_status = 'archived' AND COALESCE( archived_prev_status, '' ) = 'refunded' ) ORDER BY checked_in ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$charge_id,
 						$ticket_id,
 						$qty
@@ -544,16 +570,12 @@ class Ticket_Order_Sync {
 				}
 
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Update concrete seat row after itemized refund.
-				$updated = $wpdb->update(
-					$table,
-					array(
-						'payment_status' => 'refunded',
-						'refund_amount'  => 0,
-						'checked_in'     => 0,
-						'checked_in_at'  => null,
-						'updated_at'     => $now,
-					),
-					array( 'id' => $row_id )
+				$updated = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$table} SET archived_prev_status = CASE WHEN payment_status = 'archived' THEN 'refunded' ELSE archived_prev_status END, payment_status = CASE WHEN payment_status = 'archived' THEN payment_status ELSE 'refunded' END, refund_amount = 0, checked_in = 0, checked_in_at = NULL, updated_at = %s WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$now,
+						$row_id
+					)
 				);
 
 				if ( false !== $updated ) {

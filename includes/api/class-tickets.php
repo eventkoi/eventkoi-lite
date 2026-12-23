@@ -3184,7 +3184,8 @@ class Tickets {
 		$wc_order->delete_meta_data( '_eventkoi_archive_prev_status' );
 		$wc_order->delete_meta_data( '_eventkoi_is_archived' );
 		$wc_order->save();
-		if ( '' !== $prev && $prev !== $wc_order->get_status() ) {
+		// An order refunded while it was archived stays refunded.
+		if ( '' !== $prev && $prev !== $wc_order->get_status() && 'refunded' !== $wc_order->get_status() ) {
 			$wc_order->update_status( $prev, __( 'Order unarchived via EventKoi.', 'eventkoi-lite' ) );
 		}
 	}
