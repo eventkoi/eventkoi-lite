@@ -11,6 +11,7 @@ const MAX_RESULTS = 10;
 const PHONE_TOOLBAR_MAX = 600;
 
 export function CalendarToolbar({
+  listNavigated = true,
   calendar,
   calendarApi,
   currentDate,
@@ -121,6 +122,8 @@ export function CalendarToolbar({
   useEffect(() => setPage(0), [search, searchScope]);
 
   const isTodayInRange = (() => {
+    // The list opens on what is coming up, which is where Today leads.
+    if (display === "list") return !listNavigated;
     if (!calendarApi) return false;
     const start = calendarApi.view?.currentStart;
     const end = calendarApi.view?.currentEnd;

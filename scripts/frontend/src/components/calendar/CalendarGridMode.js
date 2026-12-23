@@ -536,7 +536,7 @@ export function CalendarGridMode({
         {showTime ? <span className="fc-event-time eventkoi-calendar-event-time">{isTimeGrid ? timeText : breakBeforeMeridiem(timeText)}</span> : null}
         {showTime ? " " : null}
         {gridContent?.show_title !== false ? (
-          <span className="fc-event-title eventkoi-calendar-event-title">{title}</span>
+          <span dir="auto" className="fc-event-title eventkoi-calendar-event-title">{title}</span>
         ) : null}
       </>
     );

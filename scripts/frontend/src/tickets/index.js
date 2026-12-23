@@ -1476,7 +1476,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
         ) : saleStartLabel && saleEndLabel ? (
           <div className="eventkoi-tickets__sale-window text-base text-muted-foreground">
             {sprintf(
-              __("Ticket sales starts on %1$s and ends on %2$s.", "eventkoi-lite"),
+              __("Ticket sales start on %1$s and end on %2$s.", "eventkoi-lite"),
               saleStartLabel,
               saleEndLabel,
             )}
@@ -1624,7 +1624,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   <div className="mt-2 text-xs font-semibold text-muted-foreground">
                                     {sprintf(
                                       __(
-                                        "Ticket sales starts on %1$s and ends on %2$s.",
+                                        "Ticket sales start on %1$s and end on %2$s.",
                                         "eventkoi-lite",
                                       ),
                                       ticketSaleStart,
@@ -1634,7 +1634,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                 ) : saleNotStarted && ticketSaleStart ? (
                                   <div className="mt-2 text-xs font-semibold text-muted-foreground">
                                     {sprintf(
-                                      __("Ticket sales starts on %s.", "eventkoi-lite"),
+                                      __("Ticket sales start on %s.", "eventkoi-lite"),
                                       ticketSaleStart,
                                     )}
                                   </div>
@@ -1652,7 +1652,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   <div className="mt-2 text-xs font-semibold text-muted-foreground">
                                     {sprintf(
                                       __(
-                                        "Ticket sales started on %1$s and ends on %2$s.",
+                                        "Ticket sales started on %1$s and end on %2$s.",
                                         "eventkoi-lite",
                                       ),
                                       ticketSaleStart,
@@ -1679,7 +1679,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-input bg-background text-foreground disabled:opacity-50"
+                                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 inline-flex h-8 w-8 items-center justify-center rounded-sm border border-input bg-background text-foreground disabled:opacity-50"
                                   onClick={() => decrementQty(ticket)}
                                   disabled={unavailable || qty <= 0}
                                   aria-label={sprintf(
@@ -1698,7 +1698,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   onChange={(e) =>
                                     setQtyFromInput(ticket, e.target.value)
                                   }
-                                  className="h-8 w-[44px] rounded-sm border border-input bg-background px-1 text-center text-base sm:text-sm font-medium tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50"
+                                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-8 w-[44px] rounded-sm border border-input bg-background px-1 text-center text-base sm:text-sm font-medium tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50"
                                   aria-label={sprintf(
                                     __("Quantity for %s", "eventkoi-lite"),
                                     ticket.name || __("ticket", "eventkoi-lite"),
@@ -1707,7 +1707,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                 />
                                 <button
                                   type="button"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-foreground bg-foreground text-background disabled:opacity-50"
+                                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 inline-flex h-8 w-8 items-center justify-center rounded-sm border border-foreground bg-foreground text-background disabled:opacity-50"
                                   onClick={() => incrementQty(ticket)}
                                   disabled={
                                     unavailable ||
@@ -1797,7 +1797,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-5">
                         <button
                           type="button"
-                          className="shrink-0 text-sm leading-[20px] text-foreground border-0 border-b border-transparent hover:border-foreground transition-none"
+                          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0 text-sm leading-[20px] text-foreground border-0 border-b border-transparent hover:border-foreground transition-none"
                           onClick={() => {
                             const cleared = {};
                             displayTickets.forEach((ticket) => {

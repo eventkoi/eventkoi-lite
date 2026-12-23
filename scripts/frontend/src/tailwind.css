@@ -225,7 +225,8 @@
   [data-event-popover],
   [data-event-popover] *,
   .ek-live-indicator,
-  .ek-live-indicator * {
+  .ek-live-indicator *,
+  html body [class*="state=open]:animate-in"][class*="state=open]:animate-in"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

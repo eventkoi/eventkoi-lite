@@ -406,7 +406,7 @@ class Scripts {
 			'rest_url'             => esc_url_raw( rest_url( EVENTKOI_API ) ),
 			'event'                => $event ? $event::get_meta() : array(),
 			'ical'                 => $event ? $event::get_ical() : '',
-			'no_events'            => __( 'No events were found.', 'eventkoi-lite' ),
+			'no_events'            => __( 'No events found.', 'eventkoi-lite' ),
 			'timezone'             => wp_timezone_string(),
 			'timezone_offset'      => ( get_option( 'gmt_offset' ) ?? 0 ) * 3600,
 			'date_format'          => \eventkoi_resolved_date_format(),

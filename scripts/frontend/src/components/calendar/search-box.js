@@ -291,7 +291,6 @@ export function SearchBox({
       ref={containerRef}
       className="eventkoi-calendar-search relative w-full min-w-0"
       aria-busy={isLoading || searching}
-      aria-live="polite"
     >
       {/* Hidden accessible label */}
       <label htmlFor="event-search" className="sr-only">
@@ -325,6 +324,13 @@ export function SearchBox({
         }}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
+            // First close the results only, and stay in the box.
+            if (open && search) {
+              e.preventDefault();
+              e.stopPropagation();
+              setOpen(false);
+              return;
+            }
             setOpen(false);
             setSearchOpen?.(false);
             e.currentTarget.blur();
@@ -448,8 +454,6 @@ export function SearchBox({
                       {formatted.visible}
                     </span>
                     <span className="font-medium">{event.title}</span>
-                    {/* Hidden full date for screen readers */}
-                    <span className="sr-only">{formatted.screenReader}</span>
                     <span className="sr-only">
                       {__("Opens in a new tab", "eventkoi-lite")}
                     </span>

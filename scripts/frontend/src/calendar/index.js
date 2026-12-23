@@ -318,6 +318,7 @@ export function Calendar(props) {
         view={view}
         setView={setView}
         display={activeDisplay}
+        listNavigated={listNavigated}
         setDisplay={setActiveDisplay}
         visibleViews={visibleViews}
         // A search in list view is answered by the list request itself

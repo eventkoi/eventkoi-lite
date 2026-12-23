@@ -128,7 +128,7 @@ export function ListView({
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className="eventkoi-no-events py-8"
+        className="eventkoi-no-events py-8 text-center text-sm text-muted-foreground"
       >
         Loading events…
       </div>
@@ -137,7 +137,7 @@ export function ListView({
 
   if (events.length === 0) {
     return (
-      <div role="status" aria-live="polite" className="eventkoi-no-events py-8">
+      <div role="status" aria-live="polite" className="eventkoi-no-events py-8 text-center text-sm text-muted-foreground">
         {window.eventkoi_params.no_events}
       </div>
     );

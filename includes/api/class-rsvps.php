@@ -116,6 +116,10 @@ class Rsvps {
 			'fields'      => $fields,
 		);
 
+		if ( '' === $payload['email'] && ! empty( $data['email'] ) ) {
+			return new WP_Error( 'eventkoi_rsvp_invalid_email', __( 'Please enter a valid email address.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+		}
+
 		if ( isset( $data['guest_details'] ) && is_array( $data['guest_details'] ) ) {
 			$payload['guest_details'] = $data['guest_details'];
 		}

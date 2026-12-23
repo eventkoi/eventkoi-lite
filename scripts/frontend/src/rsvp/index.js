@@ -84,6 +84,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const [formError, setFormError] = useState(null);
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const [isRemoved, setIsRemoved] = useState(false);
   const [hasRsvp, setHasRsvp] = useState(false);
   const [checkinToken, setCheckinToken] = useState(null);
@@ -308,6 +309,15 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
     setError(null);
     setFormError(null);
     setMessage(null);
+
+    // Browsers accept "a@b", the site does not.
+    if (!isValidEmail(String(email || "").trim())) {
+      setEmailInvalid(true);
+      setFormError(__("Please enter a valid email address.", "eventkoi-lite"));
+      setSubmitting(false);
+      document.getElementById("eventkoi-rsvp-email")?.focus();
+      return;
+    }
 
     if (guestValidationError) {
       setFormError(guestValidationError);
@@ -583,7 +593,15 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
                 id="eventkoi-rsvp-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailInvalid) {
+                    setEmailInvalid(false);
+                    setFormError(null);
+                  }
+                }}
+                aria-invalid={emailInvalid || undefined}
+                className={emailInvalid ? "border-destructive focus-visible:ring-destructive" : undefined}
                 autoComplete="email"
                 required
               />

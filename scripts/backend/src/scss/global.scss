@@ -503,3 +503,14 @@ body.eventkoi-active
 		margin-inline-start: auto;
 	}
 }
+
+@media (prefers-reduced-motion: reduce) {
+	.eventkoi-admin,
+	.eventkoi-admin *,
+	html body [class*="state=open]:animate-in"][class*="state=open]:animate-in"] {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

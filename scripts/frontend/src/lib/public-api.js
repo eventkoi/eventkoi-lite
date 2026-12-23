@@ -5,6 +5,7 @@
  * Uses apiFetch.create when available; falls back to window.fetch otherwise.
  */
 import apiFetch from "@wordpress/api-fetch";
+import { decodeEntities } from "@wordpress/html-entities";
 
 const apiBase =
   (typeof eventkoi_params !== "undefined" &&
@@ -113,4 +114,20 @@ if (typeof apiFetch.create === "function") {
   };
 }
 
-export default publicApi;
+// WordPress stores "&" in a name as "&amp;". React shows text as it is, so turn
+// the event names back into plain text here, for every view at once.
+const withPlainNames = (response) =>
+  Array.isArray(response?.events)
+    ? {
+        ...response,
+        events: response.events.map((event) =>
+          typeof event?.title === "string"
+            ? { ...event, title: decodeEntities(event.title) }
+            : event
+        ),
+      }
+    : response;
+
+export default async function publicRequest(options) {
+  return withPlainNames(await publicApi(options));
+}
