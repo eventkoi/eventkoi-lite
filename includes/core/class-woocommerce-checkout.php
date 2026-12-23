@@ -1223,7 +1223,8 @@ class WooCommerce_Checkout {
 	 *
 	 * Tickets refunded one by one keep that status, so moving the order to on
 	 * hold, cancelled or completed later never makes them valid again. They are
-	 * only restored when the whole order leaves the refunded status.
+	 * only restored when the whole order leaves the refunded status. Archived
+	 * tickets stay archived until the order is unarchived.
 	 *
 	 * @param int    $wc_order_id      WC order ID.
 	 * @param string $status           New payment_status value.
@@ -1239,11 +1240,11 @@ class WooCommerce_Checkout {
 		$checkin_alive = in_array( $status, array( 'complete', 'completed', 'succeeded', 'paid', 'partially_refunded' ), true );
 		$updated_at    = gmdate( 'Y-m-d H:i:s' );
 		$sql           = $checkin_alive
-			? "UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s )"
-			: "UPDATE {$table} SET payment_status = %s, updated_at = %s, checked_in = 0, checked_in_at = NULL WHERE ( order_id = %s OR order_id LIKE %s )";
+			? "UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'"
+			: "UPDATE {$table} SET payment_status = %s, updated_at = %s, checked_in = 0, checked_in_at = NULL WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'";
 
 		if ( 'refunded' !== $status && ! $restore_refunded ) {
-			$sql .= " AND payment_status <> 'refunded' AND NOT ( payment_status = 'archived' AND COALESCE( archived_prev_status, '' ) = 'refunded' )";
+			$sql .= " AND payment_status <> 'refunded'";
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching

@@ -965,6 +965,35 @@ class Ticket_Order_Sync {
 	}
 
 	/**
+	 * Whether a WooCommerce order holds EventKoi tickets.
+	 *
+	 * @param object $wc_order WooCommerce order.
+	 * @return bool
+	 */
+	public static function is_eventkoi_wc_order( $wc_order ) {
+		global $wpdb;
+
+		if ( ! is_object( $wc_order ) || ! method_exists( $wc_order, 'get_id' ) ) {
+			return false;
+		}
+		if ( method_exists( $wc_order, 'get_meta' ) && absint( $wc_order->get_meta( '_eventkoi_event_id' ) ) ) {
+			return true;
+		}
+
+		$base_id = 'wc_' . absint( $wc_order->get_id() );
+		$table   = $wpdb->prefix . 'eventkoi_ticket_orders';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$table} WHERE order_id = %s OR order_id LIKE %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$base_id,
+				$wpdb->esc_like( $base_id ) . ':%'
+			)
+		);
+	}
+
+	/**
 	 * Save a note written on the EventKoi order page as a private WooCommerce order note.
 	 *
 	 * @param int    $wc_order_id WooCommerce order ID.
@@ -973,7 +1002,7 @@ class Ticket_Order_Sync {
 	 */
 	public static function add_wc_admin_note( $wc_order_id, $note ) {
 		$wc_order = function_exists( 'wc_get_order' ) ? wc_get_order( absint( $wc_order_id ) ) : false;
-		if ( ! $wc_order || ! method_exists( $wc_order, 'add_order_note' ) ) {
+		if ( ! self::is_eventkoi_wc_order( $wc_order ) || ! method_exists( $wc_order, 'add_order_note' ) ) {
 			return false;
 		}
 

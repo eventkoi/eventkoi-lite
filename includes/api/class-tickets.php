@@ -3155,7 +3155,7 @@ class Tickets {
 			return;
 		}
 		$wc_order = wc_get_order( (int) $m[1] );
-		if ( ! $wc_order ) {
+		if ( ! \EventKoi\Core\Ticket_Order_Sync::is_eventkoi_wc_order( $wc_order ) ) {
 			return;
 		}
 		$current = (string) $wc_order->get_status();
@@ -3177,7 +3177,7 @@ class Tickets {
 			return;
 		}
 		$wc_order = wc_get_order( (int) $m[1] );
-		if ( ! $wc_order ) {
+		if ( ! \EventKoi\Core\Ticket_Order_Sync::is_eventkoi_wc_order( $wc_order ) ) {
 			return;
 		}
 		$prev = (string) $wc_order->get_meta( '_eventkoi_archive_prev_status' );
