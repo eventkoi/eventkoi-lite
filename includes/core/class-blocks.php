@@ -626,8 +626,7 @@ JS;
 		}
 
 		// Replace other text bindings.
-		$bindings     = new \EventKoi\Core\Bindings();
-		$allowed_keys = array_keys( $bindings->get_allowed_keys() );
+		$allowed_keys = array_keys( \EventKoi\Core\Bindings::get_allowed_keys() );
 
 		$has_eventkoi_shortcode = has_shortcode( $block_content, 'eventkoi' )
 			|| has_shortcode( $block_content, 'eventkoi_rsvp' )

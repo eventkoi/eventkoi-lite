@@ -252,8 +252,28 @@ function formatDailyRange(startISO, endISO, tz) {
   return `${toWpDate(startLocal, dateFmt)} — ${toWpDate(endLocal, dateFmt)}, ${times}`;
 }
 
+// Single pieces of a date (its time, its month) carry their own format.
+function rewriteDateParts() {
+  const zone = getDisplayZone();
+
+  document.querySelectorAll(".ek-datetime-part").forEach((node) => {
+    const format = node.getAttribute("data-ek-format");
+    const [start, end] = ["data-start", "data-end"].map((name) => {
+      const dt = parseWithZone(node.getAttribute(name), "UTC");
+      return dt?.isValid ? dt.setZone(zone).setLocale(localeToUse) : null;
+    });
+    if (!format || !start) return;
+
+    const write = (dt) => localizeMeridiem(toWpDate(dt, wpToLuxonFormat(format)), format);
+    const text = write(start);
+    const endText = end ? write(end) : text;
+    node.textContent = endText === text ? text : `${text} — ${endText}`;
+  });
+}
+
 function rewriteEventDates() {
   if (!shouldAutoDetect && !hasDisplayZoneOverride()) return;
+  rewriteDateParts();
   const nodes = document.querySelectorAll(".ek-datetime");
 
   nodes.forEach((node) => {

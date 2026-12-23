@@ -5477,6 +5477,67 @@ class Event {
 	}
 
 	/**
+	 * Whether dates on this page can be shown in another timezone than the
+	 * event's own: the visitor's, or one picked in the page address.
+	 *
+	 * @return bool
+	 */
+	private static function can_change_display_timezone() {
+		$settings = get_option( 'eventkoi_settings', array() );
+
+		if ( is_array( $settings ) && rest_sanitize_boolean( $settings['auto_detect_timezone'] ?? false ) ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Frontend display preference only.
+		return isset( $_GET['tz'] ) && '' !== trim( sanitize_text_field( wp_unslash( $_GET['tz'] ) ) );
+	}
+
+	/**
+	 * Mark a date or time text so the page can show it in the visitor's
+	 * timezone, the way the full date and time already does.
+	 *
+	 * @param string   $text     Text in the event's own timezone.
+	 * @param int      $start_ts Start timestamp.
+	 * @param int|null $end_ts   End timestamp, only when the text shows an end.
+	 * @param string   $format   PHP date format of each side of the text.
+	 * @return string
+	 */
+	public static function mark_for_display_timezone( $text, $start_ts, $end_ts, $format ) {
+		if ( '' === (string) $text || empty( $start_ts ) || ! self::can_change_display_timezone() ) {
+			return $text;
+		}
+
+		return sprintf(
+			'<span class="ek-datetime-part" data-start="%1$s"%2$s data-ek-format="%3$s">%4$s</span>',
+			esc_attr( gmdate( 'Y-m-d\TH:i:s\Z', (int) $start_ts ) ),
+			empty( $end_ts ) ? '' : ' data-end="' . esc_attr( gmdate( 'Y-m-d\TH:i:s\Z', (int) $end_ts ) ) . '"',
+			esc_attr( $format ),
+			$text
+		);
+	}
+
+	/**
+	 * Mark a dates-only text. An all-day event keeps its own days everywhere.
+	 *
+	 * @param string   $text       Text in the event's own timezone.
+	 * @param int      $start_ts   Start timestamp.
+	 * @param int|null $end_ts     End timestamp.
+	 * @param bool     $is_all_day Whether the event is all-day.
+	 * @return string
+	 */
+	private static function mark_dates( $text, $start_ts, $end_ts, $is_all_day ) {
+		if ( $is_all_day ) {
+			return $text;
+		}
+
+		$format = eventkoi_resolved_date_format();
+		$one    = wp_date( $format, (int) $start_ts, self::get_display_timezone() ) === $text;
+
+		return self::mark_for_display_timezone( $text, $start_ts, $one ? null : $end_ts, $format );
+	}
+
+	/**
 	 * Rendered event date (date only — no times, regardless of all_day).
 	 *
 	 * Use as the `event_date` dynamic token / block binding when you only want
@@ -5506,19 +5567,21 @@ class Event {
 				}
 
 				$output = eventkoi_format_datetime_range( $instance_ts, $end_ts, true, $args );
-
-				return apply_filters(
+				$shown  = apply_filters(
 					'eventkoi_rendered_event_date',
 					$output,
 					self::$event_id,
 					self::$event
 				);
+
+				return $shown === $output ? self::mark_dates( $output, $instance_ts, $end_ts, ! empty( $instance_context['all_day'] ) ) : $shown;
 			}
 		}
 
 		$listed_days = self::get_listed_event_days();
 		if ( count( $listed_days ) > 1 ) {
-			$lines = array();
+			$lines  = array();
+			$marked = array();
 			foreach ( $listed_days as $day ) {
 				$start_ts = strtotime( $day['start_date'] );
 				$end_ts   = ! empty( $day['end_date'] ) ? strtotime( $day['end_date'] ) : null;
@@ -5526,17 +5589,24 @@ class Event {
 					? array( 'timezone' => self::get_all_day_datetime_timezone( self::get_timezone(), $day ) )
 					: array( 'timezone' => self::get_display_timezone() );
 
-				$lines[] = eventkoi_format_datetime_range( $start_ts, $end_ts && $end_ts >= $start_ts ? $end_ts : null, true, $args );
+				$end_ts   = $end_ts && $end_ts >= $start_ts ? $end_ts : null;
+				$line     = eventkoi_format_datetime_range( $start_ts, $end_ts, true, $args );
+				$lines[]  = $line;
+				$marked[] = self::mark_dates( $line, $start_ts, $end_ts, ! empty( $day['all_day'] ) );
 			}
 
 			// The Show all dates switch lists the dates on one line, comma
 			// separated; without it each date keeps its own line.
-			return apply_filters(
+			$separator = self::has_display_option( 'all_dates' ) ? ', ' : '<br>';
+			$output    = implode( $separator, $lines );
+			$shown     = apply_filters(
 				'eventkoi_rendered_event_date',
-				implode( self::has_display_option( 'all_dates' ) ? ', ' : '<br>', $lines ),
+				$output,
 				self::$event_id,
 				self::$event
 			);
+
+			return $shown === $output ? implode( $separator, $marked ) : $shown;
 		}
 
 		$first = self::get_first_instance();
@@ -5559,13 +5629,14 @@ class Event {
 		}
 
 		$output = eventkoi_format_datetime_range( $start_ts, $end_ts, true, $args );
-
-		return apply_filters(
+		$shown  = apply_filters(
 			'eventkoi_rendered_event_date',
 			$output,
 			self::$event_id,
 			self::$event
 		);
+
+		return $shown === $output ? self::mark_dates( $output, $start_ts, $end_ts, ! empty( $first['all_day'] ) ) : $shown;
 	}
 
 	/**
@@ -5597,12 +5668,14 @@ class Event {
 					? $start_str . ' — ' . wp_date( $time_format, $end_ts, $timezone )
 					: $start_str;
 
-				return apply_filters(
+				$shown = apply_filters(
 					'eventkoi_rendered_event_time',
 					$output,
 					self::$event_id,
 					self::$event
 				);
+
+				return $shown === $output ? self::mark_for_display_timezone( $output, $instance_ts, $same_day ? $end_ts : null, $time_format ) : $shown;
 			}
 		}
 
@@ -5611,12 +5684,15 @@ class Event {
 			$start_str = wp_date( $time_format, $daily_span[0], $timezone );
 			$end_str   = wp_date( $time_format, $daily_span[1], $timezone );
 
-			return apply_filters(
+			$output    = $start_str === $end_str ? $start_str : $start_str . ' — ' . $end_str;
+			$shown     = apply_filters(
 				'eventkoi_rendered_event_time',
-				$start_str === $end_str ? $start_str : $start_str . ' — ' . $end_str,
+				$output,
 				self::$event_id,
 				self::$event
 			);
+
+			return $shown === $output ? self::mark_for_display_timezone( $output, $daily_span[0], $daily_span[1], $time_format ) : $shown;
 		}
 
 		// Dates sharing a time show it once; different times are each listed.
@@ -5624,15 +5700,25 @@ class Event {
 		$rows        = count( $listed_days ) > 1 ? $listed_days : array( self::get_first_instance() );
 		$lines       = array();
 		foreach ( $rows as $row ) {
-			$lines[] = self::format_day_time_range( $row, $time_format, $timezone );
+			$line = self::format_day_time_range( $row, $time_format, $timezone );
+			if ( '' === $line || isset( $lines[ $line ] ) ) {
+				continue;
+			}
+
+			$start_ts       = strtotime( $row['start_date'] );
+			$has_end        = wp_date( $time_format, $start_ts, $timezone ) !== $line;
+			$lines[ $line ] = self::mark_for_display_timezone( $line, $start_ts, $has_end ? strtotime( $row['end_date'] ) : null, $time_format );
 		}
 
-		return apply_filters(
+		$output = implode( '<br>', array_map( 'strval', array_keys( $lines ) ) );
+		$shown  = apply_filters(
 			'eventkoi_rendered_event_time',
-			implode( '<br>', array_unique( array_filter( $lines ) ) ),
+			$output,
 			self::$event_id,
 			self::$event
 		);
+
+		return $shown === $output ? implode( '<br>', $lines ) : $shown;
 	}
 
 	/**
@@ -6372,6 +6458,7 @@ class Event {
 			return array(
 				'timestamp' => $start_ts,
 				'timezone'  => $timezone,
+				'all_day'   => is_array( $context ) && ! empty( $context['all_day'] ),
 			);
 		}
 
@@ -6392,7 +6479,24 @@ class Event {
 		return array(
 			'timestamp' => (int) $timestamp,
 			'timezone'  => $timezone,
+			'all_day'   => ! empty( $first['all_day'] ),
 		);
+	}
+
+	/**
+	 * Mark one piece of a date, such as the month or the start time.
+	 *
+	 * @param string     $text    Text in the event's own timezone.
+	 * @param array|null $context Timestamp the text was made from.
+	 * @param string     $format  PHP date format of the text.
+	 * @return string
+	 */
+	private static function mark_start_part( $text, $context, $format ) {
+		if ( ! $context || ! empty( $context['all_day'] ) ) {
+			return $text;
+		}
+
+		return self::mark_for_display_timezone( $text, $context['timestamp'], null, $format );
 	}
 
 	/**
@@ -6403,7 +6507,8 @@ class Event {
 	public static function rendered_date_year() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'Y', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_year', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_year', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'Y' ) : $shown;
 	}
 
 	/**
@@ -6414,7 +6519,8 @@ class Event {
 	public static function rendered_date_month() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'F', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_month', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_month', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'F' ) : $shown;
 	}
 
 	/**
@@ -6425,7 +6531,8 @@ class Event {
 	public static function rendered_date_month_short() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'M', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_month_short', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_month_short', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'M' ) : $shown;
 	}
 
 	/**
@@ -6436,7 +6543,8 @@ class Event {
 	public static function rendered_date_day() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'j', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_day', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_day', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'j' ) : $shown;
 	}
 
 	/**
@@ -6447,7 +6555,8 @@ class Event {
 	public static function rendered_date_day_name() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'l', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_day_name', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_day_name', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'l' ) : $shown;
 	}
 
 	/**
@@ -6473,7 +6582,8 @@ class Event {
 	public static function rendered_start_date() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? esc_html( wp_date( eventkoi_resolved_date_format(), $context['timestamp'], $context['timezone'] ) ) : '';
-		return apply_filters( 'eventkoi_rendered_event_start_date', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_start_date', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, eventkoi_resolved_date_format() ) : $shown;
 	}
 
 	/**
