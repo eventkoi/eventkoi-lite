@@ -39,6 +39,30 @@ import { toLocaleTag } from "@/lib/locale-tag";
 import { localizeMeridiem } from "@/lib/meridiem";
 import { revealCheckoutNotice } from "./reveal-checkout-notice";
 
+/**
+ * Message a buyer can act on. Errors we raise and errors the server explains
+ * are shown as they are, browser and server jargon is not.
+ */
+const getCheckoutErrorMessage = (err) => {
+  if (err instanceof TypeError) {
+    return __(
+      "We could not connect. Check your internet connection and try again.",
+      "eventkoi-lite",
+    );
+  }
+
+  const serverMessage = String(err?.response?.message || "").trim();
+  if (serverMessage && !serverMessage.includes("<")) {
+    return serverMessage;
+  }
+
+  if (err?.message && !err.status && !(err instanceof SyntaxError)) {
+    return err.message;
+  }
+
+  return __("Something went wrong. Please try again.", "eventkoi-lite");
+};
+
 function getSiteTimezone() {
   const params = typeof eventkoi_params !== "undefined" ? window.eventkoi_params : {};
   const normalized = normalizeTimeZone(
@@ -1206,15 +1230,11 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       return;
     }
     if (eventTermsRequired && !termsAccepted) {
-      setCheckoutError(
-        __("Please agree to the terms & conditions to continue.", "eventkoi-lite")
-      );
+      setCheckoutError("");
       return;
     }
     if (!allRequiredAgreementsAccepted) {
-      setCheckoutError(
-        __("Please agree to all required terms to continue.", "eventkoi-lite")
-      );
+      setCheckoutError("");
       return;
     }
 
@@ -1338,7 +1358,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       const hostedUrl =
         payload?.hosted_url || payload?.checkout_url || payload?.url;
       if (!hostedUrl) {
-        throw new Error(__("Checkout URL is missing.", "eventkoi-lite"));
+        throw new Error(getCheckoutErrorMessage());
       }
       if (payload?.free_order) {
         try {
@@ -1352,12 +1372,13 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       }
       window.location.href = hostedUrl;
     } catch (err) {
-      setCheckoutError(
-        err?.response?.message ||
-          err?.message ||
-          __("Unable to set up checkout.", "eventkoi-lite"),
-      );
+      setCheckoutError(getCheckoutErrorMessage(err));
       setIsCheckoutLoading(false);
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(checkoutErrorId)
+          ?.scrollIntoView({ block: "nearest" });
+      });
     }
   };
 
@@ -1539,7 +1560,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
             </DialogHeader>
             {dialogStep === "tickets" ? (
               <>
-                <div className="flex-none p-5 pb-8 sm:p-6 sm:pb-10">
+                <div className="flex-none p-5 pb-4 pe-12 sm:p-6 sm:pb-4 sm:pe-12">
                   <div className="text-2xl font-semibold leading-none text-foreground">
                     {__("Buy tickets", "eventkoi-lite")}
                   </div>
@@ -1822,7 +1843,15 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                 </div>
               </>
             ) : (
-              <DialogBody className="p-5 pt-10 pb-8 sm:p-6 sm:pt-10 sm:pb-10">
+              <form
+                ref={checkoutFormRef}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  startHostedCheckout();
+                }}
+                noValidate
+              >
                 <DialogHeader className="sr-only">
                   <DialogTitle>
                     {__("Checkout", "eventkoi-lite")}
@@ -1832,23 +1861,19 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                   </DialogDescription>
                 </DialogHeader>
 
-                <div className="grid grid-cols-1 gap-12 md:grid-cols-[1fr_320px]">
-                  <form
-                    ref={checkoutFormRef}
-                    className="space-y-4"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      startHostedCheckout();
-                    }}
-                    noValidate
+                <div className="flex-none px-5 pt-6 pb-4 pe-12 sm:px-6 sm:pe-12">
+                  <h3
+                    id={stepTwoHeadingId}
+                    className="text-lg font-medium text-foreground"
                   >
-                    <h3
-                      id={stepTwoHeadingId}
-                      className="text-lg font-medium text-foreground"
-                    >
-                      {__("Billing information", "eventkoi-lite")}
-                    </h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    {__("Billing information", "eventkoi-lite")}
+                  </h3>
+                </div>
+
+                <DialogBody className="px-5 pb-6 sm:px-6">
+                  <div className="grid min-w-0 gap-8 md:grid-cols-[1fr_320px]">
+                    <div className="min-w-0 space-y-4">
+                      <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <label
                           htmlFor={firstNameId}
@@ -2058,7 +2083,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                 {index === 0 ? (
                                   <label
                                     htmlFor={`${idPrefix}-attendee-self`}
-                                    className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer"
+                                    className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-center gap-2 text-xs text-muted-foreground cursor-pointer"
                                   >
                                     <input
                                       id={`${idPrefix}-attendee-self`}
@@ -2139,7 +2164,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
 
                         <label
                           htmlFor={`${idPrefix}-attendee-emails`}
-                          className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground cursor-pointer"
+                          className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground cursor-pointer"
                         >
                           <input
                             id={`${idPrefix}-attendee-emails`}
@@ -2273,133 +2298,9 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         {checkoutError}
                       </div>
                     ) : null}
-
-                    {eventTermsConditions || eventAgreements.length > 0 ? (
-                      <div className="space-y-2.5">
-                        {eventTermsConditions ? (
-                          <>
-                            <div
-                              className="eventkoi-ticket-terms min-h-[6rem] max-h-[70vh] resize-y overflow-y-auto rounded-md border border-border bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground [&_a]:underline"
-                              style={{ height: "12rem" }}
-                              dangerouslySetInnerHTML={{
-                                __html: eventTermsConditions,
-                              }}
-                            />
-                            {eventTermsRequired ? (
-                              <div className="space-y-1.5">
-                              <label
-                                htmlFor={`${idPrefix}-terms-accept`}
-                                className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
-                              >
-                                <input
-                                  id={`${idPrefix}-terms-accept`}
-                                  type="checkbox"
-                                  checked={termsAccepted}
-                                  aria-invalid={checkoutAttempted && !termsAccepted ? "true" : "false"}
-                                  onChange={(event) => {
-                                    setTermsAccepted(event.target.checked);
-                                    if (event.target.checked) setCheckoutError("");
-                                  }}
-                                  className="mt-0.5 size-4 shrink-0 rounded border-input"
-                                />
-                                <span>
-                                  {__(
-                                    "I have read and agree to the terms & conditions.",
-                                    "eventkoi-lite"
-                                  )}
-                                </span>
-                              </label>
-                              {checkoutAttempted && !termsAccepted ? (
-                                <p className="m-0 text-xs text-destructive">
-                                  {__("Please agree to the terms & conditions to continue.", "eventkoi-lite")}
-                                </p>
-                              ) : null}
-                              </div>
-                            ) : null}
-                          </>
-                        ) : null}
-                        {eventAgreements.map((agreement) => (
-                          <label
-                            key={agreement.id}
-                            htmlFor={`${idPrefix}-agreement-${agreement.id}`}
-                            className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
-                          >
-                            <input
-                              id={`${idPrefix}-agreement-${agreement.id}`}
-                              type="checkbox"
-                              checked={!!agreementsAccepted[agreement.id]}
-                              aria-invalid={
-                                checkoutAttempted &&
-                                agreement.required !== false &&
-                                !agreementsAccepted[agreement.id]
-                                  ? "true"
-                                  : "false"
-                              }
-                              onChange={(event) => {
-                                setAgreementsAccepted((prev) => ({
-                                  ...prev,
-                                  [agreement.id]: event.target.checked,
-                                }));
-                                if (event.target.checked) setCheckoutError("");
-                              }}
-                              className="mt-0.5 size-4 shrink-0 rounded border-input"
-                            />
-                            <span
-                              className="min-w-0 flex-1 [&_a]:underline"
-                              dangerouslySetInnerHTML={{ __html: agreement.text }}
-                            />
-                            {agreement.required !== false ? (
-                              <span aria-hidden="true" className="text-destructive">
-                                *
-                              </span>
-                            ) : null}
-                          </label>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    <div className="flex items-center gap-10 pt-2">
-                      <Button
-                        type="submit"
-                        aria-busy={isCheckoutLoading ? "true" : "false"}
-                        aria-describedby={
-                          checkoutError ? checkoutErrorId : undefined
-                        }
-                        disabled={
-                          !canContinueCheckout ||
-                          isCheckoutLoading
-                        }
-                        className="min-w-[190px]"
-                      >
-                        {isCheckoutLoading ? (
-                          <span
-                            className="inline-flex items-center gap-2"
-                            role="status"
-                            aria-live="polite"
-                          >
-                            <Loader2 className="size-4 animate-spin" />
-                            {__("Setting up payment", "eventkoi-lite")}
-                          </span>
-                        ) : (
-                          __("Checkout", "eventkoi-lite")
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="link"
-                        className="h-auto p-0 text-muted-foreground hover:text-foreground"
-                        disabled={isCheckoutLoading}
-                        onClick={() => {
-                          setCheckoutError("");
-                          setDialogStep("tickets");
-                        }}
-                      >
-                        {__("Back", "eventkoi-lite")}
-                      </Button>
                     </div>
-                  </form>
 
-                  <div className="rounded-xl border border-border bg-muted/50 px-6 py-6">
+                  <div className="min-w-0 rounded-xl border border-border bg-muted/50 px-5 py-6 sm:px-6">
                     <div className="text-lg font-medium text-foreground">
                       {__("Order summary", "eventkoi-lite")}
                     </div>
@@ -2449,9 +2350,141 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         </span>
                       </div>
                     </div>
+
+                    {eventTermsConditions || eventAgreements.length > 0 ? (
+                      <div className="mt-6 space-y-2.5 border-t border-border pt-6">
+                        {eventTermsConditions ? (
+                          <>
+                            <div
+                              className="eventkoi-ticket-terms min-h-[6rem] max-h-[70vh] resize-y overflow-y-auto rounded-md border border-border bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground [&_a]:underline"
+                              style={{ height: "12rem" }}
+                              dangerouslySetInnerHTML={{
+                                __html: eventTermsConditions,
+                              }}
+                            />
+                            {eventTermsRequired ? (
+                              <div className="space-y-1.5">
+                              <label
+                                htmlFor={`${idPrefix}-terms-accept`}
+                                className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
+                              >
+                                <input
+                                  id={`${idPrefix}-terms-accept`}
+                                  type="checkbox"
+                                  checked={termsAccepted}
+                                  aria-invalid={checkoutAttempted && !termsAccepted ? "true" : "false"}
+                                  onChange={(event) => {
+                                    setTermsAccepted(event.target.checked);
+                                    if (event.target.checked) setCheckoutError("");
+                                  }}
+                                  className="mt-0.5 size-4 shrink-0 rounded border-input"
+                                />
+                                <span>
+                                  {__(
+                                    "I have read and agree to the terms & conditions.",
+                                    "eventkoi-lite"
+                                  )}
+                                </span>
+                              </label>
+                              {checkoutAttempted && !termsAccepted ? (
+                                <p role="alert" className="m-0 text-xs text-destructive">
+                                  {__("Please agree to the terms & conditions to continue.", "eventkoi-lite")}
+                                </p>
+                              ) : null}
+                              </div>
+                            ) : null}
+                          </>
+                        ) : null}
+                        {eventAgreements.map((agreement) => (
+                          <label
+                            key={agreement.id}
+                            htmlFor={`${idPrefix}-agreement-${agreement.id}`}
+                            className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
+                          >
+                            <input
+                              id={`${idPrefix}-agreement-${agreement.id}`}
+                              type="checkbox"
+                              checked={!!agreementsAccepted[agreement.id]}
+                              aria-invalid={
+                                checkoutAttempted &&
+                                agreement.required !== false &&
+                                !agreementsAccepted[agreement.id]
+                                  ? "true"
+                                  : "false"
+                              }
+                              onChange={(event) => {
+                                setAgreementsAccepted((prev) => ({
+                                  ...prev,
+                                  [agreement.id]: event.target.checked,
+                                }));
+                                if (event.target.checked) setCheckoutError("");
+                              }}
+                              className="mt-0.5 size-4 shrink-0 rounded border-input"
+                            />
+                            <span
+                              className="min-w-0 flex-1 [&_a]:underline"
+                              dangerouslySetInnerHTML={{ __html: agreement.text }}
+                            />
+                            {agreement.required !== false ? (
+                              <span aria-hidden="true" className="text-destructive">
+                                *
+                              </span>
+                            ) : null}
+                          </label>
+                        ))}
+                        {checkoutAttempted && !allRequiredAgreementsAccepted ? (
+                          <p role="alert" className="m-0 text-xs text-destructive">
+                            {__("Please agree to all required terms to continue.", "eventkoi-lite")}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-              </DialogBody>
+                </DialogBody>
+
+                <div className="flex-none border-t border-border bg-background px-5 py-4 sm:px-6">
+                  <div className="flex items-center justify-between gap-4 sm:justify-start sm:gap-10">
+                    <Button
+                      type="submit"
+                      aria-busy={isCheckoutLoading ? "true" : "false"}
+                      aria-describedby={
+                        checkoutError ? checkoutErrorId : undefined
+                      }
+                      disabled={
+                        !canContinueCheckout ||
+                        isCheckoutLoading
+                      }
+                      className="min-w-[160px]"
+                    >
+                      {isCheckoutLoading ? (
+                        <span
+                          className="inline-flex items-center gap-2"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <Loader2 className="size-4 animate-spin" />
+                          {__("Setting up payment", "eventkoi-lite")}
+                        </span>
+                      ) : (
+                        __("Checkout", "eventkoi-lite")
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="isolate relative h-auto p-0 text-muted-foreground hover:text-foreground before:absolute before:-inset-3 before:-z-10 before:content-['']"
+                      disabled={isCheckoutLoading}
+                      onClick={() => {
+                        setCheckoutError("");
+                        setDialogStep("tickets");
+                      }}
+                    >
+                      {__("Back", "eventkoi-lite")}
+                    </Button>
+                  </div>
+                </div>
+              </form>
             )}
           </DialogContent>
         </Dialog>
