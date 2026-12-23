@@ -163,7 +163,7 @@ class Template {
 			'content'     => self::get_default_event_template(),
 		);
 
-		register_block_template( eventkoi_plugin_name() . '//single-eventkoi_event', apply_filters( 'eventkoi_event_template_args', $args ) );
+		self::register_template( 'single-eventkoi_event', apply_filters( 'eventkoi_event_template_args', $args ) );
 
 		// Event series template (for recurring events).
 		$series_args = array(
@@ -172,10 +172,47 @@ class Template {
 			'content'     => self::get_event_series_template(),
 		);
 
-		register_block_template(
-			eventkoi_plugin_name() . '//single-eventkoi_event-series',
-			apply_filters( 'eventkoi_event_series_template_args', $series_args )
+		self::register_template( 'single-eventkoi_event-series', apply_filters( 'eventkoi_event_series_template_args', $series_args ) );
+	}
+
+	/**
+	 * Register one of the plugin's block templates.
+	 *
+	 * WordPress 6.7 and 6.7.1 refuse template names with an underscore, which
+	 * our post type has. There the template is registered under an accepted
+	 * name first, then stored under its real one, as 6.7.2 and newer do.
+	 *
+	 * @param string $slug Template slug.
+	 * @param array  $args Template arguments.
+	 */
+	private static function register_template( $slug, $args ) {
+		$name = eventkoi_plugin_name() . '//' . $slug;
+
+		if ( version_compare( get_bloginfo( 'version' ), '6.7.2', '>=' ) ) {
+			register_block_template( $name, $args );
+			return;
+		}
+
+		$accepted = str_replace( '_', '-', $name );
+		$template = register_block_template( $accepted, $args );
+
+		if ( is_wp_error( $template ) ) {
+			return;
+		}
+
+		unregister_block_template( $accepted );
+
+		$template->slug = $slug;
+		$template->id   = get_stylesheet() . '//' . $slug;
+
+		$store = \Closure::bind(
+			static function ( $registry ) use ( $name, $template ) {
+				$registry->registered_templates[ $name ] = $template;
+			},
+			null,
+			\WP_Block_Templates_Registry::class
 		);
+		$store( \WP_Block_Templates_Registry::get_instance() );
 	}
 
 	/**
