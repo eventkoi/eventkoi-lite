@@ -26,9 +26,12 @@ if ( ! function_exists( 'is_plugin_active' ) ) {
 	require_once ABSPATH . 'wp-admin/includes/plugin.php';
 }
 
-// Deactivate PRO if active.
+// Deactivate PRO if active. When both were left on and load together, PRO
+// stays: each used to switch the other off, which left the site with neither.
 if ( is_plugin_active( 'eventkoi/eventkoi.php' ) ) {
-	deactivate_plugins( 'eventkoi/eventkoi.php', true );
+	if ( defined( 'EVENTKOI_VERSION' ) ) {
+		deactivate_plugins( 'eventkoi/eventkoi.php', true );
+	}
 	return;
 }
 
