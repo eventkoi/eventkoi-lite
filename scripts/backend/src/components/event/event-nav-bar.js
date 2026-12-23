@@ -348,7 +348,7 @@ export function EventNavBar() {
   return (
     <div className="flex gap-1 md:gap-2">
       {justSaved && (
-        <div className="text-xs text-muted-foreground mr-6 self-center">
+        <div className="hidden sm:block text-xs text-muted-foreground mr-6 self-center">
           {__("Saved just now", "eventkoi-lite")}
         </div>
       )}
@@ -387,7 +387,7 @@ export function EventNavBar() {
             {saving ? (
               <span className="flex items-center gap-2">
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-                {__("Saving...", "eventkoi-lite")}
+                <span className="max-sm:sr-only">{__("Saving...", "eventkoi-lite")}</span>
               </span>
             ) : (
               <>
@@ -432,7 +432,7 @@ export function EventNavBar() {
               {saving ? (
                 <span className="flex items-center gap-2">
                   <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-                  {__("Saving...", "eventkoi-lite")}
+                  <span className="max-sm:sr-only">{__("Saving...", "eventkoi-lite")}</span>
                 </span>
               ) : event?.wp_status === "draft" ? (
                 __("Publish", "eventkoi-lite")

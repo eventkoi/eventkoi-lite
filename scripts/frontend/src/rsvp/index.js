@@ -194,7 +194,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
   const capacity = summary?.capacity || 0;
   const showCount = summary?.show_count !== false;
   const showRemaining = summary?.show_remaining !== false;
-  const showRemainingStat = showRemaining;
+  const showRemainingStat = showRemaining && capacity > 0;
   const showStats = showCount || showRemainingStat;
   const isEnabled = summary?.rsvp_enabled !== false;
   const eventTitle = decodeEntities(summary?.event_title || "");
