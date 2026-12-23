@@ -37,12 +37,6 @@ parameters:
 			path: includes/admin/class-scripts.php
 
 		-
-			message: '#^Path in include\(\) "/private/tmp/claude\-501/s/355527316756/scratchpad/stanlite/tests/\.\./scripts/backend/build/index\.asset\.php" is not a file or it does not exist\.$#'
-			identifier: include.fileNotFound
-			count: 3
-			path: includes/admin/class-scripts.php
-
-		-
 			message: '#^Property WP_Block_Template\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
@@ -1227,12 +1221,6 @@ parameters:
 		-
 			message: '#^Left side of && is always true\.$#'
 			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: includes/core/class-scripts.php
-
-		-
-			message: '#^Path in include\(\) "/private/tmp/claude\-501/s/355527316756/scratchpad/stanlite/tests/\.\./scripts/frontend/build/index\.asset\.php" is not a file or it does not exist\.$#'
-			identifier: include.fileNotFound
 			count: 1
 			path: includes/core/class-scripts.php
 
