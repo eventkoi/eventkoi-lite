@@ -1677,7 +1677,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   onChange={(e) =>
                                     setQtyFromInput(ticket, e.target.value)
                                   }
-                                  className="h-8 w-[44px] rounded-sm border border-input bg-background px-1 text-center text-sm font-medium tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50"
+                                  className="h-8 w-[44px] rounded-sm border border-input bg-background px-1 text-center text-base sm:text-sm font-medium tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50"
                                   aria-label={sprintf(
                                     __("Quantity for %s", "eventkoi-lite"),
                                     ticket.name || __("ticket", "eventkoi-lite"),
@@ -1874,7 +1874,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               first_name: event.target.value,
                             }))
                           }
-                          className={`h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                          className={`h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                             isFirstNameInvalid
                               ? "border-destructive focus-visible:ring-destructive"
                               : "border-input focus-visible:ring-ring"
@@ -1913,7 +1913,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               last_name: event.target.value,
                             }))
                           }
-                          className={`h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                          className={`h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                             isLastNameInvalid
                               ? "border-destructive focus-visible:ring-destructive"
                               : "border-input focus-visible:ring-ring"
@@ -1957,7 +1957,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                           }))
                         }
                         onBlur={() => setEmailTouched(true)}
-                        className={`h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                        className={`h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                           isEmailInvalid
                             ? "border-destructive focus-visible:ring-destructive"
                             : "border-input focus-visible:ring-ring"
@@ -2034,7 +2034,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               [seat.key]: { ...(prev[seat.key] || {}), [field]: value },
                             }));
                           const inputClass = (invalid) =>
-                            `h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 disabled:bg-muted/40 disabled:text-muted-foreground ${
+                            `h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 disabled:bg-muted/40 disabled:text-muted-foreground ${
                               invalid
                                 ? "border-destructive focus-visible:ring-destructive"
                                 : "border-input focus-visible:ring-ring"
@@ -2172,7 +2172,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         checkoutAttempted &&
                         field.required &&
                         String(value).trim() === "";
-                      const inputClass = `h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                      const inputClass = `h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                         isFieldInvalid
                           ? "border-destructive focus-visible:ring-destructive"
                           : "border-input focus-visible:ring-ring"
