@@ -161,6 +161,11 @@
   .fc-daygrid-day-events .fc-daygrid-event-harness {
     margin-top: 2px;
   }
+  // Themes that underline links in page content leave the grid alone.
+  a.fc-event,
+  .fc-col-header-cell-cushion {
+    text-decoration: none !important;
+  }
   .fc-daygrid-day-number {
     text-decoration: none !important;
     display: inline-flex;

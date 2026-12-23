@@ -907,7 +907,8 @@ export function CalendarGridMode({
     // Multi-day harnesses can span hundreds of pixels of column height, so
     // anchoring to rect.bottom drops the popover far below the click. Anchor
     // below the click point when we have it, capped to the harness bottom.
-    const clickY = jsEvent?.clientY;
+    // A click made with the keyboard has no pointer position (detail is 0).
+    const clickY = jsEvent?.detail > 0 ? jsEvent.clientY : undefined;
     const anchorY =
       typeof clickY === "number"
         ? Math.min(clickY + 14, rect.bottom + 6)

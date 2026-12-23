@@ -15,7 +15,7 @@ export function SearchBox(props) {
       <Input
         type="search"
         placeholder={__("Search...", "eventkoi-lite")}
-        className="w-full rounded-lg bg-background pl-8 w-[250px] placeholder:text-muted-foreground/70 shadow-sm"
+        className="w-full rounded-lg bg-background pl-8 w-[250px] placeholder:text-muted-foreground shadow-sm"
         value={table.getColumn(defaultCol)?.getFilterValue() ?? ""}
         onChange={(event) =>
           table.getColumn(defaultCol)?.setFilterValue(event.target.value)

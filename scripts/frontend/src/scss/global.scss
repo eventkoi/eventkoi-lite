@@ -1,3 +1,10 @@
+// It fills its container, but at no specificity: a theme that gives the
+// blocks of its content area a width (Blocksy does, for its side spacing)
+// keeps it.
+:where(.eventkoi-front) {
+  width: 100%;
+}
+
 .eventkoi-front {
   // Theme-proof responsive show/hide for the calendar toolbar + list
   // pagination. Some themes (e.g. Beaver Builder) ship

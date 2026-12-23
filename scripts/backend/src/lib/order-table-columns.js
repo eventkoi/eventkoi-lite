@@ -66,7 +66,17 @@ export const multiColumnSearch = (row, columnId, filterValue) => {
     .includes(String(filterValue || "").toLowerCase());
 };
 
+const multiColumnSearchWithEvent = (row, columnId, filterValue) =>
+  multiColumnSearch(row, columnId, filterValue) ||
+  Object.values(row.original.event_names || {})
+    .join(" ")
+    .toLowerCase()
+    .includes(String(filterValue || "").toLowerCase());
+
 export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
+  const searchFilter = includeEventColumn
+    ? multiColumnSearchWithEvent
+    : multiColumnSearch;
   const columns = [
     {
       id: "select",
@@ -131,7 +141,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           </div>
         );
       },
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
   ];
@@ -168,7 +178,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           </div>
         );
       },
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     });
   }
@@ -182,7 +192,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           {row.original.ticket_holder_name || row.original.customer_name || ""}
         </div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -198,7 +208,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           </div>
         );
       },
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -214,7 +224,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           )}
         </div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -223,7 +233,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
       cell: ({ row }) => (
         <div className={cn("text-foreground")}>{row.original.quantity || 0}</div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -234,7 +244,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           {formatWPtime(row.original.created_at)}
         </div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     }
   );
