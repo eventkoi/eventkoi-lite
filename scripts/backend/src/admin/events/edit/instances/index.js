@@ -144,7 +144,7 @@ export function generateInstances(
         const instanceStart = DateTime.fromObject(
           {
             year: date.getFullYear?.() ?? date.year,
-            month: date.getMonth?.() + 1 ?? date.month,
+            month: date.getMonth ? date.getMonth() + 1 : date.month,
             day: date.getDate?.() ?? date.day,
             hour: startHour,
             minute: startMinute,
@@ -271,7 +271,7 @@ export function generateInstances(
         const instanceStart = DateTime.fromObject(
           {
             year: date.getFullYear?.() ?? date.year,
-            month: date.getMonth?.() + 1 ?? date.month,
+            month: date.getMonth ? date.getMonth() + 1 : date.month,
             day: date.getDate?.() ?? date.day,
             hour: startHour,
             minute: startMinute,

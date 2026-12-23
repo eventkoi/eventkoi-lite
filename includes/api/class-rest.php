@@ -57,7 +57,7 @@ class REST {
 	 * @return void
 	 */
 	public static function shield_rest_output() {
-		$uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only compared, never output.
 		if ( false === strpos( $uri, '/' . EVENTKOI_API . '/' ) ) {
 			return;
 		}

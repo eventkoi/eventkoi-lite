@@ -64,7 +64,7 @@ class Divi {
 	 * tree is passed through untouched.
 	 *
 	 * @param WP_REST_Request $request Request.
-	 * @return \WP_REST_Response
+	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function render( WP_REST_Request $request ) {
 		$module  = sanitize_key( (string) $request->get_param( 'module' ) );

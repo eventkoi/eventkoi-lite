@@ -555,7 +555,7 @@ class Rsvps {
 				nocache_headers();
 				header( 'Content-Type: text/csv; charset=utf-8' );
 				header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-				echo $csv;
+				echo $csv; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV file download, not HTML.
 				return true;
 			},
 			10,

@@ -1663,11 +1663,11 @@ class TEC_Importer
         $imported_ids = array_values(array_filter(array_map('absint', (array) $imported_ids)));
         if (! empty($imported_ids)) {
             $placeholders = implode(',', array_fill(0, count($imported_ids), '%d'));
-            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The placeholder list is one %d per ID.
             $sql = $wpdb->prepare($sql . " AND ID NOT IN ($placeholders)", $imported_ids);
         }
 
-     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
         return (int) $wpdb->get_var($sql);
     }
 }

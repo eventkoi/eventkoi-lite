@@ -1487,7 +1487,7 @@ class Rsvps {
 						$ids
 					)
 				);
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 				$updated = $wpdb->query( $sql );
 			}
 
@@ -1741,7 +1741,7 @@ class Rsvps {
 					)
 				);
 
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 				$wpdb->query( $sql );
 				$deleted = (int) $wpdb->rows_affected;
 			}
@@ -1829,6 +1829,7 @@ class Rsvps {
 		}
 
 		$title   = self::get_event_title( $event_id, $instance_ts );
+		/* translators: %s: Event title. */
 		$subject = sprintf( __( 'Your RSVP for %s', 'eventkoi-lite' ), $title );
 
 		$event_url = self::get_event_url( $event_id, $instance_ts );
@@ -1923,6 +1924,7 @@ class Rsvps {
 
 		$schedule_label = $event_datetime
 			? ( $event_timezone
+				/* translators: %s: Event timezone label. */
 				? sprintf( __( 'Schedule (%s):', 'eventkoi-lite' ), $event_timezone )
 				: __( 'Schedule:', 'eventkoi-lite' )
 			)

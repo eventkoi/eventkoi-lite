@@ -388,7 +388,7 @@ class Schema {
 			return null;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only frontend occurrence selector.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only frontend occurrence selector; sanitized below.
 		$raw = isset( $_GET['event_day'] ) ? wp_unslash( $_GET['event_day'] ) : null;
 		if ( is_array( $raw ) ) {
 			return null;

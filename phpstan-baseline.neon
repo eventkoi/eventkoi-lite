@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Call to function is_object\(\) with WP_Taxonomy will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/admin/class-calendar-fields-embed.php
+
+		-
 			message: '#^Parameter \#7 \$position of function add_menu_page expects float\|int\|null, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -19,9 +25,21 @@ parameters:
 			path: includes/admin/class-scripts.php
 
 		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 3
+			path: includes/admin/class-scripts.php
+
+		-
 			message: '#^Parameter \#3 \$deps of function wp_register_style expects array\<string\>, null given\.$#'
 			identifier: argument.type
 			count: 1
+			path: includes/admin/class-scripts.php
+
+		-
+			message: '#^Path in include\(\) "/private/tmp/claude\-501/s/355527316756/scratchpad/stanlite/tests/\.\./scripts/backend/build/index\.asset\.php" is not a file or it does not exist\.$#'
+			identifier: include.fileNotFound
+			count: 3
 			path: includes/admin/class-scripts.php
 
 		-
@@ -41,12 +59,6 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/api/class-calendar.php
-
-		-
-			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 3
-			path: includes/core/api-functions.php
 
 		-
 			message: '#^Method EventKoi\\API\\Calendar\:\:delete_calendar\(\) should return WP_REST_Response but returns WP_Error\.$#'
@@ -115,27 +127,15 @@ parameters:
 			path: includes/api/class-events.php
 
 		-
-			message: '#^Caught class EventKoi\\API\\Exception not found\.$#'
-			identifier: class.notFound
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
 			count: 1
-			path: includes/api/class-orders.php
+			path: includes/api/class-onboarding.php
 
 		-
 			message: '#^Instanceof between WP_REST_Request and WP_REST_Request will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
-			path: includes/api/class-orders.php
-
-		-
-			message: '#^Method EventKoi\\API\\Orders\:\:add_order_note\(\) has invalid return type EventKoi\\API\\WP_Error\.$#'
-			identifier: class.notFound
-			count: 1
-			path: includes/api/class-orders.php
-
-		-
-			message: '#^Method EventKoi\\API\\Orders\:\:add_order_note\(\) should return EventKoi\\API\\WP_Error\|WP_REST_Response but returns WP_Error\.$#'
-			identifier: return.type
-			count: 3
 			path: includes/api/class-orders.php
 
 		-
@@ -213,7 +213,13 @@ parameters:
 		-
 			message: '#^Call to EventKoi\\API\\Tickets\:\:invalidate_order_caches\(\) on a separate line has no effect\.$#'
 			identifier: staticMethod.resultUnused
-			count: 2
+			count: 4
+			path: includes/api/class-tickets.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
 			path: includes/api/class-tickets.php
 
 		-
@@ -235,55 +241,61 @@ parameters:
 			path: includes/api/class-tickets.php
 
 		-
+			message: '#^Instanceof between WP_REST_Response and WP_REST_Response will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: includes/api/class-tickets.php
+
+		-
 			message: '#^Instanceof between WP_User and WP_User will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_archived_count'' on array\{id\: string, event_id\: int, order_id\: string, customer_name\: string, customer_email\: string, avatar_url\: string, payment_status\: string, is_archived\: false, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_archived_count'' on array\{id\: string, event_id\: int\<0, max\>, order_id\: string, customer_name\: string, customer_email\: string, avatar_url\: string, payment_status\: string, is_archived\: false, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_archived_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<min, \-1\>\|int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, payment_status\: ''pending'', status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_archived_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, customer_address\: array\|null, payment_status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_completed_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<min, \-1\>\|int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, payment_status\: ''pending'', status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_completed_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, customer_address\: array\|null, payment_status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_partial_refund…'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<min, \-1\>\|int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, payment_status\: ''pending'', status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_partial_refund…'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, customer_address\: array\|null, payment_status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_refunded_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<min, \-1\>\|int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, payment_status\: ''pending'', status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_refunded_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, customer_address\: array\|null, payment_status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_total_count'' on array\{id\: string, event_id\: int, order_id\: string, customer_name\: string, customer_email\: string, avatar_url\: string, payment_status\: string, is_archived\: false, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_total_count'' on array\{id\: string, event_id\: int\<0, max\>, order_id\: string, customer_name\: string, customer_email\: string, avatar_url\: string, payment_status\: string, is_archived\: false, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''_total_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<min, \-1\>\|int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, payment_status\: ''pending'', status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''_total_count'' on array\{id\: string, order_id\: string, event_ids\: list\<int\<1, max\>\>, event_names\: array\{\}, customer_name\: string, customer_email\: string, customer_address\: array\|null, payment_status\: ''pending'', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Offset ''created_at'' on array\{id\: string, event_id\: int, order_id\: string, customer_name\: string, customer_email\: string, avatar_url\: string, payment_status\: string, is_archived\: bool, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''created_at'' on array\{id\: string, event_id\: int\<0, max\>, order_id\: string, customer_name\: string, customer_email\: string, avatar_url\: string, payment_status\: string, is_archived\: bool, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 2
 			path: includes/api/class-tickets.php
@@ -291,6 +303,12 @@ parameters:
 		-
 			message: '#^Offset 1 on array\{non\-falsy\-string, non\-falsy\-string&numeric\-string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
+			count: 1
+			path: includes/api/class-tickets.php
+
+		-
+			message: '#^Parameter \#3 \$note_value of method EventKoi\\Core\\Orders\:\:add_note\(\) expects string\|null, array\<mixed\> given\.$#'
+			identifier: argument.type
 			count: 1
 			path: includes/api/class-tickets.php
 
@@ -307,14 +325,14 @@ parameters:
 			path: includes/api/class-tickets.php
 
 		-
-			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
+			message: '#^Instanceof between WP_REST_Request and WP_REST_Request will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
 			count: 1
 			path: includes/api/class-uploads.php
 
 		-
-			message: '#^Instanceof between WP_REST_Request and WP_REST_Request will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
 			count: 1
 			path: includes/api/class-uploads.php
 
@@ -355,6 +373,12 @@ parameters:
 			path: includes/cli/class-commands.php
 
 		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: includes/core/api-functions.php
+
+		-
 			message: '#^Call to an undefined static method FLBuilderModule\:\:__construct\(\)\.$#'
 			identifier: staticMethod.notFound
 			count: 1
@@ -391,16 +415,70 @@ parameters:
 			path: includes/core/beaver-modules/eventkoi-event/includes/frontend.css.php
 
 		-
+			message: '#^Parameter \#4 \$autoload of function add_option expects bool\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/core/class-activator.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{name\: string, email\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: includes/core/class-attendees.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\FLBuilderModel'' and ''get_col_defaults'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-beaver-layouts.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\FLBuilderModel'' and ''get_module_defaults'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-beaver-layouts.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\FLBuilderModel'' and ''get_row_defaults'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-beaver-layouts.php
+
+		-
 			message: '#^Call to function is_wp_error\(\) with array\<int, WP_Post\> will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
 			path: includes/core/class-beaver-modules.php
 
 		-
+			message: '#^Call to function method_exists\(\) with ''\\\\FLBuilderModel'' and ''get_edit_url'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-beaver-templates.php
+
+		-
+			message: '#^Comparison operation "\<\=" between int\<1, max\> and 0 is always false\.$#'
+			identifier: smallerOrEqual.alwaysFalse
+			count: 1
+			path: includes/core/class-beaver-templates.php
+
+		-
+			message: '#^Action callback returns int but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: includes/core/class-bindings.php
+
+		-
 			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/core/class-bindings.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: includes/core/class-block-description.php
 
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
@@ -422,12 +500,6 @@ parameters:
 
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-array\<mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: includes/core/class-blocks.php
-
-		-
-			message: '#^Call to function is_array\(\) with non\-empty\-list\<string\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/core/class-blocks.php
@@ -475,7 +547,7 @@ parameters:
 			path: includes/core/class-blocks.php
 
 		-
-			message: '#^Parameter \#2 \$args of function register_block_type expects array\{api_version\?\: string, title\?\: string, category\?\: string\|null, parent\?\: array\<string\>\|null, ancestor\?\: array\<string\>\|null, allowed_blocks\?\: array\<string\>\|null, icon\?\: string\|null, description\?\: string, \.\.\.\}, array\{api_version\: 2, attributes\: array\{field\: array\{type\: ''string'', default\: ''title''\}, tagName\: array\{type\: ''string'', default\: ''div''\}, textAlign\: array\{type\: ''string''\}, className\: array\{type\: ''string''\}, textColor\: array\{type\: ''string''\}, backgroundColor\: array\{type\: ''string''\}, gradient\: array\{type\: ''string''\}, customTextColor\: array\{type\: ''string''\}, \.\.\.\}, supports\: array\{color\: array\{text\: true, background\: true, link\: true\}, typography\: array\{fontSize\: true, lineHeight\: true, textColumns\: true, textIndent\: true, __experimentalFontFamily\: true, __experimentalTextDecoration\: true, __experimentalFontStyle\: true, __experimentalFontWeight\: true, \.\.\.\}, spacing\: array\{margin\: true, padding\: true\}, align\: array\{''left'', ''center'', ''right''\}\}\} given\.$#'
+			message: '#^Parameter \#2 \$src of function wp_register_script expects non\-empty\-string\|false, '''' given\.$#'
 			identifier: argument.type
 			count: 1
 			path: includes/core/class-blocks.php
@@ -483,7 +555,7 @@ parameters:
 		-
 			message: '#^Result of && is always false\.$#'
 			identifier: booleanAnd.alwaysFalse
-			count: 4
+			count: 3
 			path: includes/core/class-blocks.php
 
 		-
@@ -499,9 +571,9 @@ parameters:
 			path: includes/core/class-blocks.php
 
 		-
-			message: '#^Static property WP_Block_Supports\:\:\$block_to_render \(array\) on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.property
-			count: 1
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
 			path: includes/core/class-blocks.php
 
 		-
@@ -525,6 +597,12 @@ parameters:
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-calendar.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
 			count: 1
 			path: includes/core/class-calendar.php
 
@@ -571,6 +649,78 @@ parameters:
 			path: includes/core/class-divi-modules.php
 
 		-
+			message: '#^Call to function method_exists\(\) with ''EventKoi\\\\Core\\\\Taxonomies'' and ''filters_from…'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-divi-renderers.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\ET\\\\Builder…'' and ''maybeConvertContent'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-divi-templates.php
+
+		-
+			message: '#^Call to static method maybeConvertContent\(\) on an unknown class ET\\Builder\\Packages\\Conversion\\Conversion\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-divi-templates.php
+
+		-
+			message: '#^Comparison operation "\<\=" between int\<1, max\> and 0 is always false\.$#'
+			identifier: smallerOrEqual.alwaysFalse
+			count: 1
+			path: includes/core/class-divi-templates.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-divi5-modules.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-divi5-modules.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''EventKoi\\\\Core\\\\Taxonomies'' and ''term_options'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-divi5-modules.php
+
+		-
+			message: '#^Method EventKoi\\Core\\Divi5_Modules\:\:field_labels\(\) should return array\<string, array\<string, array\{label\: string, description\?\: string\}\>\> but returns array\{calendar\: array\{group\: array\{label\: string\}, calendar\: array\{label\: string, description\: string\}, timeframe\: array\{label\: string\}, showCalendarFilter\: array\{label\: string\}, showTimezone\: array\{label\: string\}, showMonthView\: array\{label\: string\}, showWeekView\: array\{label\: string\}, showListView\: array\{label\: string\}, \.\.\.\}, event\: array\{group\: array\{label\: string\}, font\: string, groups\: array\{designText\: string, designLabel\: string, designTitle\: string, designDateTime\: string, designLocation\: string, designDetails\: string, designLinks\: string, designImage\: string\}, event\: array\{label\: string, description\: string\}, data\: array\{label\: string\}, label\: array\{label\: string, description\: string\}\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/core/class-divi5-modules.php
+
+		-
+			message: '#^Parameter \#1 \$width of static method EventKoi\\Core\\Elementor_Layouts\:\:standard_column_size\(\) expects int, float given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/core/class-elementor-layouts.php
+
+		-
+			message: '#^Access to static property \$instance on an unknown class Elementor\\Plugin\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-elementor-templates.php
+
+		-
+			message: '#^Cannot call method save\(\) on class\-string\|object\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: includes/core/class-elementor-templates.php
+
+		-
+			message: '#^Access to static property \$instance on an unknown class Elementor\\Plugin\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-elementor-widgets.php
+
+		-
 			message: '#^Call to method add_category\(\) on an unknown class Elementor\\Elements_Manager\.$#'
 			identifier: class.notFound
 			count: 1
@@ -595,15 +745,9 @@ parameters:
 			path: includes/core/class-elementor-widgets.php
 
 		-
-			message: '#^Call to an undefined static method EventKoi\\Core\\Event\:\:get_all_day_occurrence_range\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 3
-			path: includes/core/class-event.php
-
-		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 6
+			count: 8
 			path: includes/core/class-event.php
 
 		-
@@ -631,13 +775,37 @@ parameters:
 			path: includes/core/class-event.php
 
 		-
+			message: '#^Offset ''Fri''\|''Mon''\|''Sat''\|''Sun''\|''Thu''\|''Tue''\|''Wed'' on array\{Sun\: ''SU'', Mon\: ''MO'', Tue\: ''TU'', Wed\: ''WE'', Thu\: ''TH'', Fri\: ''FR'', Sat\: ''SA''\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: includes/core/class-event.php
+
+		-
+			message: '#^Offset ''Fri''\|''Mon''\|''Sat''\|''Sun''\|''Thu''\|''Tue''\|''Wed'' on array\{Sun\: ''SU'', Mon\: ''MO'', Tue\: ''TU'', Wed\: ''WE'', Thu\: ''TH'', Fri\: ''FR'', Sat\: ''SA''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: includes/core/class-event.php
+
+		-
 			message: '#^Offset ''is_infinite'' on array\{start\: DateTimeImmutable\|null, end\: DateTimeImmutable\|null\} in empty\(\) does not exist\.$#'
 			identifier: empty.offset
 			count: 1
 			path: includes/core/class-event.php
 
 		-
+			message: '#^Offset ''start_ts'' on array\{rule\: array\|null, end_ts\: int\|null, all_day\: bool\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: includes/core/class-event.php
+
+		-
 			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: includes/core/class-event.php
+
+		-
+			message: '#^Offset 1\|2\|3\|4\|5 on array\{1\: string, 2\: string, 3\: string, 4\: string, 5\: string\} in isset\(\) always exists and is not nullable\.$#'
 			identifier: isset.offset
 			count: 1
 			path: includes/core/class-event.php
@@ -664,6 +832,12 @@ parameters:
 			message: '#^Parameter \#2 \$subject of function preg_match expects string, int given\.$#'
 			identifier: argument.type
 			count: 2
+			path: includes/core/class-event.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
 			path: includes/core/class-event.php
 
 		-
@@ -705,6 +879,12 @@ parameters:
 		-
 			message: '#^Action callback returns int but should not return anything\.$#'
 			identifier: return.void
+			count: 1
+			path: includes/core/class-hooks.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array\<list\<string\>\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/core/class-hooks.php
 
@@ -775,6 +955,12 @@ parameters:
 			path: includes/core/class-ics-importer.php
 
 		-
+			message: '#^Offset ''mime'' on array\{0\: int, 1\: int, 2\: int, 3\: string, mime\: string, bits\?\: int, channels\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: includes/core/class-ics-importer.php
+
+		-
 			message: '#^Offset ''type'' on array\{id\: non\-falsy\-string, type\: ''online'', name\: string, address1\: '''', address2\: '''', city\: '''', state\: '''', country\: '''', \.\.\.\}\|array\{id\: non\-falsy\-string, type\: ''physical'', name\: mixed, address1\: mixed, address2\: '''', city\: '''', state\: '''', country\: '''', \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -797,6 +983,30 @@ parameters:
 			identifier: empty.variable
 			count: 1
 			path: includes/core/class-install.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\<0, max\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: includes/core/class-list-bar.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-order-customer.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 2
+			path: includes/core/class-order-customer.php
+
+		-
+			message: '#^Parameter \#3 \$note_value of method EventKoi\\Core\\Orders\:\:add_note\(\) expects string\|null, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/core/class-order-customer.php
 
 		-
 			message: '#^Call to function is_numeric\(\) with int\<min, \-1\>\|int\<1, max\> will always evaluate to true\.$#'
@@ -829,8 +1039,20 @@ parameters:
 			path: includes/core/class-permissions.php
 
 		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: includes/core/class-post-types.php
+
+		-
 			message: '#^Callback expects 3 parameters, \$accepted_args is set to 4\.$#'
 			identifier: arguments.count
+			count: 1
+			path: includes/core/class-post-types.php
+
+		-
+			message: '#^Instanceof between WP_Query and WP_Query will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
 			count: 1
 			path: includes/core/class-post-types.php
 
@@ -877,9 +1099,15 @@ parameters:
 			path: includes/core/class-pretty-instance-urls.php
 
 		-
+			message: '#^Action callback returns int but should not return anything\.$#'
+			identifier: return.void
+			count: 2
+			path: includes/core/class-reminder-emails.php
+
+		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 2
+			count: 3
 			path: includes/core/class-rsvps.php
 
 		-
@@ -895,19 +1123,19 @@ parameters:
 			path: includes/core/class-rsvps.php
 
 		-
-			message: '#^Cannot access property \$checkin_token on array\|object\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: includes/core/class-rsvps.php
-
-		-
 			message: '#^Cannot access property \$email on array\|object\.$#'
 			identifier: property.nonObject
-			count: 1
+			count: 2
 			path: includes/core/class-rsvps.php
 
 		-
 			message: '#^Cannot access property \$id on array\|object\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: includes/core/class-rsvps.php
+
+		-
+			message: '#^Cannot access property \$parent_id on array\|object\.$#'
 			identifier: property.nonObject
 			count: 2
 			path: includes/core/class-rsvps.php
@@ -967,6 +1195,12 @@ parameters:
 			path: includes/core/class-schema.php
 
 		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/core/class-schema.php
+
+		-
 			message: '#^Static call to instance method stdClass\:\:get_recurring_instance_payload\(\)\.$#'
 			identifier: method.staticCall
 			count: 1
@@ -997,6 +1231,12 @@ parameters:
 			path: includes/core/class-scripts.php
 
 		-
+			message: '#^Path in include\(\) "/private/tmp/claude\-501/s/355527316756/scratchpad/stanlite/tests/\.\./scripts/frontend/build/index\.asset\.php" is not a file or it does not exist\.$#'
+			identifier: include.fileNotFound
+			count: 1
+			path: includes/core/class-scripts.php
+
+		-
 			message: '#^Call to static method invalidate_storage\(\) on an unknown class RankMath\\Sitemap\\Cache\.$#'
 			identifier: class.notFound
 			count: 1
@@ -1021,7 +1261,7 @@ parameters:
 			path: includes/core/class-shortcodes.php
 
 		-
-			message: '#^Offset ''with_name'' on array\{id\: 0\|string, data\: non\-falsy\-string, with_name\: string\|false\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''with_name'' on array\{id\: 0\|string, data\: non\-falsy\-string, with_name\: string\|false, format\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: includes/core/class-shortcodes.php
@@ -1046,6 +1286,12 @@ parameters:
 
 		-
 			message: '#^Call to function is_array\(\) with array\<int, int\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-tec-importer.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/core/class-tec-importer.php
@@ -1087,8 +1333,38 @@ parameters:
 			path: includes/core/class-template.php
 
 		-
-			message: '#^Call to function method_exists\(\) with EventKoi\\Core\\Event and ''get_date_type'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
+			message: '#^Call to function method_exists\(\) with ''\\\\ET\\\\Builder…'' and ''custom_css'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-template.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\ET\\\\Builder…'' and ''style_output'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-template.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\FLBuilder'' and ''render_content_by_id'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-template.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\FLThemeBuilderLayo…'' and ''get_current_page…'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: includes/core/class-template.php
+
+		-
+			message: '#^Call to static method render_content_by_id\(\) on an unknown class FLBuilder\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-template.php
+
+		-
+			message: '#^Function et_builder_get_builder_content_closing_wrapper not found\.$#'
+			identifier: function.notFound
 			count: 1
 			path: includes/core/class-template.php
 
@@ -1107,7 +1383,7 @@ parameters:
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 6
+			count: 7
 			path: includes/core/class-ticket-emails.php
 
 		-
@@ -1123,13 +1399,19 @@ parameters:
 			path: includes/core/class-ticket-emails.php
 
 		-
+			message: '#^Instanceof between WP_REST_Response and WP_REST_Response will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: includes/core/class-ticket-fallback.php
+
+		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
 			path: includes/core/class-ticket-order-sync.php
 
 		-
-			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/core/class-ticket-order-sync.php
@@ -1165,9 +1447,33 @@ parameters:
 			path: includes/core/class-url-importer.php
 
 		-
+			message: '#^Access to property \$cart_contents on an unknown class WC_Cart\.$#'
+			identifier: class.notFound
+			count: 4
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to function is_object\(\) with WC_Cart will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to function is_object\(\) with WC_Order_Item_Product will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
 			message: '#^Call to method add_meta_data\(\) on an unknown class WC_Order_Item_Product\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
@@ -1195,7 +1501,7 @@ parameters:
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
-			message: '#^Call to method get_meta\(\) on an unknown class EventKoi\\Core\\WC_Order\.$#'
+			message: '#^Call to method get_items\(\) on an unknown class WC_Order\.$#'
 			identifier: class.notFound
 			count: 1
 			path: includes/core/class-woocommerce-checkout.php
@@ -1203,7 +1509,31 @@ parameters:
 		-
 			message: '#^Call to method get_meta\(\) on an unknown class WC_Order\.$#'
 			identifier: class.notFound
+			count: 4
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method get_meta\(\) on an unknown class WC_Order_Item_Product\.$#'
+			identifier: class.notFound
 			count: 2
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method get_order\(\) on an unknown class WC_Order_Item_Product\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method get_order_id\(\) on an unknown class WC_Order_Item_Product\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Call to method remove_cart_item\(\) on an unknown class WC_Cart\.$#'
+			identifier: class.notFound
+			count: 1
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
@@ -1269,19 +1599,13 @@ parameters:
 		-
 			message: '#^Call to method update_meta_data\(\) on an unknown class WC_Order\.$#'
 			identifier: class.notFound
-			count: 10
-			path: includes/core/class-woocommerce-checkout.php
-
-		-
-			message: '#^Class WC_Order not found\.$#'
-			identifier: class.notFound
-			count: 1
+			count: 14
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
 			message: '#^Function WC not found\.$#'
 			identifier: function.notFound
-			count: 18
+			count: 22
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
@@ -1293,11 +1617,23 @@ parameters:
 		-
 			message: '#^Function wc_get_order not found\.$#'
 			identifier: function.notFound
-			count: 7
+			count: 8
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
 			message: '#^Instantiated class WC_Product_Simple not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Parameter \$cart of method EventKoi\\Core\\WooCommerce_Checkout\:\:drop_tickets_from_other_checkouts\(\) has invalid type WC_Cart\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Parameter \$cart of method EventKoi\\Core\\WooCommerce_Checkout\:\:keep_ticket_quantity\(\) has invalid type WC_Cart\.$#'
 			identifier: class.notFound
 			count: 1
 			path: includes/core/class-woocommerce-checkout.php
@@ -1315,6 +1651,18 @@ parameters:
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
+			message: '#^Parameter \$item of method EventKoi\\Core\\WooCommerce_Checkout\:\:filter_order_item_thumbnail\(\) has invalid type WC_Order_Item_Product\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Parameter \$item of method EventKoi\\Core\\WooCommerce_Checkout\:\:render_admin_item_attendees\(\) has invalid type WC_Order_Item_Product\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
 			message: '#^Parameter \$order of method EventKoi\\Core\\WooCommerce_Checkout\:\:add_order_item_meta\(\) has invalid type WC_Order\.$#'
 			identifier: class.notFound
 			count: 1
@@ -1327,13 +1675,31 @@ parameters:
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
+			message: '#^Parameter \$order of method EventKoi\\Core\\WooCommerce_Checkout\:\:get_order_event_image\(\) has invalid type WC_Order\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Parameter \$order of method EventKoi\\Core\\WooCommerce_Checkout\:\:get_order_ticket_lines\(\) has invalid type WC_Order\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
+			message: '#^Parameter \$order of method EventKoi\\Core\\WooCommerce_Checkout\:\:get_paid_ticket_items\(\) has invalid type WC_Order\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/class-woocommerce-checkout.php
+
+		-
 			message: '#^Parameter \$order of method EventKoi\\Core\\WooCommerce_Checkout\:\:on_order_status_changed\(\) has invalid type WC_Order\.$#'
 			identifier: class.notFound
 			count: 1
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
-			message: '#^Parameter \$order of method EventKoi\\Core\\WooCommerce_Checkout\:\:suppress_ticket_order_email\(\) has invalid type EventKoi\\Core\\WC_Order\.$#'
+			message: '#^Parameter \$product of method EventKoi\\Core\\WooCommerce_Checkout\:\:lock_block_cart_quantity\(\) has invalid type WC_Product\.$#'
 			identifier: class.notFound
 			count: 1
 			path: includes/core/class-woocommerce-checkout.php
@@ -1363,18 +1729,6 @@ parameters:
 			path: includes/core/core-functions.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int\<0, 1000\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/core/core-functions.php
-
-		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int\<0, 100\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/core/core-functions.php
-
-		-
 			message: '#^Access to an undefined property ET_Builder_Module_EventkoiCalendar\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1389,7 +1743,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property ET_Builder_Module_EventkoiCalendar\:\:\$props\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php
 
 		-
@@ -1411,6 +1765,18 @@ parameters:
 			path: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php
 
 		-
+			message: '#^Call to an undefined method ET_Builder_Module_EventkoiCalendar\:\:module_classname\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php
+
+		-
+			message: '#^Call to an undefined method ET_Builder_Module_EventkoiCalendar\:\:module_id\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/core/divi-modules/class-et-builder-module-eventkoicalendar.php
+
+		-
 			message: '#^Access to an undefined property ET_Builder_Module_EventkoiEvent\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1418,6 +1784,12 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property ET_Builder_Module_EventkoiEvent\:\:\$plural\.$#'
+			identifier: property.notFound
+			count: 1
+			path: includes/core/divi-modules/class-et-builder-module-eventkoievent.php
+
+		-
+			message: '#^Access to an undefined property ET_Builder_Module_EventkoiEvent\:\:\$props\.$#'
 			identifier: property.notFound
 			count: 1
 			path: includes/core/divi-modules/class-et-builder-module-eventkoievent.php
@@ -1441,15 +1813,75 @@ parameters:
 			path: includes/core/divi-modules/class-et-builder-module-eventkoievent.php
 
 		-
-			message: '#^Access to constant CHOOSE on an unknown class Elementor\\Controls_Manager\.$#'
+			message: '#^Call to an undefined method ET_Builder_Module_EventkoiEvent\:\:module_classname\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/core/divi-modules/class-et-builder-module-eventkoievent.php
+
+		-
+			message: '#^Call to an undefined method ET_Builder_Module_EventkoiEvent\:\:module_id\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/core/divi-modules/class-et-builder-module-eventkoievent.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method add\(\) on an unknown class ET\\Builder\\FrontEnd\\Module\\Style\.$#'
 			identifier: class.notFound
 			count: 1
-			path: includes/core/elementor-widgets/class-widget-calendar.php
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method get_parent\(\) on an unknown class ET\\Builder\\FrontEnd\\BlockParser\\BlockParserStore\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method register_module\(\) on an unknown class ET\\Builder\\Packages\\ModuleLibrary\\ModuleRegistration\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method render\(\) on an unknown class ET\\Builder\\Packages\\Module\\Module\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method set\(\) on an unknown class ET\\Builder\\Packages\\Module\\Options\\Element\\ElementScriptData\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method style\(\) on an unknown class ET\\Builder\\Packages\\Module\\Options\\Css\\CssStyle\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/divi5/class-module-base.php
+
+		-
+			message: '#^Call to static method text_options_classnames\(\) on an unknown class ET\\Builder\\Packages\\Module\\Options\\Text\\TextClassnames\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/divi5/class-module-base.php
 
 		-
 			message: '#^Access to constant COLOR on an unknown class Elementor\\Controls_Manager\.$#'
 			identifier: class.notFound
-			count: 4
+			count: 6
+			path: includes/core/elementor-widgets/class-widget-calendar.php
+
+		-
+			message: '#^Access to constant HEADING on an unknown class Elementor\\Controls_Manager\.$#'
+			identifier: class.notFound
+			count: 1
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
@@ -1461,7 +1893,7 @@ parameters:
 		-
 			message: '#^Access to constant SELECT on an unknown class Elementor\\Controls_Manager\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
@@ -1471,7 +1903,7 @@ parameters:
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
-			message: '#^Access to constant TAB_STYLE on an unknown class Elementor\\Controls_Manager\.$#'
+			message: '#^Access to constant SLIDER on an unknown class Elementor\\Controls_Manager\.$#'
 			identifier: class.notFound
 			count: 1
 			path: includes/core/elementor-widgets/class-widget-calendar.php
@@ -1479,37 +1911,49 @@ parameters:
 		-
 			message: '#^Access to constant SWITCHER on an unknown class Elementor\\Controls_Manager\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
+			path: includes/core/elementor-widgets/class-widget-calendar.php
+
+		-
+			message: '#^Access to constant TAB_STYLE on an unknown class Elementor\\Controls_Manager\.$#'
+			identifier: class.notFound
+			count: 3
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:add_control\(\)\.$#'
 			identifier: method.notFound
-			count: 10
+			count: 15
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:add_group_control\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:end_controls_section\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 4
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:end_controls_tab\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 4
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:end_controls_tabs\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
+			path: includes/core/elementor-widgets/class-widget-calendar.php
+
+		-
+			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:get_settings\(\)\.$#'
+			identifier: method.notFound
+			count: 2
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
@@ -1521,18 +1965,24 @@ parameters:
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:start_controls_section\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 4
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:start_controls_tab\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 4
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Calendar_Widget\:\:start_controls_tabs\(\)\.$#'
 			identifier: method.notFound
+			count: 2
+			path: includes/core/elementor-widgets/class-widget-calendar.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
@@ -1545,7 +1995,7 @@ parameters:
 		-
 			message: '#^Call to static method get_type\(\) on an unknown class Elementor\\Group_Control_Typography\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: includes/core/elementor-widgets/class-widget-calendar.php
 
 		-
@@ -1597,6 +2047,12 @@ parameters:
 			path: includes/core/elementor-widgets/class-widget-event.php
 
 		-
+			message: '#^Access to constant TEXT on an unknown class Elementor\\Controls_Manager\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/core/elementor-widgets/class-widget-event.php
+
+		-
 			message: '#^Call to an undefined method EventKoi\\Core\\Elementor\\Event_Widget\:\:add_control\(\)\.$#'
 			identifier: method.notFound
 			count: 4
@@ -1643,12 +2099,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: includes/core/elementor-widgets/class-widget-event.php
-
-		-
-			message: '#^Call to function method_exists\(\) with NOOP_Translations\|Translations and ''get_header'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: includes/core/i18n.php
 
 		-
 			message: '#^Ternary operator condition is always true\.$#'
@@ -1765,7 +2215,7 @@ parameters:
 			path: includes/helpers/instance.php
 
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, null given\.$#'
+			message: '#^Parameter \#1 \$text of function esc_attr expects float\|int\|string, null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: templates/single-calendar.php

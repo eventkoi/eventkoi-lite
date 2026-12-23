@@ -68,7 +68,7 @@ class Calendar {
 			return '';
 		}
 
-		$timezone = (string) wp_unslash( $_GET['tz'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only frontend display state.
+		$timezone = (string) wp_unslash( $_GET['tz'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only frontend display state; sanitized below.
 		$timezone = self::restore_decoded_timezone_offset( $timezone );
 		$timezone = sanitize_text_field( $timezone );
 		if ( '' === $timezone ) {

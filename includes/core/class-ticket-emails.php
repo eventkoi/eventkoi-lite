@@ -574,8 +574,6 @@ class Ticket_Emails {
 	 */
 	private static function deliver_ticket_email( $to, $subject, $body, $settings, $personal = false ) {
 		return Email_Routing::send( 'ticket', $to, $subject, $body, $settings, array( 'personal' => $personal ) );
-
-		return (bool) $sent;
 	}
 
 	/**

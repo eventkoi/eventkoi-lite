@@ -380,8 +380,6 @@ apiFetch.use((options, next) => {
               detail: { version: fetchCounter },
             })
           );
-          if (window.console) {
-          }
         }
 
         const totalPages = Math.max(1, Math.ceil(total / perPage));

@@ -174,6 +174,7 @@ registerBlockType("eventkoi/event-query-item", {
     inserter: false,
   },
   edit({ context }) {
+    /* eslint-disable react-hooks/rules-of-hooks -- WordPress renders `edit` as a component. */
     const { postId, postType } = context || {};
     const prefetchedEvent = usePrefetchedEvent();
     const { event, isLoading } = useEventData(
@@ -184,6 +185,7 @@ registerBlockType("eventkoi/event-query-item", {
     const blockProps = useBlockProps({
       className: "eventkoi-event-query-item",
     });
+    /* eslint-enable react-hooks/rules-of-hooks */
 
     if (!postId) {
       return (

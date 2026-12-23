@@ -651,7 +651,7 @@ class Ticket_Order_Sync {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Conditional update; table name interpolated from prefix.
 		$result = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$table} SET checked_in = 1, checked_in_at = %s, updated_at = %s WHERE id = %d AND checked_in = 0",
+				"UPDATE {$table} SET checked_in = 1, checked_in_at = %s, updated_at = %s WHERE id = %d AND checked_in = 0", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
 				$now,
 				$now,
 				$row_id

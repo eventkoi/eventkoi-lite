@@ -96,19 +96,7 @@ exports[`admin bundle (scripts/backend) > safeNormalizeTimeZone 1`] = `
 }
 `;
 
-exports[`admin bundle (scripts/backend) > shiftTime 1`] = `
-{
-  "(empty) | 8am | UTC": "",
-  "2026-01-05 | 12am | Australia/Adelaide": "THREW: ReferenceError: formatTimeCompact is not defined",
-  "2026-01-05 | 12pm | UTC": "THREW: ReferenceError: formatTimeCompact is not defined",
-  "2026-08-11 | (empty) | UTC": "",
-  "2026-08-11 | 8:30pm | Africa/Cairo": "THREW: ReferenceError: formatTimeCompact is not defined",
-  "2026-08-11 | 8am | America/New_York": "THREW: ReferenceError: formatTimeCompact is not defined",
-  "2026-08-11 | 8am | false": "8am",
-  "2026-08-11 | 8am | utc": "8am",
-  "2026-08-11 | not-a-time | UTC": "",
-}
-`;
+exports[`admin bundle (scripts/backend) > shiftTime 1`] = `"(not exported by this bundle)"`;
 
 exports[`admin bundle (scripts/backend) > wpToLuxonFormat 1`] = `
 {

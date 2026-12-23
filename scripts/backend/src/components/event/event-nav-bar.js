@@ -33,7 +33,7 @@ function deepEqual(a, b) {
     if (aKeys.length !== bKeys.length) return false;
 
     for (const key of aKeys) {
-      if (!b.hasOwnProperty(key) || !deepEqual(a[key], b[key])) {
+      if (!Object.prototype.hasOwnProperty.call(b, key) || !deepEqual(a[key], b[key])) {
         return false;
       }
     }
@@ -49,6 +49,7 @@ export function EventNavBar() {
 
   let instanceCtx = null;
   try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- Always called; it throws outside the date editor.
     instanceCtx = useInstanceEditContext();
   } catch (e) {
     instanceCtx = null;

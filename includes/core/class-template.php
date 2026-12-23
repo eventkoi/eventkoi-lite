@@ -142,7 +142,8 @@ class Template {
 
 		$requested_path   = (string) wp_parse_url( (string) $requested_url, PHP_URL_PATH );
 		$has_page_segment = (bool) preg_match( '#/page/\d+/?$#', $requested_path );
-		$has_paged_query  = isset( $_GET['paged'] ) || isset( $_GET['page'] );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect guard based on URL query vars.
+		$has_paged_query = isset( $_GET['paged'] ) || isset( $_GET['page'] );
 
 		if ( $has_page_segment || $has_paged_query ) {
 			return false;

@@ -289,7 +289,7 @@ class ICal {
 		$raw = filter_input( INPUT_GET, 'event_day', FILTER_DEFAULT );
 
 		if ( null === $raw && isset( $_GET['event_day'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
-			$raw = wp_unslash( $_GET['event_day'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
+			$raw = wp_unslash( $_GET['event_day'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only download parameter; sanitized below.
 		}
 
 		if ( is_array( $raw ) ) {
@@ -795,7 +795,7 @@ class ICal {
 		$timezone = filter_input( INPUT_GET, 'tz', FILTER_DEFAULT );
 
 		if ( null === $timezone && isset( $_GET['tz'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
-			$timezone = wp_unslash( $_GET['tz'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
+			$timezone = wp_unslash( $_GET['tz'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only download parameter; sanitized below.
 		}
 
 		$timezone = sanitize_text_field( (string) $timezone );

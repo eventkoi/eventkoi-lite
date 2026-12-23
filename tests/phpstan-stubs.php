@@ -19,6 +19,14 @@ namespace Elementor {
 	abstract class Widget_Base {}
 }
 
+namespace ET\Builder\Framework\DependencyManagement\Interfaces {
+
+	/**
+	 * Minimal Divi 5 module interface.
+	 */
+	interface DependencyInterface {}
+}
+
 namespace {
 
 	/**

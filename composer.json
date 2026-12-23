@@ -32,7 +32,8 @@
     "rlanvin/php-rrule": "*"
   },
   "require-dev": {
-    "phpstan/phpstan": "^2.2",
-    "szepeviktor/phpstan-wordpress": "^2.0"
+    "phpstan/phpstan": "2.4.1",
+    "php-stubs/wordpress-stubs": "7.2.0",
+    "szepeviktor/phpstan-wordpress": "2.0.5"
   }
 }

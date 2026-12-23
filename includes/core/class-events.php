@@ -451,7 +451,7 @@ class Events {
 				WHERE event_id IN ({$placeholders}) AND parent_id = 0
 				GROUP BY event_id";
 			$prepared     = call_user_func_array( array( $wpdb, 'prepare' ), array_merge( array( $sql ), $event_ids ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk lookup for event list metrics.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Bulk lookup for event list metrics; prepared above.
 			$rows         = $wpdb->get_results( $prepared );
 
 			if ( ! empty( $rows ) ) {

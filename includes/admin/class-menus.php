@@ -113,14 +113,18 @@ class Menus {
 				function () {
 					if ( get_user_meta( get_current_user_id(), 'eventkoi_dismissed_rating', true ) ) {
 						return sprintf(
+							/* translators: %s: plugin name. */
 							__( 'Thank you for using %s!', 'eventkoi-lite' ),
 							'<strong>EventKoi</strong>'
 						);
 					}
 
 					$messages = array(
+						/* translators: 1: plugin name, 2: star rating link. */
 						__( 'Thank you for using %1$s! Please rate us %2$s to help us spread the word.', 'eventkoi-lite' ),
+						/* translators: 1: plugin name, 2: star rating link. */
 						__( 'Thank you for using %1$s! If you enjoy it, please leave us a %2$s rating.', 'eventkoi-lite' ),
+						/* translators: 1: plugin name, 2: star rating link. */
 						__( 'Thank you for using %1$s! Please consider leaving a %2$s review.', 'eventkoi-lite' ),
 					);
 
@@ -128,11 +132,14 @@ class Menus {
 					$message = $messages[ $index ];
 					$nonce   = wp_create_nonce( 'eventkoi_dismiss_rating' );
 
+					/* translators: %s: plugin name. */
+					$thanks = sprintf( __( 'Thank you for using %s!', 'eventkoi-lite' ), '<strong>EventKoi</strong>' );
+
 					return sprintf(
 						$message,
 						'<strong>EventKoi</strong>',
 						'<a href="https://wordpress.org/support/plugin/eventkoi-lite/reviews/#new-post" target="_blank" rel="noopener noreferrer" id="eventkoi-rating-link">&#9733;&#9733;&#9733;&#9733;&#9733;</a>'
-					) . "<script>document.getElementById('eventkoi-rating-link').addEventListener('click',function(){fetch(ajaxurl+'?action=eventkoi_dismiss_rating&_wpnonce={$nonce}');var p=this.closest('p');if(p)p.innerHTML='" . esc_js( sprintf( __( 'Thank you for using %s!', 'eventkoi-lite' ), '<strong>EventKoi</strong>' ) ) . "'});</script>";
+					) . "<script>document.getElementById('eventkoi-rating-link').addEventListener('click',function(){fetch(ajaxurl+'?action=eventkoi_dismiss_rating&_wpnonce={$nonce}');var p=this.closest('p');if(p)p.innerHTML='" . esc_js( $thanks ) . "'});</script>";
 				},
 				11
 			);

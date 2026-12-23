@@ -453,7 +453,7 @@ class Activator {
 	private static function ensure_archive_columns( $orders_table, $ticket_orders_table ) {
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names from the WordPress prefix.
 		$has_is_archived = $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$orders_table}` LIKE %s", 'is_archived' ) );
 		if ( ! $has_is_archived ) {
 			$wpdb->query( "ALTER TABLE `{$orders_table}` ADD COLUMN `is_archived` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0, ADD INDEX `is_archived_idx` (`is_archived`)" );
@@ -546,6 +546,7 @@ class Activator {
 			return;
 		}
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names from the WordPress prefix.
 		$event_ids = $wpdb->get_col(
 			"SELECT DISTINCT r.event_id
 			   FROM {$rsvps_table} r
@@ -614,6 +615,7 @@ class Activator {
 					$current_ts
 				)
 			);
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$migrated = (int) $wpdb->rows_affected;
 			$dropped  = max( 0, $stale_count - $migrated );
 

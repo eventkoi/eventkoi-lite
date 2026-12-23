@@ -75,7 +75,7 @@ function cleanPastedHtml(html = "") {
 
   // Drop empty blocks (Google Docs pads with <p>&nbsp;</p>).
   body.querySelectorAll("p, li").forEach((el) => {
-    const text = el.textContent.replace(/ /g, " ").trim();
+    const text = el.textContent.replace(/\u00a0/g, " ").trim();
     if (!text && !el.querySelector("img, br, iframe")) el.remove();
   });
 

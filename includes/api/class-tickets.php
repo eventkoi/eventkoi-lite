@@ -3947,7 +3947,7 @@ class Tickets {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- FOR UPDATE row lock; table from prefix.
 				$wpdb->get_var(
 					$wpdb->prepare(
-						"SELECT id FROM {$tickets_table} WHERE id = %d FOR UPDATE",
+						"SELECT id FROM {$tickets_table} WHERE id = %d FOR UPDATE", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
 						$ticket_id
 					)
 				);

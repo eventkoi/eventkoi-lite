@@ -66,7 +66,7 @@ class Orders {
 		try {
 			$response = $orders->get( true );
 			return rest_ensure_response( $response );
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_Error( 'orders_fetch_error', __( 'Error retrieving orders.', 'eventkoi-lite' ), array( 'status' => 500 ) );
 		}
 	}
@@ -75,7 +75,7 @@ class Orders {
 	 * Add a note to an order.
 	 *
 	 * @param \WP_REST_Request $request The REST request.
-	 * @return \WP_REST_Response|WP_Error
+	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function add_order_note( $request ) {
 		if ( ! ( $request instanceof \WP_REST_Request ) ) {

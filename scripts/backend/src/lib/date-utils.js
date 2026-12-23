@@ -828,53 +828,6 @@ export function formatShortDate(isoString, options = {}) {
   return dt.isValid ? toWpDate(dt, dateFormat) : "";
 }
 
-/**
- * Shift a date + time combo (from UTC) into target timezone with compact format.
- * @param {string} dateString e.g. "2025-08-11"
- * @param {string} timeString e.g. "8am" or "8:30am"
- * @param {string} targetZone IANA timezone or "local"
- * @returns {string} formatted compact time
- */
-export function shiftTime(dateString, timeString, targetZone = false, locale) {
-  if (!dateString || !timeString) return "";
-
-  // If no shifting wanted
-  if (!targetZone || targetZone === false || targetZone === "utc") {
-    return timeString
-      .toLowerCase()
-      .replace(/\s*(am|pm)/, "$1")
-      .replace(/:00(am|pm)/, "$1");
-  }
-
-  const tz = normalizeTimeZone(targetZone);
-
-  const match = timeString
-    .toLowerCase()
-    .match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/);
-  if (!match) return "";
-
-  let hours = parseInt(match[1], 10);
-  const minutes = parseInt(match[2] || "0", 10);
-  const period = match[3];
-
-  if (period === "pm" && hours < 12) hours += 12;
-  if (period === "am" && hours === 12) hours = 0;
-
-  // Build UTC date from the plain date portion
-  const base = new Date(dateString);
-  const utcDate = new Date(
-    Date.UTC(
-      base.getUTCFullYear(),
-      base.getUTCMonth(),
-      base.getUTCDate(),
-      hours,
-      minutes
-    )
-  );
-
-  return formatTimeCompact(utcDate, tz, locale);
-}
-
 export function ensureUtcZ(value) {
   if (!value) return undefined;
 
