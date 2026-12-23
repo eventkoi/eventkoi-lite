@@ -17,7 +17,11 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCommandState } from "cmdk";
 import { formatTimezoneLabel, safeNormalizeTimeZone } from "@/lib/date-utils";
-import { groupTimezones } from "@/lib/utils";
+import {
+  filterTimezone,
+  groupTimezones,
+  timezoneKeywords,
+} from "@/lib/utils";
 import { Check, Globe } from "lucide-react";
 import { useState } from "react";
 
@@ -72,7 +76,7 @@ export function TimezonePicker({
         className="ek-menu !z-[2147483647] p-0 w-[280px] overflow-hidden"
         aria-label={__("Select a timezone", "eventkoi-lite")}
       >
-        <Command>
+        <Command filter={filterTimezone}>
           {/* Tabs ABOVE the search input */}
           <div className="">
             <Tabs
@@ -121,6 +125,7 @@ export function TimezonePicker({
                   {tzList.map((tz) => (
                     <CommandItem
                       key={tz.value}
+                      keywords={timezoneKeywords(tz)}
                       role="option"
                       aria-selected={timezone === tz.value}
                       onSelect={() => {
