@@ -226,6 +226,11 @@ class WooCommerce_Checkout {
 			return new \WP_Error( 'wc_unavailable', __( 'WooCommerce is not active.', 'eventkoi-lite' ), array( 'status' => 500 ) );
 		}
 
+		$checkout_url = self::get_checkout_url();
+		if ( is_wp_error( $checkout_url ) ) {
+			return $checkout_url;
+		}
+
 		$event_id      = absint( $args['event_id'] ?? 0 );
 		$event_title   = sanitize_text_field( (string) ( $args['event_title'] ?? '' ) );
 		$instance_ts   = absint( $args['instance_ts'] ?? 0 );
@@ -298,12 +303,41 @@ class WooCommerce_Checkout {
 		set_transient( 'eventkoi_cart_' . $token, $checkout_data, \EventKoi\API\Tickets::HOLD_DURATION );
 
 		// Return tokenized checkout URL — cart will be populated on page load.
-		$checkout_url = add_query_arg( 'ek_cart', $token, wc_get_checkout_url() );
+		$checkout_url = add_query_arg( 'ek_cart', $token, $checkout_url );
 
 		return array(
 			'hosted_url'  => $checkout_url,
 			'wc_order_id' => 0,
 		);
+	}
+
+	/**
+	 * Get the WooCommerce checkout URL only when the checkout page can render.
+	 *
+	 * @return string|\WP_Error Checkout URL on success.
+	 */
+	private static function get_checkout_url() {
+		if ( ! function_exists( 'wc_get_checkout_url' ) ) {
+			return new \WP_Error( 'wc_checkout_unavailable', __( 'WooCommerce checkout is not available.', 'eventkoi-lite' ), array( 'status' => 500 ) );
+		}
+
+		$checkout_page_id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'checkout' ) : (int) get_option( 'woocommerce_checkout_page_id', 0 );
+		$checkout_page    = $checkout_page_id > 0 ? get_post( $checkout_page_id ) : null;
+
+		if ( ! ( $checkout_page instanceof \WP_Post ) || 'page' !== $checkout_page->post_type || 'publish' !== $checkout_page->post_status ) {
+			return new \WP_Error(
+				'wc_checkout_page_missing',
+				__( 'WooCommerce checkout page is missing or unpublished. Create and assign a Checkout page in WooCommerce settings.', 'eventkoi-lite' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		$checkout_url = esc_url_raw( wc_get_checkout_url() );
+		if ( '' === $checkout_url ) {
+			return new \WP_Error( 'wc_checkout_url_missing', __( 'WooCommerce checkout URL is missing.', 'eventkoi-lite' ), array( 'status' => 500 ) );
+		}
+
+		return $checkout_url;
 	}
 
 	/**

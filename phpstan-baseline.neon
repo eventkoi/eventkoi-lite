@@ -1621,12 +1621,6 @@ parameters:
 			path: includes/core/class-woocommerce-checkout.php
 
 		-
-			message: '#^Function wc_get_checkout_url not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: includes/core/class-woocommerce-checkout.php
-
-		-
 			message: '#^Function wc_get_order not found\.$#'
 			identifier: function.notFound
 			count: 10

@@ -43,6 +43,19 @@ function deepEqual(a, b) {
   return false;
 }
 
+// Set by the server or saved on their own, so a change here is not typing.
+const SERVER_FIELDS = [
+  "id",
+  "wp_status",
+  "url",
+  "native_edit_url",
+  "block_editor_url",
+  "has_plugin_fields",
+  "tickets",
+  "tickets_custom_fields",
+  "recurrence_overrides",
+];
+
 export function EventNavBar() {
   const location = useLocation();
   const isInstanceEdit = location.pathname.includes("/instances/edit/");
@@ -67,11 +80,16 @@ export function EventNavBar() {
     setNameError,
     runBeforeSave,
     markSaved,
+    pauseDraftSaves,
+    resumeDraftSaves,
   } = useEventEditContext();
 
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const hasSavedOnce = useRef(false);
+  const isSavingRef = useRef(false);
+  const latestEventRef = useRef(event);
+  latestEventRef.current = event;
 
   const isDisabled = saving || loading;
 
@@ -154,7 +172,22 @@ export function EventNavBar() {
     }
   };
 
+  // The ID to save into, once a new event is done saving itself.
+  const settleDraft = async () => {
+    try {
+      const eventId = await pauseDraftSaves?.();
+      if (eventId || event?.id) return eventId || event.id;
+    } catch (error) {
+      // Reported below.
+    }
+    showToastError(__("Could not save the event. Please try again.", "eventkoi-lite"));
+    resumeDraftSaves?.();
+    return 0;
+  };
+
   const saveEvent = async (status) => {
+    if (isSavingRef.current) return;
+
     const trimmedTitle = (event?.title || "").trim();
     if (!trimmedTitle || "Untitled event" === trimmedTitle) {
       setNameError?.(true);
@@ -173,36 +206,67 @@ export function EventNavBar() {
       return;
     }
 
-    // Don’t run if we’re already publishing
+    isSavingRef.current = true;
+    setSaving(true);
+
     if (status === "publish") {
       setDisableAutoSave?.(true);
       setIsPublishing?.(true);
-      await new Promise((r) => setTimeout(r, 10));
     }
 
+    let saved = false;
+
     try {
-      await runBeforeSave?.();
-    } catch (error) {
-      showToastError(__("Could not save the tickets. Please try again.", "eventkoi-lite"));
-      if (status === "publish") {
-        setIsPublishing?.(false);
-        setDisableAutoSave?.(false);
+      const eventId = await settleDraft();
+      if (!eventId) return;
+
+      try {
+        await runBeforeSave?.();
+      } catch (error) {
+        showToastError(__("Could not save the tickets. Please try again.", "eventkoi-lite"));
+        return;
       }
-      return;
-    }
 
-    const eventToSave = { ...event, wp_status: status };
+      // Send what is on screen now: a new event may have got its defaults, or
+      // more text, while its own save was finishing.
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      const sent = latestEventRef.current || event;
 
-    // try/finally so the publish/disable flags always reset, even when
-    // handleAction throws. Previously the reset only ran on success, leaving
-    // the publish button permanently disabled until full reload.
-    try {
-      const response = await handleAction("update_event", { event: eventToSave });
+      let response;
+      try {
+        response = await handleAction("update_event", {
+          event: {
+            ...sent,
+            tickets: event.tickets,
+            tickets_custom_fields: event.tickets_custom_fields,
+            recurrence_overrides: event.recurrence_overrides,
+            id: eventId,
+            wp_status: status,
+          },
+        });
+      } catch (error) {
+        return;
+      }
 
       if (response?.id) {
-        // Always trust the server response for the ID
-        setEvent?.(response);
-        markSaved?.();
+        saved = true;
+
+        // Always trust the server response, except for what was typed while
+        // the save was running. That stays, and still counts as unsaved.
+        const typed = Object.keys(latestEventRef.current || {}).filter(
+          (key) =>
+            !SERVER_FIELDS.includes(key) &&
+            !deepEqual(latestEventRef.current[key], sent[key]) &&
+            !deepEqual(latestEventRef.current[key], response[key])
+        );
+        const next = { ...response };
+        typed.forEach((key) => {
+          next[key] = latestEventRef.current[key];
+        });
+        setEvent?.(next);
+        if (!typed.length) {
+          markSaved?.();
+        }
         tourEventSaved(response);
 
         // Mark that we have a permanent ID now
@@ -219,6 +283,11 @@ export function EventNavBar() {
         }
       }
     } finally {
+      if (!saved) {
+        resumeDraftSaves?.();
+      }
+      isSavingRef.current = false;
+      setSaving(false);
       if (status === "publish") {
         setIsPublishing?.(false);
         setDisableAutoSave?.(false);
@@ -227,22 +296,47 @@ export function EventNavBar() {
   };
 
   const trashEvent = async () => {
-    await handleAction("delete_event", { event_id: event?.id });
-    navigate(listAddress("/events"));
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    setSaving(true);
+
+    try {
+      const eventId = await settleDraft();
+      if (!eventId) return;
+      await handleAction("delete_event", { event_id: eventId });
+      navigate(listAddress("/events"));
+    } catch (error) {
+      resumeDraftSaves?.();
+    } finally {
+      isSavingRef.current = false;
+      setSaving(false);
+    }
   };
 
   const duplicateEvent = async () => {
-    const response = await handleAction("duplicate_event", {
-      event_id: event?.id,
-    });
-    if (response?.id && event?.id) {
-      window.location.hash = window.location.hash.replace(
-        event.id,
-        response.id
-      );
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    setSaving(true);
+
+    try {
+      const eventId = await settleDraft();
+      if (!eventId) return;
+      const response = await handleAction("duplicate_event", {
+        event_id: eventId,
+      });
+      if (response?.id) {
+        window.location.hash = window.location.hash
+          .replace("/events/add/", `/events/${response.id}/`)
+          .replace(`/events/${eventId}/`, `/events/${response.id}/`);
+      }
+      setEvent?.(response);
+      markSaved?.();
+    } catch (error) {
+      resumeDraftSaves?.();
+    } finally {
+      isSavingRef.current = false;
+      setSaving(false);
     }
-    setEvent?.(response);
-    markSaved?.();
   };
 
   const hasInstanceChanges =

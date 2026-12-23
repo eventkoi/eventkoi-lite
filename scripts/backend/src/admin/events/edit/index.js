@@ -116,47 +116,62 @@ export function EventEdit() {
     }
   };
 
+  // The hidden placeholder a new event is saved into. Buttons wait for it, so
+  // a quick save never makes a second event.
+  const placeholderRef = useRef(null);
+
+  const createPlaceholder = async () => {
+    const draft = await apiRequest({
+      path: `${eventkoi_params.api}/update_event`,
+      method: "POST",
+      data: {
+        event: {
+          title: "",
+          excerpt: "(auto-draft)",
+          // Hidden until the event is saved, so opening this screen
+          // and leaving does not add an empty draft to the list.
+          wp_status: "auto-draft",
+        },
+      },
+      headers: { "EVENTKOI-API-KEY": eventkoi_params.api_key },
+    });
+
+    if (draft?.id) {
+      // Keep whatever was typed while the placeholder was being made.
+      const blank = { ...eventkoi_params.new_event, recurrence_rules: [] };
+      setEvent((prev) => {
+        const next = { ...draft, wp_status: "draft" };
+        Object.keys(prev || {}).forEach((key) => {
+          if (JSON.stringify(prev[key]) !== JSON.stringify(blank[key])) {
+            next[key] = prev[key];
+          }
+        });
+        return next;
+      });
+      window.location.hash = window.location.hash.replace(
+        "/events/add/",
+        `/events/${draft.id}/`
+      );
+    }
+
+    return Number(draft?.id || 0);
+  };
+
+  const pauseDraftSaves = async () => {
+    if (event?.id) return event.id;
+    const placeholderId = await placeholderRef.current?.catch(() => 0);
+    if (placeholderId) return placeholderId;
+    placeholderRef.current = createPlaceholder();
+    return placeholderRef.current;
+  };
+
   useEffect(() => {
     // only when creating new event
     if (!event?.id && window.location.hash.includes("/events/add/")) {
-      (async () => {
-        try {
-          const draft = await apiRequest({
-            path: `${eventkoi_params.api}/update_event`,
-            method: "POST",
-            data: {
-              event: {
-                title: "",
-                excerpt: "(auto-draft)",
-                // Hidden until the event is saved, so opening this screen
-                // and leaving does not add an empty draft to the list.
-                wp_status: "auto-draft",
-              },
-            },
-            headers: { "EVENTKOI-API-KEY": eventkoi_params.api_key },
-          });
-
-          if (draft?.id) {
-            // Keep whatever was typed while the placeholder was being made.
-            const blank = { ...eventkoi_params.new_event, recurrence_rules: [] };
-            setEvent((prev) => {
-              const next = { ...draft, wp_status: "draft" };
-              Object.keys(prev || {}).forEach((key) => {
-                if (JSON.stringify(prev[key]) !== JSON.stringify(blank[key])) {
-                  next[key] = prev[key];
-                }
-              });
-              return next;
-            });
-            window.location.hash = window.location.hash.replace(
-              "/events/add/",
-              `/events/${draft.id}/`
-            );
-          }
-        } catch (err) {
-          console.error("❌ Failed to create auto-draft", err);
-        }
-      })();
+      placeholderRef.current = createPlaceholder();
+      placeholderRef.current.catch((err) => {
+        console.error("❌ Failed to create auto-draft", err);
+      });
     }
   }, []);
 
@@ -308,6 +323,7 @@ export function EventEdit() {
         registerBeforeSave,
         runBeforeSave,
         markSaved,
+        pauseDraftSaves,
       }}
     >
       {isEditingInstance ? (

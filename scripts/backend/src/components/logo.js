@@ -7,7 +7,7 @@ export function Logo({ invisible = false }) {
   return (
     <div className="flex items-center">
       <Link
-        to="dashboard"
+        to="/dashboard"
         className={cn(
           "flex items-center gap-2 font-semibold text-sm hover:text-foreground",
           invisible && "opacity-0 pointer-events-none"
