@@ -2,6 +2,16 @@
 
 Full release history of EventKoi Lite. The readme lists only the latest releases.
 
+= 1.5.7.3 – Stability, checkout and phone fixes – 2026-12-24 =
+* Improvement: A tidier calendar toolbar on every screen size.
+* Improvement: Clearer messages at ticket checkout, and larger fields and buttons on phones.
+* Improvement: Editors ask before unsaved changes are lost, and date and time fields work with the keyboard.
+* Fix: Sites on WordPress 6.7 no longer show an error to visitors.
+* Fix: Bookings stay on their own day when event days are added, removed or reordered.
+* Fix: Refunding an order or ticket only affects that order or ticket, and tickets wrongly marked as refunded are corrected.
+* Fix: Dates and times follow the visitor's timezone in every calendar view when that setting is on.
+* Fix: Publishing a new event quickly keeps everything you typed.
+
 = 1.5.7.2 – Clearer RSVP settings – 2026-12-22 =
 * Improvement: RSVP settings are split into clearer sections, with guest options in their own Guests section.
 

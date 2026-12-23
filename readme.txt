@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.7.2
+Stable tag: 1.5.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,16 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.7.3 – Stability, checkout and phone fixes – 2026-12-24 =
+* Improvement: A tidier calendar toolbar on every screen size.
+* Improvement: Clearer messages at ticket checkout, and larger fields and buttons on phones.
+* Improvement: Editors ask before unsaved changes are lost, and date and time fields work with the keyboard.
+* Fix: Sites on WordPress 6.7 no longer show an error to visitors.
+* Fix: Bookings stay on their own day when event days are added, removed or reordered.
+* Fix: Refunding an order or ticket only affects that order or ticket, and tickets wrongly marked as refunded are corrected.
+* Fix: Dates and times follow the visitor's timezone in every calendar view when that setting is on.
+* Fix: Publishing a new event quickly keeps everything you typed.
+
 = 1.5.7.2 – Clearer RSVP settings – 2026-12-22 =
 * Improvement: RSVP settings are split into clearer sections, with guest options in their own Guests section.
 
@@ -287,12 +297,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 * Fix: The Divi builder shows a real event while you edit an event template.
 * Fix: Event lists inside Divi pages no longer show stray bullets.
 
-= 1.5.5.2 – Security, RSVP and language fixes – 2026-12-08 =
-* Fix: Security hardening for event bulk actions and the settings screen.
-* Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.
-* Fix: Calendars and the admin load on sites set to German (formal) and other language variants.
-
 == Upgrade Notice ==
 
-= 1.5.7.2 =
-RSVP settings are split into clearer sections, with guest options in their own Guests section.
+= 1.5.7.3 =
+Fixes an error on sites running WordPress 6.7, plus ticket refund, booking date and phone fixes.
