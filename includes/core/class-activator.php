@@ -486,7 +486,6 @@ class Activator {
 		self::ensure_attendee_columns( $ticket_orders_table );
 		self::maybe_upgrade_rsvp_guests();
 		self::heal_orphaned_rsvp_instance_ts();
-		self::repair_overall_event_dates();
 
 		if ( ! get_option( 'eventkoi_site_instance_id' ) ) {
 			update_option( 'eventkoi_site_instance_id', wp_generate_uuid4() );
@@ -495,31 +494,45 @@ class Activator {
 		update_option( 'eventkoi_db_version', $current );
 	}
 	/**
-	 * One-time repair of the overall start and end of events on listed days or a
-	 * repeat rule. They used to be stored one save late, or not at all.
+	 * One-time repair of the overall start and end of events on listed days.
+	 * They used to be stored one save late, or not at all.
+	 *
+	 * Runs on init, because reading an event needs WordPress to be fully loaded.
+	 * Works through the events in groups, and moves on to the next group even if
+	 * this one fails, so one broken event can never stop a site from loading.
 	 *
 	 * @return void
 	 */
-	private static function repair_overall_event_dates() {
-		if ( get_option( 'eventkoi_overall_dates_repaired' ) ) {
+	public static function repair_overall_event_dates() {
+		$state = get_option( 'eventkoi_overall_dates_repaired' );
+		if ( '1' === $state ) {
 			return;
 		}
-		update_option( 'eventkoi_overall_dates_repaired', '1' );
 
-		$event_ids = get_posts(
-			array(
-				'post_type'        => 'eventkoi_event',
-				'post_status'      => array( 'publish', 'draft', 'pending', 'future', 'private' ),
-				'numberposts'      => -1,
-				'fields'           => 'ids',
-				'suppress_filters' => true, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters -- Every event has to be read, whatever other plugins hide.
+		global $wpdb;
+		$group = 200;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time read of every event, whatever other plugins hide.
+		$event_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts}
+				  WHERE post_type = 'eventkoi_event'
+				    AND post_status IN ( 'publish', 'draft', 'pending', 'future', 'private' )
+				    AND ID > %d
+				  ORDER BY ID ASC
+				  LIMIT %d",
+				is_array( $state ) ? absint( $state['last'] ?? 0 ) : 0,
+				$group
 			)
 		);
+
+		update_option( 'eventkoi_overall_dates_repaired', count( $event_ids ) < $group ? '1' : array( 'last' => (int) end( $event_ids ) ) );
 
 		foreach ( $event_ids as $event_id ) {
 			Event::repair_overall_dates( (int) $event_id );
 		}
 	}
+
 
 
 	/**

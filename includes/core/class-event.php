@@ -595,21 +595,16 @@ class Event {
 	}
 
 	/**
-	 * Overall start and end of an event whose dates come from a list of days or
-	 * a repeat rule. These are worked out from the dates themselves, because the
-	 * start and end sent with a save are the ones from before the edit.
+	 * Overall start and end of an event whose dates come from a list of days.
+	 * These are worked out from the dates themselves, because the start and end
+	 * sent with a save are the ones from before the edit.
 	 *
 	 * @return array{start:string,end:string}|null Null when the event has no such dates.
 	 */
 	private static function get_overall_dates() {
+		// Made with EventKoi Pro. This edition does not change its dates.
 		if ( 'recurring' === self::get_date_type() ) {
-			$rules = array_values( self::get_recurrence_rules() );
-			$start = self::normalize_utc_datetime_iso_string( $rules[0]['start_date'] ?? '' );
-
-			return '' === $start ? null : array(
-				'start' => $start,
-				'end'   => self::normalize_utc_datetime_iso_string( self::get_end_date() ),
-			);
+			return null;
 		}
 
 		if ( 'continuous' === get_post_meta( self::$event_id, 'standard_type', true ) ) {
@@ -640,8 +635,23 @@ class Event {
 	 * @return void
 	 */
 	public static function repair_overall_dates( $event_id ) {
-		self::get_event( $event_id );
+		$previous_event    = self::$event;
+		$previous_event_id = self::$event_id;
 
+		new self( $event_id );
+		self::store_overall_dates( $event_id );
+
+		self::$event    = $previous_event;
+		self::$event_id = $previous_event_id;
+	}
+
+	/**
+	 * Write the overall start and end worked out from the current event's dates.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return void
+	 */
+	private static function store_overall_dates( $event_id ) {
 		$dates = self::get_overall_dates();
 		if ( null === $dates ) {
 			return;
@@ -1205,7 +1215,7 @@ class Event {
 			$event_days = array();
 		}
 
-		$event_days = self::prepare_event_days_all_day_dates( $event_days );
+		$event_days = self::prepare_event_days_all_day_dates( self::blank_unreadable_dates( $event_days ) );
 
 		/**
 		 * Filter the retrieved event days.
@@ -1684,6 +1694,8 @@ class Event {
 		if ( empty( $rules ) || ! is_array( $rules ) ) {
 			$rules = array();
 		}
+
+		$rules = self::blank_unreadable_dates( $rules );
 
 		return apply_filters( 'eventkoi_get_event_recurrence_rules', $rules, self::$event_id, self::$event );
 	}
@@ -3787,6 +3799,28 @@ class Event {
 		} catch ( \Exception $e ) {
 			return '';
 		}
+	}
+
+	/**
+	 * Treat stored dates that cannot be read as not set, so one damaged event
+	 * never stops a page from loading. Readable dates are returned as stored.
+	 *
+	 * @param array $rows Event days or recurrence rules.
+	 * @return array
+	 */
+	private static function blank_unreadable_dates( $rows ) {
+		foreach ( $rows as $key => $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			foreach ( array( 'start_date', 'end_date', 'ends_on' ) as $field ) {
+				if ( ! empty( $row[ $field ] ) && ( ! is_scalar( $row[ $field ] ) || false === strtotime( (string) $row[ $field ] ) ) ) {
+					$rows[ $key ][ $field ] = '';
+				}
+			}
+		}
+
+		return $rows;
 	}
 
 	/**
@@ -5968,6 +6002,10 @@ class Event {
 	 * @return string
 	 */
 	protected static function wrap_datetime_with_data( $line, $start_ts, $end_ts, $timezone, $is_all_day = false ) {
+		if ( ! is_numeric( $start_ts ) ) {
+			return $line;
+		}
+
 		$start_dt = new \DateTime( '@' . $start_ts );
 		$start_dt->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$start_iso = $start_dt->format( \DateTime::ATOM );
