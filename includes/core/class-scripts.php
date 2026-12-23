@@ -411,6 +411,8 @@ class Scripts {
 			'timezone_offset'      => ( get_option( 'gmt_offset' ) ?? 0 ) * 3600,
 			'date_format'          => \eventkoi_resolved_date_format(),
 			'time_format_string'   => \eventkoi_resolved_time_format(),
+			'time_format_base'     => (string) get_option( 'time_format', 'g:i a' ),
+			'time_format_custom'   => ! empty( $settings['time_format_string'] ),
 			'gmap'                 => array(
 				'api_key'   => $settings['gmap_api_key'] ?? '',
 				'connected' => ! empty( $settings['gmap_connection_status'] ),

@@ -27,7 +27,12 @@ import {
   WhatsappIcon,
   XIcon,
 } from "@/icons";
-import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
+import {
+  normalizeTimeZone,
+  resolveWpTimeFormat,
+  toWpDate,
+  wpToLuxonFormat,
+} from "@/lib/date-utils";
 import {
   Calendar,
   CheckCheck,
@@ -50,8 +55,7 @@ function formatTime(iso, tz = "utc", locale, timeFormatPref) {
     locale || toLocaleTag(window.eventkoi_params?.locale) || "en";
 
   const pref = timeFormatPref || window.eventkoi_params?.time_format || "12";
-  const wpTimeFormatRaw =
-    window.eventkoi_params?.time_format_string || (pref === "24" ? "H:i" : "g:i a");
+  const wpTimeFormatRaw = resolveWpTimeFormat(pref);
   const luxonTimeFormat = wpToLuxonFormat(wpTimeFormatRaw);
 
   const dt = DateTime.fromISO(iso, {
@@ -340,6 +344,7 @@ export function EventPopover({
   onClose,
   ignoreNextOutsideClick,
   timezone = "UTC",
+  timeFormat = window.eventkoi_params?.time_format || "12",
   descriptionSource = "excerpt",
 }) {
   // Same order as event lists: the excerpt, then the description.
@@ -431,7 +436,6 @@ export function EventPopover({
   const formattedDate = (() => {
     const tz = normalizeTimeZone(timezone);
     const locale = toLocaleTag(window.eventkoi_params?.locale) || "en";
-    const timeFormat = window.eventkoi_params?.time_format || "12";
 
     const isContinuous =
       event.date_type === "standard" && event.standard_type === "continuous";

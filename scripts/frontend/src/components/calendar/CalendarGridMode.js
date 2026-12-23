@@ -10,7 +10,7 @@ import {
 } from "@/lib/meridiem";
 import { watchPlainCalendarLinks } from "@/lib/calendar-plain-links";
 import { Skeleton } from "@/components/ui/skeleton";
-import { wpToLuxonFormat } from "@/lib/date-utils";
+import { resolveWpTimeFormat, wpToLuxonFormat } from "@/lib/date-utils";
 import { formatDate } from "@fullcalendar/core";
 import allLocales from "@fullcalendar/core/locales-all";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -333,10 +333,7 @@ export function CalendarGridMode({
       cascadeTimegrid(root);
     });
   };
-  const resolvedWpTimeFormat =
-    (typeof eventkoi_params !== "undefined" &&
-      window.eventkoi_params?.time_format_string) ||
-    (timeFormat === "24" ? "H:i" : "g:i a");
+  const resolvedWpTimeFormat = resolveWpTimeFormat(timeFormat);
   const formatWpTime = (dt) => {
     if (!dt?.isValid) {
       return "";
@@ -431,7 +428,7 @@ export function CalendarGridMode({
       if (isFrenchLocale) {
         return `${dt.hour}h${m === 0 ? "" : mm}`;
       }
-      return `${dt.hour}:${mm}`;
+      return `${String(dt.hour).padStart(2, "0")}:${mm}`;
     }
     const h12 = ((dt.hour + 11) % 12) + 1;
     return `${h12}${m === 0 ? "" : `:${mm}`}`;
@@ -1137,6 +1134,7 @@ export function CalendarGridMode({
           onClose={closeEventPopover}
           ignoreNextOutsideClick={ignoreNextOutsideClick}
           timezone={timezone}
+          timeFormat={timeFormat}
           descriptionSource={descriptionSource}
         />
       )}

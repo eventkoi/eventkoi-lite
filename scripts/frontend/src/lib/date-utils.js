@@ -131,6 +131,119 @@ function isEventAllDay(event) {
   );
 }
 
+function hasUnescapedToken(format, token) {
+  let escaped = false;
+
+  for (const char of String(format || "")) {
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+
+    if (char === "\\") {
+      escaped = true;
+      continue;
+    }
+
+    if (char === token) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function replaceTimeTokens(format, replacer) {
+  let output = "";
+  let escaped = false;
+
+  for (const char of String(format || "")) {
+    if (escaped) {
+      output += `\\${char}`;
+      escaped = false;
+      continue;
+    }
+
+    if (char === "\\") {
+      escaped = true;
+      continue;
+    }
+
+    output += replacer(char);
+  }
+
+  if (escaped) {
+    output += "\\";
+  }
+
+  return output;
+}
+
+function tidyTimeFormat(format) {
+  return String(format || "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.:;])/g, "$1")
+    .trim();
+}
+
+/**
+ * The site's time format in the 12 or 24 hour style the visitor picked. A
+ * custom format from the settings is used as it is.
+ */
+export function resolveWpTimeFormat(timePreference = "12", paramsArg = null) {
+  const params =
+    paramsArg || (typeof eventkoi_params !== "undefined" ? eventkoi_params : {});
+  const preference = String(timePreference || params?.time_format || "12");
+  const fallback = preference === "24" ? "H:i" : "g:i a";
+  const explicitCustom =
+    params?.time_format_custom === true ||
+    params?.time_format_custom === 1 ||
+    params?.time_format_custom === "1" ||
+    params?.time_format_custom === "true";
+
+  if (explicitCustom && params?.time_format_string) {
+    return params.time_format_string;
+  }
+
+  const base = params?.time_format_base || params?.time_format_string || fallback;
+
+  if (preference === "24") {
+    return (
+      tidyTimeFormat(
+        replaceTimeTokens(base, (token) => {
+          if (token === "g" || token === "h" || token === "G" || token === "H") {
+            return "H";
+          }
+          if (token === "a" || token === "A") {
+            return "";
+          }
+          return token;
+        })
+      ) || "H:i"
+    );
+  }
+
+  const hasMeridiem =
+    hasUnescapedToken(base, "a") || hasUnescapedToken(base, "A");
+  const hasHour =
+    hasUnescapedToken(base, "g") ||
+    hasUnescapedToken(base, "G") ||
+    hasUnescapedToken(base, "h") ||
+    hasUnescapedToken(base, "H");
+  let next = replaceTimeTokens(base, (token) => {
+    if (token === "G" || token === "H" || token === "g" || token === "h") {
+      return "g";
+    }
+    return token;
+  });
+
+  if (hasHour && !hasMeridiem) {
+    next = `${tidyTimeFormat(next)} a`;
+  }
+
+  return tidyTimeFormat(next) || "g:i a";
+}
+
 /**
  * Build a human-readable event timeline.
  *
@@ -171,8 +284,7 @@ export function buildTimeline(event, wpTz, timeFormat = "12") {
       : "en";
 
   const dateFormat = wpToLuxonFormat(params?.date_format || "F j, Y");
-  const wpRawTimeFormat =
-    params?.time_format_string || (timeFormat === "24" ? "H:i" : "g:i a");
+  const wpRawTimeFormat = resolveWpTimeFormat(timeFormat, params);
   const wpTimeFormat = wpToLuxonFormat(wpRawTimeFormat);
 
   const parseDateInZone = (iso, zone) => {

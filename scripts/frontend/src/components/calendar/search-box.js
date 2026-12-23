@@ -6,7 +6,12 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
+import {
+  normalizeTimeZone,
+  resolveWpTimeFormat,
+  toWpDate,
+  wpToLuxonFormat,
+} from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { Loader2, Search } from "lucide-react";
@@ -106,8 +111,7 @@ function formatSearchDate(event, timezone, timeFormat) {
   const locale = toLocaleTag(params.locale);
   const dateFormat = wpToLuxonFormat(params.date_format || "F j, Y");
   const timePreference = timeFormat || params.time_format || "12";
-  const wpTimeFormat =
-    params.time_format_string || (timePreference === "24" ? "H:i" : "g:i a");
+  const wpTimeFormat = resolveWpTimeFormat(timePreference, params);
   const luxonTimeFormat = wpToLuxonFormat(wpTimeFormat);
 
   const formatTime = (dt) => {
