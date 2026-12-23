@@ -310,6 +310,16 @@ class Tickets {
 
 		register_rest_route(
 			'eventkoi/v1',
+			'/tickets/orders/get',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'get_single_order' ),
+				'permission_callback' => REST::cap( 'eventkoi_orders_view' ),
+			)
+		);
+
+		register_rest_route(
+			'eventkoi/v1',
 			'/tickets/orders/export',
 			array(
 				'methods'             => 'POST',
@@ -349,6 +359,7 @@ class Tickets {
 	 *
 	 * @param array $args {
 	 *     @type int    $event_id Optional event ID filter.
+	 *     @type string $order_id Optional base order ID, e.g. "wc_123".
 	 *     @type string $from     Optional created_at lower bound.
 	 *     @type string $to       Optional created_at upper bound.
 	 * }
@@ -378,6 +389,10 @@ class Tickets {
 
 		if ( ! empty( $args['event_id'] ) ) {
 			$parts[] = $wpdb->prepare( 'event_id = %d', absint( $args['event_id'] ) );
+		}
+
+		if ( ! empty( $args['order_id'] ) ) {
+			$parts[] = $wpdb->prepare( '( order_id = %s OR order_id LIKE %s )', $args['order_id'], $wpdb->esc_like( $args['order_id'] ) . ':%' );
 		}
 
 		if ( ! empty( $args['from'] ) ) {
@@ -1539,12 +1554,159 @@ class Tickets {
 	 */
 	public static function get_all_orders( WP_REST_Request $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 		unset( $request );
+
+		return rest_ensure_response( self::get_grouped_orders() );
+	}
+
+	/**
+	 * Get one order with its tickets, refunds, payment and notes.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function get_single_order( WP_REST_Request $request ) {
+		$order_id = sanitize_text_field( (string) $request->get_param( 'id' ) );
+		if ( '' === $order_id ) {
+			return new WP_Error( 'missing_order_id', __( 'Missing order ID.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+		}
+
+		$orders = self::get_grouped_orders( $order_id );
+		if ( empty( $orders ) ) {
+			return new WP_Error( 'order_not_found', __( 'Order not found.', 'eventkoi-lite' ), array( 'status' => 404 ) );
+		}
+
+		return rest_ensure_response( self::add_order_details( $orders[0] ) );
+	}
+
+	/**
+	 * Add what only the order page shows: ticket lines, refunds, payment and notes.
+	 *
+	 * @param array $order Order from get_grouped_orders().
+	 * @return array
+	 */
+	private static function add_order_details( array $order ) {
+		global $wpdb;
+
+		$base_id     = (string) $order['id'];
+		$orders_tbl  = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$tickets_tbl = $wpdb->prefix . 'eventkoi_tickets';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT o.ticket_id, o.event_id, o.quantity, o.unit_price, o.total_amount, o.refund_amount, o.updated_at, t.name, t.description
+				FROM {$orders_tbl} o LEFT JOIN {$tickets_tbl} t ON t.id = o.ticket_id
+				WHERE ( o.order_id = %s OR o.order_id LIKE %s ) AND o.payment_status <> 'hold' ORDER BY o.id ASC",
+				$base_id,
+				$wpdb->esc_like( $base_id ) . ':%'
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		$wc_match = array();
+		$wc_order = false;
+		if ( preg_match( '/^wc_(\d+)$/', $base_id, $wc_match ) && function_exists( 'wc_get_order' ) ) {
+			$wc_order = wc_get_order( (int) $wc_match[1] );
+		}
+
+		// Names as sold, for tickets that were deleted since.
+		$sold_names = array();
+		if ( $wc_order ) {
+			foreach ( (array) $wc_order->get_meta( '_eventkoi_ticket_items' ) as $sold ) {
+				if ( is_array( $sold ) && ! empty( $sold['ticket_id'] ) ) {
+					$sold_names[ absint( $sold['ticket_id'] ) ] = (string) ( $sold['name'] ?? '' );
+				}
+			}
+		}
+
+		$items    = array();
+		$refunded = 0.0;
+		$updated  = '';
+		foreach ( (array) $rows as $row ) {
+			$ticket_id = absint( $row->ticket_id );
+			$event_id  = absint( $row->event_id );
+			$price     = (int) round( (float) $row->unit_price * 100 );
+			$key       = $ticket_id . ':' . $price;
+			$name      = (string) ( $row->name ?? '' );
+
+			if ( ! isset( $items[ $key ] ) ) {
+				$items[ $key ] = array(
+					'id'          => $key,
+					'ticket_id'   => $ticket_id,
+					'ticket_name' => '' !== $name ? $name : ( $sold_names[ $ticket_id ] ?? '' ),
+					'description' => (string) ( $row->description ?? '' ),
+					'event_id'    => $event_id,
+					'event_title' => (string) ( $order['event_names'][ (string) $event_id ] ?? '' ),
+					'quantity'    => 0,
+					'price'       => $price,
+				);
+			}
+
+			$items[ $key ]['quantity'] += max( 1, absint( $row->quantity ) );
+			$refunded                  += (float) $row->refund_amount;
+			$updated                    = max( $updated, (string) $row->updated_at );
+		}
+
+		$order['items']           = array_values( $items );
+		$order['refund_amount']   = (int) round( $refunded * 100 );
+		$order['last_modified']   = '' !== $updated ? str_replace( ' ', 'T', $updated ) . 'Z' : '';
+		$order['notes']           = array();
+		$order['notes_supported'] = false;
+
+		if ( $wc_order ) {
+			$modified = $wc_order->get_date_modified();
+			$user     = $wc_order->get_customer_id() ? get_user_by( 'id', $wc_order->get_customer_id() ) : false;
+			$total    = (float) $wc_order->get_total();
+
+			if ( $total > 0 ) {
+				$order['amount_total'] = (int) round( $total * 100 );
+			}
+			if ( $modified ) {
+				$order['last_modified'] = gmdate( 'Y-m-d\TH:i:s\Z', $modified->getTimestamp() );
+			}
+			$order['refund_amount']       = (int) round( (float) $wc_order->get_total_refunded() * 100 );
+			$order['payment_method_type'] = (string) $wc_order->get_payment_method();
+			$order['ip_address']          = (string) $wc_order->get_customer_ip_address();
+			$order['wp_user_id']          = $user ? $user->ID : 0;
+			$order['wp_user_label']       = $user ? $user->user_login : '';
+			$order['notes']               = \EventKoi\Core\Ticket_Order_Sync::get_wc_order_notes_payload( $wc_order->get_id() );
+			$order['notes_supported']     = true;
+		} elseif ( ctype_digit( $base_id ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$notes = $wpdb->get_results( $wpdb->prepare( "SELECT id, note_key, note_value, type, created FROM {$wpdb->prefix}eventkoi_order_notes WHERE order_id = %d ORDER BY created ASC, id ASC", (int) $base_id ) );
+			foreach ( (array) $notes as $note ) {
+				$order['notes'][] = array(
+					'id'         => absint( $note->id ),
+					'note_key'   => (string) $note->note_key,
+					'note_value' => (string) $note->note_value,
+					'type'       => (string) $note->type,
+					'created'    => gmdate( 'Y-m-d\TH:i:s\Z', absint( $note->created ) ),
+				);
+			}
+			$order['notes_supported'] = true;
+		}
+
+		return $order;
+	}
+
+	/**
+	 * Group the local ticket rows into orders.
+	 *
+	 * @param string $order_id Optional base order ID to load only that order.
+	 * @return array[]
+	 */
+	private static function get_grouped_orders( $order_id = '' ) {
 		global $wpdb;
 		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
 
 		self::cleanup_expired_holds();
 
-		$where = self::build_ticket_orders_where( array( 'include_archived' => true ) );
+		$where = self::build_ticket_orders_where(
+			array(
+				'include_archived' => true,
+				'order_id'         => $order_id,
+			)
+		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wc_rows = $wpdb->get_results(
@@ -1676,7 +1838,7 @@ class Tickets {
 			$result = array_values( $grouped );
 		}
 
-		return rest_ensure_response( $result );
+		return $result;
 	}
 
 	/**

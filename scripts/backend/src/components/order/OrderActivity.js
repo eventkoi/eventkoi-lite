@@ -120,6 +120,9 @@ export function OrderActivity({
   handleAddNote,
   submittingNote,
 }) {
+  const notes = Array.isArray(order?.notes) ? order.notes : [];
+  const notesSupported = order?.notes_supported !== false;
+
   return (
     <div className="rounded-2xl border bg-white shadow-sm p-6 flex flex-col h-full">
       <h2 className="text-xl tracking-tight font-medium mb-4">
@@ -127,7 +130,7 @@ export function OrderActivity({
       </h2>
       <div className="grow overflow-y-auto text-sm pr-1">
         <AnimatePresence initial={false}>
-          {[...order.notes].reverse().map((note, index) => {
+          {[...notes].reverse().map((note, index) => {
             const content = getNoteUI(note);
             if (!content) return null;
             const isLatest = index === 0;
@@ -165,39 +168,41 @@ export function OrderActivity({
         </AnimatePresence>
       </div>
 
-      <div className="mt-auto">
-        <textarea
-          placeholder={__("Add note...", "eventkoi-lite")}
-          value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-          className="w-full border rounded-md p-2 text-sm resize-none placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
-          rows={3}
-          aria-label={__("Add order note", "eventkoi-lite")}
-        />
-        <AnimatePresence initial={false}>
-          {newNote.trim() && (
-            <motion.div
-              key="add-note-button"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 0, transition: { duration: 0 } }}
-              transition={{ duration: 0.2 }}
-              className="mt-2"
-            >
-              <Button
-                size="sm"
-                onClick={handleAddNote}
-                disabled={submittingNote}
-                className="font-normal"
+      {notesSupported ? (
+        <div className="mt-auto">
+          <textarea
+            placeholder={__("Add note...", "eventkoi-lite")}
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+            className="w-full border rounded-md p-2 text-sm resize-none placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring"
+            rows={3}
+            aria-label={__("Add order note", "eventkoi-lite")}
+          />
+          <AnimatePresence initial={false}>
+            {newNote.trim() && (
+              <motion.div
+                key="add-note-button"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 0, transition: { duration: 0 } }}
+                transition={{ duration: 0.2 }}
+                className="mt-2"
               >
-                {submittingNote
-                  ? __("Saving...", "eventkoi-lite")
-                  : __("Add note", "eventkoi-lite")}
-              </Button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+                <Button
+                  size="sm"
+                  onClick={handleAddNote}
+                  disabled={submittingNote}
+                  className="font-normal"
+                >
+                  {submittingNote
+                    ? __("Saving...", "eventkoi-lite")
+                    : __("Add note", "eventkoi-lite")}
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      ) : null}
     </div>
   );
 }

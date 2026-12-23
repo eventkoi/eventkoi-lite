@@ -22,6 +22,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Ticket_Order_Sync {
 
 	/**
+	 * Marks WooCommerce order notes that were written on the EventKoi order page.
+	 *
+	 * @var string
+	 */
+	const WC_ADMIN_NOTE_META = '_eventkoi_admin_note';
+
+	/**
 	 * Sync a completed order payload to the local ticket_orders table.
 	 *
 	 * Each order item with ticket_codes is expanded into one row per code.
@@ -493,6 +500,7 @@ class Ticket_Order_Sync {
 	private static function mark_refunded_ticket_rows( $table, array $refund_items, $order_id, $charge_id, $now ) {
 		global $wpdb;
 
+		// Unused tickets go first, so a guest who is already inside keeps theirs.
 		$marked = 0;
 
 		foreach ( $refund_items as $refund_item ) {
@@ -511,7 +519,7 @@ class Ticket_Order_Sync {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Select concrete seat rows to retire after itemized refund.
 				$row_ids = $wpdb->get_col(
 					$wpdb->prepare(
-						"SELECT id FROM {$table} WHERE ( order_id = %s OR order_id LIKE %s ) AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						"SELECT id FROM {$table} WHERE ( order_id = %s OR order_id LIKE %s ) AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY checked_in ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$order_id,
 						$wpdb->esc_like( $order_id ) . ':%',
 						$ticket_id,
@@ -522,7 +530,7 @@ class Ticket_Order_Sync {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Select concrete seat rows to retire after itemized refund.
 				$row_ids = $wpdb->get_col(
 					$wpdb->prepare(
-						"SELECT id FROM {$table} WHERE charge_id = %s AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						"SELECT id FROM {$table} WHERE charge_id = %s AND ticket_id = %d AND payment_status NOT IN ('archived', 'refunded') ORDER BY checked_in ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$charge_id,
 						$ticket_id,
 						$qty
@@ -911,6 +919,72 @@ class Ticket_Order_Sync {
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Build normalized WooCommerce order notes for the EventKoi order detail UI.
+	 *
+	 * @param int $wc_order_id WooCommerce order ID.
+	 * @return array
+	 */
+	public static function get_wc_order_notes_payload( $wc_order_id ) {
+		if ( ! function_exists( 'wc_get_order_notes' ) ) {
+			return array();
+		}
+
+		$notes = wc_get_order_notes(
+			array(
+				'order_id' => absint( $wc_order_id ),
+				'limit'    => 50,
+				'orderby'  => 'date_created',
+				'order'    => 'ASC',
+			)
+		);
+
+		$payload = array();
+		foreach ( (array) $notes as $note ) {
+			$date_created = isset( $note->date_created ) ? $note->date_created : null;
+			$created      = is_object( $date_created ) && method_exists( $date_created, 'getTimestamp' )
+				? gmdate( 'Y-m-d\TH:i:s\Z', $date_created->getTimestamp() )
+				: '';
+			$note_key     = ! empty( $note->customer_note ) ? 'customer_note' : 'system_note';
+			if ( ! empty( $note->id ) && get_comment_meta( absint( $note->id ), self::WC_ADMIN_NOTE_META, true ) ) {
+				$note_key = 'admin_note';
+			}
+			$payload[] = array(
+				'id'         => absint( $note->id ?? 0 ),
+				'note_key'   => $note_key,
+				'note_value' => wp_strip_all_tags( (string) ( $note->content ?? '' ) ),
+				'type'       => ! empty( $note->customer_note ) ? 'customer' : 'system',
+				'created_at' => $created,
+				'created'    => $created,
+			);
+		}
+
+		return $payload;
+	}
+
+	/**
+	 * Save a note written on the EventKoi order page as a private WooCommerce order note.
+	 *
+	 * @param int    $wc_order_id WooCommerce order ID.
+	 * @param string $note        Note text.
+	 * @return bool Whether the note was saved.
+	 */
+	public static function add_wc_admin_note( $wc_order_id, $note ) {
+		$wc_order = function_exists( 'wc_get_order' ) ? wc_get_order( absint( $wc_order_id ) ) : false;
+		if ( ! $wc_order || ! method_exists( $wc_order, 'add_order_note' ) ) {
+			return false;
+		}
+
+		$note_id = absint( $wc_order->add_order_note( $note, 0, true ) );
+		if ( ! $note_id ) {
+			return false;
+		}
+
+		update_comment_meta( $note_id, self::WC_ADMIN_NOTE_META, 1 );
+
+		return true;
 	}
 
 	/**

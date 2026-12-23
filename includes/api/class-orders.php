@@ -82,9 +82,20 @@ class Orders {
 			return new \WP_Error( 'invalid_request', __( 'Invalid request object.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
-		$order_id = absint( $request->get_param( 'order_id' ) );
+		$raw_id   = sanitize_text_field( (string) $request->get_param( 'order_id' ) );
+		$order_id = absint( $raw_id );
 		$note_key = sanitize_key( $request->get_param( 'note_key' ) );
-		$note     = $request->get_param( 'note' );
+		$note     = $request->get_param( 'note_value' ) ?? $request->get_param( 'note' );
+		$note     = is_scalar( $note ) ? sanitize_text_field( (string) $note ) : $note;
+
+		$wc_match = array();
+		if ( preg_match( '/^wc_(\d+)$/', $raw_id, $wc_match ) && ! empty( $note_key ) && is_string( $note ) && '' !== $note ) {
+			if ( ! \EventKoi\Core\Ticket_Order_Sync::add_wc_admin_note( (int) $wc_match[1], $note ) ) {
+				return new \WP_Error( 'order_not_found', __( 'Order not found.', 'eventkoi-lite' ), array( 'status' => 404 ) );
+			}
+
+			return rest_ensure_response( array( 'success' => true ) );
+		}
 
 		if ( empty( $order_id ) || empty( $note_key ) || ! isset( $note ) ) {
 			return new \WP_Error( 'missing_params', __( 'Missing required parameters.', 'eventkoi-lite' ), array( 'status' => 400 ) );

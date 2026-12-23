@@ -1108,6 +1108,16 @@ class WooCommerce_Checkout {
 		}
 
 		$items = array();
+		$names = array();
+		$order = method_exists( $refund, 'get_parent_id' ) ? wc_get_order( $refund->get_parent_id() ) : false;
+
+		if ( $order && method_exists( $order, 'get_meta' ) ) {
+			foreach ( (array) $order->get_meta( '_eventkoi_ticket_items' ) as $sold ) {
+				if ( is_array( $sold ) && ! empty( $sold['ticket_id'] ) ) {
+					$names[ absint( $sold['ticket_id'] ) ] = sanitize_text_field( (string) ( $sold['name'] ?? '' ) );
+				}
+			}
+		}
 
 		foreach ( (array) $refund->get_items( 'line_item' ) as $item ) {
 			if ( ! is_object( $item ) ) {
@@ -1123,6 +1133,7 @@ class WooCommerce_Checkout {
 
 			$items[] = array(
 				'ticket_id'          => $ticket_id,
+				'ticket_name'        => $names[ $ticket_id ] ?? '',
 				'quantity'           => $quantity,
 				'restock_tickets'    => true,
 				'retire_ticket_rows' => true,
@@ -1190,7 +1201,7 @@ class WooCommerce_Checkout {
 		}
 
 		$ek_status = $status_map[ $new_status ];
-		self::update_local_order_status( $wc_order_id, $ek_status );
+		self::update_local_order_status( $wc_order_id, $ek_status, 'refunded' === $old_status );
 
 		// Recount inventory when transitioning to or from a void status so
 		// quantity_sold stays accurate in both directions (e.g. completed →
@@ -1210,11 +1221,16 @@ class WooCommerce_Checkout {
 	/**
 	 * Update local EK ticket order payment_status for a WC order.
 	 *
-	 * @param int    $wc_order_id WC order ID.
-	 * @param string $status      New payment_status value.
+	 * Tickets refunded one by one keep that status, so moving the order to on
+	 * hold, cancelled or completed later never makes them valid again. They are
+	 * only restored when the whole order leaves the refunded status.
+	 *
+	 * @param int    $wc_order_id      WC order ID.
+	 * @param string $status           New payment_status value.
+	 * @param bool   $restore_refunded Whether refunded tickets follow the new status too.
 	 * @return int Number of rows updated.
 	 */
-	public static function update_local_order_status( $wc_order_id, $status ) {
+	public static function update_local_order_status( $wc_order_id, $status, $restore_refunded = false ) {
 		global $wpdb;
 
 		$base_id       = 'wc_' . absint( $wc_order_id );
@@ -1223,8 +1239,12 @@ class WooCommerce_Checkout {
 		$checkin_alive = in_array( $status, array( 'complete', 'completed', 'succeeded', 'paid', 'partially_refunded' ), true );
 		$updated_at    = gmdate( 'Y-m-d H:i:s' );
 		$sql           = $checkin_alive
-			? "UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE order_id = %s OR order_id LIKE %s"
-			: "UPDATE {$table} SET payment_status = %s, updated_at = %s, checked_in = 0, checked_in_at = NULL WHERE order_id = %s OR order_id LIKE %s";
+			? "UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s )"
+			: "UPDATE {$table} SET payment_status = %s, updated_at = %s, checked_in = 0, checked_in_at = NULL WHERE ( order_id = %s OR order_id LIKE %s )";
+
+		if ( 'refunded' !== $status && ! $restore_refunded ) {
+			$sql .= " AND payment_status <> 'refunded' AND NOT ( payment_status = 'archived' AND COALESCE( archived_prev_status, '' ) = 'refunded' )";
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$updated = $wpdb->query(
