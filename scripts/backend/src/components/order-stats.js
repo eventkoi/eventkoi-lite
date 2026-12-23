@@ -166,7 +166,7 @@ export function OrderStats({ timeRange, onTimeRangeChange }) {
 
   return (
     <div className="rounded-2xl border bg-card text-sm text-card-foreground shadow-sm w-full overflow-x-auto py-3 flex flex-col xl:flex-row gap-4">
-      <div className="min-w-[180px] flex items-center pl-4">
+      <div className="min-w-[180px] flex items-center px-4 xl:pr-0">
         <Select value={timeRange} onValueChange={onTimeRangeChange}>
           <SelectTrigger aria-label={__("Date range", "eventkoi-lite")} className="w-full sm:w-[200px] h-10 text-sm font-normal gap-2 [&>span]:line-clamp-none">
             <Calendar aria-hidden="true" className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
