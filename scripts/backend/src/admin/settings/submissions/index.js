@@ -78,7 +78,7 @@ export function SettingsSubmissions() {
                   </Label>
                   <div className="text-sm text-muted-foreground">
                     {__(
-                      "When ON, submitted events go live immediately. When OFF, they are held as Pending Review until an admin approves them.",
+                      "Submitted events go live immediately. When this is off, they wait as Pending review until an admin approves them.",
                       "eventkoi-lite"
                     )}
                   </div>
@@ -95,7 +95,7 @@ export function SettingsSubmissions() {
                   </Label>
                   <div className="text-sm text-muted-foreground">
                     {__(
-                      "When ON, the submission form shows a Recurring section (daily/weekly/monthly/yearly with end conditions). When OFF, only single events can be submitted.",
+                      "The submission form shows a Recurring section (daily, weekly, monthly or yearly, with an end). When this is off, only single events can be submitted.",
                       "eventkoi-lite"
                     )}
                   </div>

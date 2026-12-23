@@ -272,12 +272,15 @@ function StepPopover({ step, def, demoId, onClose, onBack, onNext }) {
   const popRef = useRef(null);
   const selector = def.anchor ? def.anchor(demoId) : null;
   const position = usePlacement(selector, def.placement, !!def.highlight, popRef);
+  const isLive =
+    def.published && document.querySelector(`${selector}[data-ek-published]`);
+  const shown = isLive ? { ...def, ...def.published } : def;
 
   return (
     <Popover
       ref={popRef}
       step={step}
-      def={def}
+      def={shown}
       position={position}
       onClose={onClose}
       onBack={onBack}

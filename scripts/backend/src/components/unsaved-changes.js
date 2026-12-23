@@ -23,15 +23,28 @@ function useAppBounds(active) {
       // Take the menu row's own height, so the cards below keep their gap.
       const menu = app.querySelector('header[data-ek-tour="app-header"]');
       const menuHeight = menu ? menu.getBoundingClientRect().height : 0;
-      setBounds({ left: rect.left, width: rect.width, height: menuHeight });
+      // On phones the WordPress toolbar scrolls away: follow it to the top.
+      const bar = document.getElementById("wpadminbar");
+      const top = Math.max(0, bar?.getBoundingClientRect().bottom || 0);
+      setBounds((prev) =>
+        prev &&
+        prev.left === rect.left &&
+        prev.width === rect.width &&
+        prev.height === menuHeight &&
+        prev.top === top
+          ? prev
+          : { left: rect.left, width: rect.width, height: menuHeight, top }
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(app);
     window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
     };
   }, [active]);
 
@@ -68,24 +81,24 @@ export function SaveBar({ show, saving = false, onSave, onDiscard }) {
       role="region"
       aria-label={__("Unsaved changes", "eventkoi-lite")}
       style={{
-        top: "var(--wp-admin--admin-bar--height, 32px)",
+        top: bounds.top,
         left: bounds.left,
         width: bounds.width,
         height: Math.max(48, Math.round(bounds.height) || 56),
       }}
-      className="eventkoi-admin fixed z-[45] flex items-center gap-6 border-b bg-muted px-4 text-sm shadow-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2"
+      className="eventkoi-admin fixed z-[45] flex items-center gap-3 md:gap-6 border-b bg-muted px-4 text-sm shadow-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2"
     >
-      <div className="flex shrink-0 items-center">
+      <div className="hidden shrink-0 items-center sm:flex">
         <LogoIcon />
       </div>
       <p className="min-w-0 truncate text-sm font-medium text-foreground" aria-live="polite">
         {__("Unsaved changes", "eventkoi-lite")}
       </p>
       <div className="ms-auto flex shrink-0 items-center gap-1 md:gap-2">
-        <Button type="button" variant="ghost" className="h-8" onClick={onDiscard} disabled={saving}>
+        <Button type="button" variant="ghost" className="h-8 px-3 md:px-4" onClick={onDiscard} disabled={saving}>
           {__("Discard", "eventkoi-lite")}
         </Button>
-        <Button type="button" className="h-8" onClick={onSave} disabled={saving}>
+        <Button type="button" className="h-8 px-3 md:px-4" onClick={onSave} disabled={saving}>
           {saving ? (
             <span className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

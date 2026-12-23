@@ -95,14 +95,14 @@ export function SettingsGoogleMaps({ settings, setSettings }) {
     <Box>
       <div className="grid w-full">
         <Panel variant="header" className="gap-1">
-          <Heading level={3}>{__("Google maps", "eventkoi-lite")}</Heading>
+          <Heading level={3}>{__("Google Maps", "eventkoi-lite")}</Heading>
         </Panel>
 <Panel className="gap-8 pt-2">
-          <Alert className="flex items-center gap-x-4 bg-gray-50 border-border">
+          <Alert className="flex flex-wrap items-center gap-x-4 gap-y-3 bg-gray-50 border-border">
             <div className="shrink-0">
               <Info aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
             </div>
-            <AlertDescription className="flex-1">
+            <AlertDescription className="flex-1 basis-[200px]">
               {__(
                 "You need an API key from Google to integrate Google Maps.",
                 "eventkoi-lite"

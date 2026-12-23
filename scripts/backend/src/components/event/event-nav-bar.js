@@ -13,6 +13,7 @@ import {
   getEventDateError,
   getInstanceDateError,
 } from "@/lib/event-date-errors";
+import { listAddress } from "@/lib/list-address";
 import { showToast, showToastError } from "@/lib/toast";
 import { tourEventSaved, tourHandlePreview } from "@/tour/store";
 import apiRequest from "@wordpress/api-fetch";
@@ -115,11 +116,11 @@ export function EventNavBar() {
       });
 
       markSaved?.();
-      showToast({ message: __("Instance updated!", "eventkoi-lite") });
+      showToast({ message: __("Single date updated.", "eventkoi-lite") });
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 3000);
     } catch (err) {
-      showToast({ message: __("Failed to save instance.", "eventkoi-lite") });
+      showToastError(__("Could not save this date. Please try again.", "eventkoi-lite"));
     } finally {
       setSaving(false);
     }
@@ -139,7 +140,13 @@ export function EventNavBar() {
       setTimeout(() => setJustSaved(false), 3000);
       return response;
     } catch (error) {
-      showToast({ message: __("Failed to save. Please try again.", "eventkoi-lite") });
+      showToastError(
+        path === "delete_event"
+          ? __("Could not move the event to trash. Please try again.", "eventkoi-lite")
+          : path === "duplicate_event"
+          ? __("Could not duplicate the event. Please try again.", "eventkoi-lite")
+          : __("Could not save the event. Please try again.", "eventkoi-lite")
+      );
       throw error;
     } finally {
       setSaving(false);
@@ -150,7 +157,7 @@ export function EventNavBar() {
     const trimmedTitle = (event?.title || "").trim();
     if (!trimmedTitle || "Untitled event" === trimmedTitle) {
       setNameError?.(true);
-      showToast({ message: __("Please enter an event name.", "eventkoi-lite") });
+      showToastError(__("Please enter an event name.", "eventkoi-lite"));
       const nameField = document.getElementById("event-name");
       if (nameField) {
         nameField.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -175,7 +182,7 @@ export function EventNavBar() {
     try {
       await runBeforeSave?.();
     } catch (error) {
-      showToast({ message: __("Failed to save tickets. Please try again.", "eventkoi-lite") });
+      showToastError(__("Could not save the tickets. Please try again.", "eventkoi-lite"));
       if (status === "publish") {
         setIsPublishing?.(false);
         setDisableAutoSave?.(false);
@@ -220,7 +227,7 @@ export function EventNavBar() {
 
   const trashEvent = async () => {
     await handleAction("delete_event", { event_id: event?.id });
-    navigate("/events");
+    navigate(listAddress("/events"));
   };
 
   const duplicateEvent = async () => {
@@ -325,6 +332,7 @@ export function EventNavBar() {
               disabled={isDisabled}
               onClick={() => saveEvent("publish")}
               data-ek-tour="publish"
+              data-ek-published={event?.wp_status === "publish" ? "" : undefined}
             >
               {saving ? (
                 <span className="flex items-center gap-2">

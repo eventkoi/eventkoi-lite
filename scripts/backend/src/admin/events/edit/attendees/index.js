@@ -21,6 +21,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -259,8 +260,7 @@ function BulkRsvpActions({ table, onComplete }) {
   );
 }
 
-function EditGuestDialog({ guest, onSaved, children }) {
-  const [open, setOpen] = useState(false);
+function EditGuestDialog({ guest, onSaved, open, onOpenChange: setOpen }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -294,7 +294,6 @@ function EditGuestDialog({ guest, onSaved, children }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle>{__("Edit guest", "eventkoi-lite")}</DialogTitle>
@@ -317,14 +316,14 @@ function EditGuestDialog({ guest, onSaved, children }) {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>
               {__("Cancel", "eventkoi-lite")}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? __("Saving...", "eventkoi-lite") : __("Save", "eventkoi-lite")}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
@@ -332,6 +331,7 @@ function EditGuestDialog({ guest, onSaved, children }) {
 }
 
 function RowGuestActions({ guest, onComplete }) {
+  const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const removeGuest = async () => {
@@ -352,6 +352,12 @@ function RowGuestActions({ guest, onComplete }) {
 
   return (
     <>
+      <EditGuestDialog
+        guest={guest}
+        onSaved={onComplete}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -364,11 +370,9 @@ function RowGuestActions({ guest, onComplete }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[180px]">
-          <EditGuestDialog guest={guest} onSaved={onComplete}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              {__("Edit guest", "eventkoi-lite")}
-            </DropdownMenuItem>
-          </EditGuestDialog>
+          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+            {__("Edit guest", "eventkoi-lite")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => setConfirmOpen(true)}
             className="text-destructive focus:text-destructive"
@@ -697,34 +701,31 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <span className="text-sm font-medium">
-              {__("Name", "eventkoi-lite")}
-            </span>
+            <Label htmlFor="ek-add-attendee-name">{__("Name", "eventkoi-lite")}</Label>
             <Input
+              id="ek-add-attendee-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={__("Attendee name", "eventkoi-lite")}
             />
           </div>
           <div className="grid gap-1.5">
-            <span className="text-sm font-medium">
-              {__("Email (optional)", "eventkoi-lite")}
-            </span>
+            <Label htmlFor="ek-add-attendee-email">{__("Email (optional)", "eventkoi-lite")}</Label>
             <Input
               type="email"
+              id="ek-add-attendee-email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
             />
           </div>
           <div className="grid gap-1.5">
-            <span className="text-sm font-medium">
-              {__("Quantity", "eventkoi-lite")}
-            </span>
+            <Label htmlFor="ek-add-attendee-quantity">{__("Quantity", "eventkoi-lite")}</Label>
             <Input
               type="number"
               min={1}
               max={100}
+              id="ek-add-attendee-quantity"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               className="w-24"
@@ -755,7 +756,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
               "eventkoi-lite"
             )}
           </p>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setOpen(false)}
@@ -776,7 +777,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
                 __("Add attendee", "eventkoi-lite")
               )}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
@@ -784,6 +785,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
 }
 
 function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSaved }) {
+  const [editOpen, setEditOpen] = useState(false);
   const canResend = !!orderId && isCompletedOrderStatus(paymentStatus);
 
   const handleResendConfirmation = async () => {
@@ -871,6 +873,15 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
   };
 
   return (
+    <>
+      {row ? (
+        <EditAttendeeDialog
+          row={row}
+          onSaved={onAttendeeSaved}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+        />
+      ) : null}
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
@@ -884,11 +895,9 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[190px]">
         {row ? (
-          <EditAttendeeDialog row={row} onSaved={onAttendeeSaved}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              {__("Edit attendee", "eventkoi-lite")}
-            </DropdownMenuItem>
-          </EditAttendeeDialog>
+          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+            {__("Edit attendee", "eventkoi-lite")}
+          </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
           onClick={handleResendConfirmation}
@@ -905,6 +914,7 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }
 
@@ -972,8 +982,7 @@ function CheckinCountInput({ row, onSave, disabled = false }) {
   );
 }
 
-function EditAttendeeDialog({ row, onSaved, children }) {
-  const [open, setOpen] = useState(false);
+function EditAttendeeDialog({ row, onSaved, open, onOpenChange: setOpen }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -1011,7 +1020,6 @@ function EditAttendeeDialog({ row, onSaved, children }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle>{__("Edit attendee", "eventkoi-lite")}</DialogTitle>
@@ -1044,14 +1052,14 @@ function EditAttendeeDialog({ row, onSaved, children }) {
               placeholder={row?.customer_email || ""}
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>
               {__("Cancel", "eventkoi-lite")}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? __("Saving...", "eventkoi-lite") : __("Save", "eventkoi-lite")}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

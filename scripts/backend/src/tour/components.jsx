@@ -51,7 +51,7 @@ function sheetOrPosition(position) {
 }
 
 // Phones and small tablets, where WordPress collapses its admin menu.
-const SMALL_SCREEN = "(max-width: 782px)";
+const SMALL_SCREEN = "(max-width: 1100px)";
 
 function useSmallScreen() {
   const query = () =>

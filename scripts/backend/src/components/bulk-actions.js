@@ -15,7 +15,7 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { showToast, showToastError } from "@/lib/toast";
 
-import { EllipsisVertical } from "lucide-react";
+import { Copy, EllipsisVertical, Undo2 } from "lucide-react";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { useState } from "react";
 
@@ -239,8 +239,17 @@ export function BulkActions({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        icon={confirmAction === "remove" ? "delete" : "default"}
-        tone={confirmAction === "duplicate" ? "default" : "destructive"}
+        icon={
+          {
+            duplicate: <Copy className="h-5 w-5 text-foreground" aria-hidden="true" />,
+            restore: <Undo2 className="h-5 w-5 text-foreground" aria-hidden="true" />,
+          }[confirmAction] || "delete"
+        }
+        tone={
+          ["duplicate", "restore"].includes(confirmAction)
+            ? "default"
+            : "destructive"
+        }
         title={
           confirmAction === "remove"
             ? __("Delete permanently?", "eventkoi-lite")

@@ -94,7 +94,7 @@ export function CalendarName({ calendar, setCalendar }) {
       </div>
       {error && (
         <p className="w-full text-xs text-[#d13d3d]">
-          {__("Calendar name cannot be blank", "eventkoi-lite")}
+          {__("Please enter a calendar name.", "eventkoi-lite")}
         </p>
       )}
     </Panel>

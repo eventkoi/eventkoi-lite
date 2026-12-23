@@ -507,8 +507,11 @@ class Calendar {
 		$last_id = wp_update_term( $id, 'event_cal', $args );
 
 		if ( is_wp_error( $last_id ) ) {
-			$result = array(
-				'error' => html_entity_decode( $last_id->get_error_message() ),
+			$is_taken = 'duplicate_term_slug' === $last_id->get_error_code();
+			$result   = array(
+				'error' => $is_taken
+					? __( 'This slug is already used by another calendar.', 'eventkoi-lite' )
+					: html_entity_decode( $last_id->get_error_message() ),
 			);
 			return $result;
 		}

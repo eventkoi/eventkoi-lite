@@ -1,6 +1,7 @@
 import { Heading } from "@/components/heading";
 import { Button } from "@/components/ui/button";
 import { useEventEditContext } from "@/hooks/EventEditContext";
+import { listAddress } from "@/lib/list-address";
 import { __ } from "@wordpress/i18n";
 import { ChevronLeft } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -19,7 +20,7 @@ export function EventNavBack() {
     ? __("Edit event", "eventkoi-lite")
     : __("Add event", "eventkoi-lite");
 
-  const backTo = isEditingInstance ? `/events/${event?.id}/instances` : "/events";
+  const backTo = isEditingInstance ? `/events/${event?.id}/instances` : listAddress("/events");
   const backLabel = isEditingInstance
     ? __("Back to recurring instances", "eventkoi-lite")
     : __("Back to all events", "eventkoi-lite");

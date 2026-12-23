@@ -1,7 +1,7 @@
 // src/admin/tickets/orders/index.js
 import { DataTable } from "@/components/data-table";
 import { Heading } from "@/components/heading";
-import { OrderStats, getDateRange } from "@/components/order-stats";
+import { OrderStats, TIME_RANGES, getDateRange } from "@/components/order-stats";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
 import { createOrderColumns } from "@/lib/order-table-columns";
@@ -92,8 +92,18 @@ export function Orders() {
   const [data, setData] = useState([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [timeRange, setTimeRange] = useState("all");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const timeRange = TIME_RANGES.some(
+    (range) => range.value === searchParams.get("range")
+  )
+    ? searchParams.get("range")
+    : "all";
+  const setTimeRange = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === "all") next.delete("range");
+    else next.set("range", value);
+    setSearchParams(next, { replace: true });
+  };
   const queryStatus = searchParams.get("status") || "all";
   const dateRange = useMemo(() => getDateRange(timeRange), [timeRange]);
   const columns = useMemo(
@@ -221,6 +231,7 @@ export function Orders() {
       ) : (
         <DataTable
           label={__("Ticket sales", "eventkoi-lite")}
+          keepInAddress
           data={filteredData}
           columns={columns}
           empty={queryStatus === "archived" ? __("No archived orders found.", "eventkoi-lite") : __("No orders found.", "eventkoi-lite")}

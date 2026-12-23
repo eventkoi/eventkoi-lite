@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { rememberList } from "@/lib/list-address";
 import { __ } from "@wordpress/i18n";
 import { createRoot } from "react-dom/client";
 import {
@@ -110,6 +111,9 @@ function getRouteTitle(pathname) {
 function AdminLayout() {
   const location = useLocation();
   useRouteFocus(location.pathname);
+  useEffect(() => {
+    rememberList(location.pathname, location.search);
+  }, [location.pathname, location.search]);
   const { width } = useWindowDimensions();
   const ticketsEnabled = !!window?.eventkoi_params?.tickets_feature_enabled;
 

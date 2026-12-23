@@ -147,12 +147,7 @@ export function DateWithRange() {
             id="date"
             variant={"outline"}
             className={cn(
-              date && date.from
-                ? date.to
-                  ? "w-[250px]"
-                  : "w-[150px]"
-                : "w-auto",
-              "justify-start text-left font-normal",
+              "w-full sm:w-auto justify-start text-left font-normal",
               !date && "text-muted-foreground"
             )}
           >
@@ -172,6 +167,7 @@ export function DateWithRange() {
           </Button>
         </PopoverTrigger>
         <PopoverContent
+          aria-label={__("Date range", "eventkoi-lite")}
           className="w-auto p-0"
           align={isMobile ? "start" : "end"}
         >

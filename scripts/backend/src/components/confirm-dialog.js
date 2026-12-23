@@ -56,7 +56,7 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
-        className="max-w-[320px] rounded-xl p-6 gap-0"
+        className="max-w-[368px] rounded-xl p-6 gap-0"
         onOpenAutoFocus={() => {
           openerRef.current = document.activeElement;
         }}
@@ -68,7 +68,7 @@ export function ConfirmDialog({
           }
         }}
       >
-        <AlertDialogHeader className="text-center gap-2">
+        <AlertDialogHeader className="text-center sm:text-center gap-2">
           {iconEl && (
             <div
               className={

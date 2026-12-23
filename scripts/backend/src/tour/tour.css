@@ -693,6 +693,10 @@ body:has(#eventkoi-tour-root .ek-tour-help) [data-sonner-toaster][data-y-positio
   bottom: 222px !important;
 }
 
+body:has(#eventkoi-tour-root .ek-tour-help-pill) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 64px !important;
+}
+
 #eventkoi-tour-root .ek-tour-title:focus {
   outline: none;
 }

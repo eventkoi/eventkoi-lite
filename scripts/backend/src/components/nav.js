@@ -69,7 +69,7 @@ export function Nav({ isEvent = false, isCalendar = false }) {
         </div>
 
         {/* Desktop right links */}
-        <div className="hidden md:flex ml-auto items-center gap-2">
+        <div className="hidden md:flex ml-auto items-center lg:gap-2 whitespace-nowrap">
           <a
             href="https://eventkoi.com/docs/"
             target="_blank"

@@ -104,7 +104,7 @@ export function SettingsPermissions() {
               </div>
 
               <div className="grid gap-4 content-start">
-                <Label>{__("Grant this user access to:", "eventkoi-lite")}</Label>
+                <Label>{__("Grant this role access to:", "eventkoi-lite")}</Label>
                 <div className="grid gap-5">
                   {groups.map(([groupKey, group]) => (
                     <div key={groupKey} className="space-y-2">

@@ -97,7 +97,7 @@ export function DataTable({
     kept.get("search") ? [{ id: searchColumn, value: kept.get("search") }] : []
   );
   const [columnVisibility, setColumnVisibility] = useState({});
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [rowSelection, setRowSelection] = useState({});
 
   const table = useReactTable({
     data,
@@ -185,10 +185,7 @@ export function DataTable({
   // Screen readers hear how many rows a search found, once typing pauses.
   const [searched, setSearched] = useState(null);
   const [searchNote, setSearchNote] = useState("");
-  const foundCount =
-    typeof totalCount === "number"
-      ? totalCount
-      : table.getFilteredRowModel().rows.length;
+  const foundCount = table.getFilteredRowModel().rows.length;
 
   useEffect(() => {
     if (searched === null || isLoading) return undefined;
@@ -298,7 +295,7 @@ export function DataTable({
           <div className="ek-tb-row2b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
             {!hideBottomBar && (
               <div className="ek-tb-count text-sm text-muted-foreground">
-                <TableSelectedRows table={table} compact={compact} />
+                <TableSelectedRows table={table} compact={compact} isLoading={isLoading} />
               </div>
             )}
             {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
@@ -318,7 +315,7 @@ export function DataTable({
                 statusFilters={statusFilters}
                 base={base}
                 data={data}
-                counts={statusCounts}
+                counts={isLoading && !data?.length ? undefined : statusCounts}
               />
             </div>
           )}
@@ -336,13 +333,13 @@ export function DataTable({
                   statusFilters={statusFilters}
                   base={base}
                   data={data}
-                  counts={statusCounts}
+                  counts={isLoading && !data?.length ? undefined : statusCounts}
                 />
               </div>
             )}
             {!hideBottomBar && (
               <div className="ek-tb-count text-sm text-muted-foreground">
-                <TableSelectedRows table={table} compact={compact} />
+                <TableSelectedRows table={table} compact={compact} isLoading={isLoading} />
               </div>
             )}
           </div>
@@ -513,7 +510,7 @@ export function DataTable({
         <div className="ek-tb-foot flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0">
           <div className="ek-tb-foot-count text-sm text-muted-foreground">
             {!hideBottomSelected && (
-              <TableSelectedRows table={table} compact={compact} />
+              <TableSelectedRows table={table} compact={compact} isLoading={isLoading} />
             )}
           </div>
           <div className="ek-tb-foot-right flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-12 text-foreground">

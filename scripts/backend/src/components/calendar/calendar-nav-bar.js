@@ -68,8 +68,11 @@ export function CalendarNavBar({
           showToastError(response.error);
         }
       })
-      .catch((error) => {
+      .catch(() => {
         setSaving(false);
+        showToastError(
+          __("Could not save the calendar. Please try again.", "eventkoi-lite")
+        );
       });
   };
 

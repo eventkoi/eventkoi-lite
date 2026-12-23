@@ -2631,15 +2631,21 @@ class Event {
 	 * @return string
 	 */
 	public static function get_modified_date( $gmt = true ) {
-		$date = '';
+		$date     = '';
+		$modified = self::$event->post_modified_gmt ?? '';
 
-		if ( ! empty( self::$event->post_modified_gmt ) && strtotime( self::$event->post_modified_gmt ) > 0 ) {
+		// WordPress leaves the UTC date empty on a post first saved as pending.
+		if ( ( ! $modified || '0000-00-00 00:00:00' === $modified ) && ! empty( self::$event->post_modified ) ) {
+			$modified = get_gmt_from_date( self::$event->post_modified );
+		}
+
+		if ( $modified && strtotime( $modified ) > 0 ) {
 			if ( $gmt ) {
 				// Return as ISO 8601 UTC with Z suffix.
-				$date = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( self::$event->post_modified_gmt ) );
+				$date = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $modified ) );
 			} else {
 				// Convert GMT to site timezone and return as local ISO 8601.
-				$local = get_date_from_gmt( self::$event->post_modified_gmt, 'Y-m-d H:i:s' );
+				$local = get_date_from_gmt( $modified, 'Y-m-d H:i:s' );
 				$date  = date_i18n( 'Y-m-d\TH:i:s', strtotime( $local ) );
 			}
 		}

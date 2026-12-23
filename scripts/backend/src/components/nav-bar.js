@@ -26,7 +26,7 @@ export function Navbar({ tabs, isSub, asDiv, ariaLabel, onNavigate }) {
       {...(!asDiv && ariaLabel ? { "aria-label": ariaLabel } : {})}
       className={cn(
         // Desktop: row layout | Mobile: column layout
-        "flex flex-col md:flex-row text-sm gap-3 md:gap-10 items-start md:items-center"
+        "flex flex-col md:flex-row text-sm gap-3 md:gap-5 lg:gap-10 items-start md:items-center"
       )}
     >
       {tabs.map((item, i) => {
@@ -38,7 +38,7 @@ export function Navbar({ tabs, isSub, asDiv, ariaLabel, onNavigate }) {
             onClick={onNavigate}
             {...(current ? { "aria-current": "page" } : {})}
             className={cn(
-              "flex items-center",
+              "flex items-center whitespace-nowrap",
               current ? "text-foreground" : "text-muted-foreground",
               current &&
                 "relative after:absolute after:bg-foreground after:w-full after:-bottom-[1px] md:after:-bottom-[14px] after:left-[0px] after:h-[2px]",
