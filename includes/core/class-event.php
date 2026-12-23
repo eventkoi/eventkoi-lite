@@ -5995,7 +5995,7 @@ class Event {
 	 * Wrap datetime markup with data attributes for client-side timezone conversion.
 	 *
 	 * @param string $line Rendered HTML string.
-	 * @param int    $start_ts Start timestamp.
+	 * @param int|string $start_ts Start timestamp, empty when the date cannot be read.
 	 * @param int    $end_ts End timestamp.
 	 * @param string $timezone Timezone string.
 	 * @param bool   $is_all_day Whether the event is all-day.

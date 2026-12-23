@@ -629,7 +629,9 @@ class Rsvps {
 				return new WP_Error( 'eventkoi_rsvp_missing_instance', __( 'Missing event instance.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 			}
 
-			$instance_ts = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+			if ( ! $instance_ts ) {
+				$instance_ts = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+			}
 
 			// Selected-date events (including single-package) keep their dates in
 			// event_days, not start_timestamp, so fall back to the first day. This

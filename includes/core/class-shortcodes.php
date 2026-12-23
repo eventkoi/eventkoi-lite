@@ -611,6 +611,16 @@ class Shortcodes {
 			}
 		}
 
+		// A recurring event made with EventKoi Pro has no single date to RSVP for
+		// here. People opening their own RSVP link still get their form.
+		if (
+			0 === $instance_ts
+			&& 'recurring' === get_post_meta( $event_id, 'date_type', true )
+			&& empty( $_GET['eventkoi_rsvp'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		) {
+			return '';
+		}
+
 		Scripts::enqueue_frontend_assets();
 
 		$attrs = sprintf(
