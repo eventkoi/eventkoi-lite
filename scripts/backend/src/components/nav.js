@@ -96,7 +96,11 @@ export function Nav({ isEvent = false, isCalendar = false }) {
       {/* Mobile menu content */}
       {open && (
         <div id="eventkoi-mobile-menu" className="md:hidden mt-4 space-y-4">
-          <Navbar tabs={mainTabs} ariaLabel={__("Main navigation", "eventkoi-lite")} />
+          <Navbar
+            tabs={mainTabs}
+            ariaLabel={__("Main navigation", "eventkoi-lite")}
+            onNavigate={() => setOpen(false)}
+          />
           <div className="flex flex-col gap-2 pt-4 border-t">
             <a
               href="https://eventkoi.com/docs/"

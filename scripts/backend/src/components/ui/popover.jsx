@@ -9,6 +9,15 @@ const Popover = PopoverPrimitive.Root;
 const PopoverTrigger = PopoverPrimitive.Trigger;
 const PopoverAnchor = PopoverPrimitive.Anchor;
 
+// The WordPress menu sits above our pop-ups, so keep them out from under it.
+const getMenuPadding = () => {
+  const menu = document.getElementById("adminmenuwrap")?.getBoundingClientRect();
+  if (!menu?.width) return 0;
+  return document.documentElement.dir === "rtl"
+    ? { right: Math.max(0, window.innerWidth - menu.left) + 8 }
+    : { left: Math.max(0, menu.right) + 8 };
+};
+
 const PopoverContent = React.forwardRef(
   ({ className, align = "center", sideOffset = 4, ...props }, ref) => {
     // 🔑 Look up the container when rendering, not at import
@@ -23,6 +32,7 @@ const PopoverContent = React.forwardRef(
           ref={ref}
           align={align}
           sideOffset={sideOffset}
+          collisionPadding={getMenuPadding()}
           className={cn(
             "z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none " +
               "data-[state=open]:animate-in data-[state=closed]:animate-out " +

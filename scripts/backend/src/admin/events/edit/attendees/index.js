@@ -1704,7 +1704,11 @@ export function EventEditAttendees() {
       },
       {
         accessorKey: "name",
-        header: ({ column }) => <SortButton title={__("Name", "eventkoi-lite")} column={column} />,
+        header: ({ column }) => (
+          <div className="min-w-[220px]">
+            <SortButton title={__("Name", "eventkoi-lite")} column={column} />
+          </div>
+        ),
         cell: ({ row }) => {
           const isGuest = !!row.original.is_guest;
           const guestCount = Array.isArray(row.original.guest_rows)

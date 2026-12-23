@@ -269,9 +269,9 @@ export function EventEditSalesHistory() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-card text-sm text-card-foreground shadow-sm w-full overflow-x-auto py-3 flex flex-col sm:flex-row gap-4">
+      <div className="rounded-lg border bg-card text-sm text-card-foreground shadow-sm w-full overflow-x-auto py-3 flex flex-col xl:flex-row gap-4">
         <div className="min-w-[16px]"></div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 grow gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 grow px-4 xl:pl-0 gap-4">
           <Stat
             className="border-l-0 pl-0"
             line1={__("Total orders", "eventkoi-lite")}
@@ -328,6 +328,7 @@ export function EventEditSalesHistory() {
             }
           />
           <Stat
+            className="max-sm:border-l-0 max-sm:pl-0"
             line1={__("Tickets sold", "eventkoi-lite")}
             line2={
               statsLoading ? (

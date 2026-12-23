@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
-export function Navbar({ tabs, isSub, asDiv, ariaLabel }) {
+export function Navbar({ tabs, isSub, asDiv, ariaLabel, onNavigate }) {
   const location = useLocation();
 
   const parent = location.pathname?.split("/");
@@ -35,6 +35,7 @@ export function Navbar({ tabs, isSub, asDiv, ariaLabel }) {
         const link = (
           <Link
             to={item.href}
+            onClick={onNavigate}
             {...(current ? { "aria-current": "page" } : {})}
             className={cn(
               "flex items-center",

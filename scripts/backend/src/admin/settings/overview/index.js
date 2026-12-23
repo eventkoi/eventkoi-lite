@@ -696,7 +696,7 @@ export function SettingsOverview() {
           <Panel className="gap-8 pt-2">
             <div className="grid gap-4">
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="grid gap-2">
+                <div className="grid min-w-0 gap-2">
                   <Label htmlFor="event-url-base">{__("Event base", "eventkoi-lite")}</Label>
                   <Input
                     id="event-url-base"
@@ -707,14 +707,14 @@ export function SettingsOverview() {
                     className="max-w-[360px]"
                     disabled={isSaving}
                   />
-                  <div className="text-muted-foreground text-sm">
+                  <div className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
                     {`${eventkoi_params.site_url}/${cleanPermalinkBase(
                       eventBase,
                       "event"
                     )}/sample-event/`}
                   </div>
                 </div>
-                <div className="grid gap-2">
+                <div className="grid min-w-0 gap-2">
                   <Label htmlFor="calendar-url-base">
                     {__("Calendar base", "eventkoi-lite")}
                   </Label>
@@ -727,7 +727,7 @@ export function SettingsOverview() {
                     className="max-w-[360px]"
                     disabled={isSaving}
                   />
-                  <div className="text-muted-foreground text-sm">
+                  <div className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
                     {`${eventkoi_params.site_url}/${cleanPermalinkBase(
                       calendarBase,
                       "calendar"

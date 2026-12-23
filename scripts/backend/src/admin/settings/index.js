@@ -40,7 +40,7 @@ export function Settings() {
         <div
           className={cn(
             "w-full mx-auto items-start gap-6",
-            "grid grid-cols-1 md:grid-cols-[180px_1fr]"
+            "grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)]"
           )}
         >
           <SettingsTabs
@@ -48,7 +48,7 @@ export function Settings() {
             setSettings={setSettings}
             location={location}
           />
-          <div className="grid">
+          <div className="grid min-w-0 grid-cols-1">
             {settings ? (
               <Outlet context={contextValue} />
             ) : (

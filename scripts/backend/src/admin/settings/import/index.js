@@ -271,9 +271,9 @@ export function SettingsImport() {
   const tecDone = tecResult?.imported > 0;
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 grid-cols-1 gap-8">
       <Box>
-        <div className="grid w-full">
+        <div className="grid w-full grid-cols-1">
           <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Import events", "eventkoi-lite")}</Heading>
             <p className="text-sm text-muted-foreground">
@@ -376,7 +376,7 @@ function IntegrationCard({
           {icon}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">{name}</p>
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">{name}</p>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {description}
           </p>
@@ -581,7 +581,7 @@ function ICSImportCard({
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">
             {__("ICS / iCal File", "eventkoi-lite")}
           </p>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -643,7 +643,7 @@ function URLImportCard({ onOpen }) {
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">
             {__("Import from URL", "eventkoi-lite")}
           </p>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
