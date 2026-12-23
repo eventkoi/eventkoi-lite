@@ -1,5 +1,5 @@
 // components/order/OrderSummary.jsx
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, withCurrencyCode } from "@/lib/utils";
 import { __, sprintf } from "@wordpress/i18n";
 
 export function OrderSummary({ order }) {
@@ -134,19 +134,16 @@ export function OrderSummary({ order }) {
     }
   };
   const formatCurrencyWithCode = (amount, currency) => {
-    const code = String(currency || "USD").toUpperCase();
-    return `${formatCurrencyExact(amount, currency)} ${code}`;
+    return withCurrencyCode(formatCurrencyExact(amount, currency), currency);
   };
   const formatDeductionCurrencyWithCode = (amount, currency) => {
-    const code = String(currency || "USD").toUpperCase();
     const absolute = Math.abs(Number(amount || 0));
-    return `- ${formatCurrencyExact(absolute, currency)} ${code}`;
+    return `- ${withCurrencyCode(formatCurrencyExact(absolute, currency), currency)}`;
   };
   const formatSignedCurrencyWithCode = (amount, currency) => {
-    const code = String(currency || "USD").toUpperCase();
     const numeric = Number(amount || 0);
     const absolute = Math.abs(numeric);
-    const formatted = `${formatCurrencyExact(absolute, currency)} ${code}`;
+    const formatted = withCurrencyCode(formatCurrencyExact(absolute, currency), currency);
     return numeric < 0 ? `- ${formatted}` : formatted;
   };
 

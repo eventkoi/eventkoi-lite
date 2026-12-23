@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Wrapper } from "@/components/wrapper";
 import { useOrder } from "@/hooks/useOrder";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, withCurrencyCode } from "@/lib/utils";
 import { showStaticToast, showToastError } from "@/lib/toast";
 import { __, sprintf } from "@wordpress/i18n";
 import { useMemo, useState } from "react";
@@ -454,9 +454,10 @@ export function OrderRefundView() {
               <div className="border-t px-5 py-3 flex flex-col items-end gap-1">
                 <div className="text-sm font-medium text-foreground">
                   {__("Total refunded amount", "eventkoi-lite")}{" "}
-                  {`${formatCurrency(totalRefundCents, order?.currency || "usd")} ${String(
-                    order?.currency || "usd"
-                  ).toUpperCase()}`}
+                  {withCurrencyCode(
+                    formatCurrency(totalRefundCents, order?.currency || "usd"),
+                    order?.currency
+                  )}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {sprintf(

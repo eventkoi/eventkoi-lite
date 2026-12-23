@@ -37,6 +37,18 @@ export function formatCurrency(amount, currency = "usd") {
   }
 }
 
+/**
+ * Add the currency code to a formatted amount, unless the amount shows it already.
+ *
+ * @param {string} formatted Formatted amount, e.g. "$10" or "SGD 10".
+ * @param {string} currency ISO currency code (e.g., "USD").
+ * @return {string} Amount with the code shown once.
+ */
+export function withCurrencyCode(formatted, currency) {
+  const code = String(currency || "USD").toUpperCase();
+  return formatted.includes(code) ? formatted : `${formatted} ${code}`;
+}
+
 export function getCountryName(code) {
   try {
     return new Intl.DisplayNames(["en"], { type: "region" }).of(code);
