@@ -1273,8 +1273,9 @@ class WooCommerce_Checkout {
 	 *
 	 * Refunding order 12 used to mark orders 120 to 129 as refunded too. An order
 	 * is only corrected when WooCommerce has it as paid with no refund at all, and
-	 * a ticket order whose number it starts with really was refunded. Works through
-	 * the orders in small groups, and keeps the corrected order IDs in the option.
+	 * its tickets were marked at the moment a ticket order whose number it starts
+	 * with was refunded. Works through the orders in small groups, and keeps the
+	 * corrected order IDs in the option.
 	 *
 	 * @return void
 	 */
@@ -1360,15 +1361,37 @@ class WooCommerce_Checkout {
 			return false;
 		}
 
+		global $wpdb;
+		$table   = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$base_id = 'wc_' . $wc_id;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
+		$marked = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT MIN( updated_at ) AS first_at, MAX( updated_at ) AS last_at
+				   FROM {$table}
+				  WHERE ( order_id = %s OR order_id LIKE %s )
+				    AND ( payment_status IN ( 'refunded', 'partially_refunded' ) OR ( payment_status = 'archived' AND archived_prev_status IN ( 'refunded', 'partially_refunded' ) ) )",
+				$base_id,
+				$wpdb->esc_like( $base_id ) . ':%'
+			)
+		);
+		// phpcs:enable
+		$first_at = $marked ? (int) strtotime( $marked->first_at . ' UTC' ) : 0;
+		$last_at  = $marked ? (int) strtotime( $marked->last_at . ' UTC' ) : 0;
+
 		$number = (string) $wc_id;
 		for ( $length = strlen( $number ) - 1; $length > 0; --$length ) {
 			$other = wc_get_order( absint( substr( $number, 0, $length ) ) );
-			if (
-				$other instanceof \WC_Order
-				&& absint( $other->get_meta( '_eventkoi_event_id' ) )
-				&& ( $other->get_refunds() || $other->has_status( 'refunded' ) )
-			) {
-				return true;
+			if ( ! $other instanceof \WC_Order || ! absint( $other->get_meta( '_eventkoi_event_id' ) ) ) {
+				continue;
+			}
+
+			foreach ( $other->get_refunds() as $refund ) {
+				$refunded_at = $refund->get_date_created() ? $refund->get_date_created()->getTimestamp() : 0;
+				if ( $refunded_at && abs( $first_at - $refunded_at ) <= MINUTE_IN_SECONDS && abs( $last_at - $refunded_at ) <= MINUTE_IN_SECONDS ) {
+					return true;
+				}
 			}
 		}
 
