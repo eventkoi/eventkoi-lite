@@ -106,6 +106,7 @@ function RsvpWindowPicker({ event, setEvent }) {
               }}
             />
             <TimeInput
+              label={__("RSVP opens time", "eventkoi-lite")}
               date={startDate || undefined}
               wpTz={wpTz}
               setDate={(utcDate) => {
@@ -171,6 +172,7 @@ function RsvpWindowPicker({ event, setEvent }) {
               }}
             />
             <TimeInput
+              label={__("RSVP closes time", "eventkoi-lite")}
               date={endDate || undefined}
               wpTz={wpTz}
               setDate={(utcDate) => {

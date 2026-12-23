@@ -1173,6 +1173,7 @@ export function EventEditManageTickets() {
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <FloatingDatePicker
+                                label={__("Ticket sales start date", "eventkoi-lite")}
                                 value={startDate || undefined}
                                 wpTz={wpTz}
                                 onChange={(pickedDate) => {
@@ -1198,6 +1199,7 @@ export function EventEditManageTickets() {
                                 className="disabled:bg-muted disabled:text-muted-foreground/40 disabled:cursor-not-allowed disabled:opacity-100"
                               />
                               <TimeInput
+                                label={__("Ticket sales start time", "eventkoi-lite")}
                                 date={startDate || undefined}
                                 wpTz={wpTz}
                                 setDate={(utcDate) => {
@@ -1247,6 +1249,7 @@ export function EventEditManageTickets() {
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <FloatingDatePicker
+                                label={__("Ticket sales end date", "eventkoi-lite")}
                                 value={endDate || undefined}
                                 wpTz={wpTz}
                                 onChange={(pickedDate) => {
@@ -1272,6 +1275,7 @@ export function EventEditManageTickets() {
                                 className="disabled:bg-muted disabled:text-muted-foreground/40 disabled:cursor-not-allowed disabled:opacity-100"
                               />
                               <TimeInput
+                                label={__("Ticket sales end time", "eventkoi-lite")}
                                 date={endDate || undefined}
                                 wpTz={wpTz}
                                 setDate={(utcDate) => {

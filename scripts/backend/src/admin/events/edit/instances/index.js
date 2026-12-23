@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import { __ } from "@wordpress/i18n";
 import { Box } from "@/components/box";
 import { ProLaunch } from "@/components/dashboard/pro-launch";
@@ -437,7 +438,7 @@ export function EventEditInstances() {
             </div>
           </Panel>
 
-          <div className="pointer-events-none opacity-60">
+          <div ref={makeInert} className="pointer-events-none opacity-60">
             <EventInstancesTable
               instances={instances}
               isLoading={false}

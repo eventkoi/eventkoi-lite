@@ -503,6 +503,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
           <div key={ruleKey} className="border rounded-md p-4 space-y-6">
             <div className="flex flex-wrap items-center gap-2 md:gap-4">
               <FloatingDatePicker
+                label={__("Start date", "eventkoi-lite")}
                 value={start}
                 wpTz={wpTz}
                 onChange={(pickedDate) => {
@@ -554,6 +555,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
               {!rule.all_day && (
                 <>
                   <TimeInput
+                    label={__("Start time", "eventkoi-lite")}
                     date={start}
                     wpTz={wpTz}
                     commitOnValidChange
@@ -597,6 +599,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                   <RangeArrow className="w-6 h-6 text-muted-foreground" />
 
                   <TimeInput
+                    label={__("End time", "eventkoi-lite")}
                     date={end}
                     wpTz={wpTz}
                     setDate={(jsDate) => {
@@ -928,6 +931,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
 
               {rule.ends === "on" && (
                 <FloatingDatePicker
+                  label={__("End date", "eventkoi-lite")}
                   value={endsOn}
                   wpTz={wpTz}
                   onChange={(dt) => {

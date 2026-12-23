@@ -282,6 +282,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
     <div className="flex flex-wrap items-center gap-4">
         {/* Start date */}
         <FloatingDatePicker
+          label={__("Start date", "eventkoi-lite")}
           value={startDate}
           wpTz={allDay ? startAllDayTz : wpTz}
           onChange={(pickedDate) => {
@@ -340,6 +341,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
         {/* Start time */}
         {!allDay && (
           <TimeInput
+            label={__("Start time", "eventkoi-lite")}
             date={startDate}
             commitOnValidChange
             setDate={(time) => {
@@ -382,6 +384,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
 
         {/* End date */}
         <FloatingDatePicker
+          label={__("End date", "eventkoi-lite")}
           value={endDate}
           defaultMonth={startDate}
           wpTz={allDay ? endAllDayTz : wpTz}
@@ -429,6 +432,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
         {/* End time */}
         {!allDay && (
           <TimeInput
+            label={__("End time", "eventkoi-lite")}
             date={endDate}
             setDate={(time) => {
               if (!time) return;

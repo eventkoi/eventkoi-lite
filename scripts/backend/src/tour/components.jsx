@@ -108,6 +108,20 @@ export const Popover = forwardRef(function Popover(
       ? { left: position.arrowOffset }
       : null;
 
+  // Take the keyboard to each new card, but never out of a box being typed in.
+  const titleRef = useRef(null);
+  const ready = !!position;
+  useEffect(() => {
+    const active = document.activeElement;
+    if (
+      ready &&
+      !active?.isContentEditable &&
+      !active?.matches?.("input, textarea, select, iframe")
+    ) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [ready]);
+
   return (
     <div
       ref={ref}
@@ -119,7 +133,12 @@ export const Popover = forwardRef(function Popover(
       {arrowStyle && <span className="ek-tour-arrow" style={arrowStyle} />}
       <CloseButton onClick={onClose} />
       {def.click && <ClickIcon />}
-      <h2 className="ek-tour-title" id={`ek-tour-title-${step}`}>
+      <h2
+        ref={titleRef}
+        tabIndex={-1}
+        className="ek-tour-title"
+        id={`ek-tour-title-${step}`}
+      >
         {def.title}
       </h2>
       <Lines body={def.body} />
@@ -352,6 +371,29 @@ export function FinalModal({ onClose, onDone }) {
         aria-modal="true"
         aria-labelledby="ek-tour-final-title"
         tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            onClose();
+            return;
+          }
+          if (event.key !== "Tab") return;
+          const stops = [
+            ...dialogRef.current.querySelectorAll(
+              "a[href], button:not([disabled]), input:not([disabled])"
+            ),
+          ];
+          const first = stops[0];
+          const last = stops[stops.length - 1];
+          const active = document.activeElement;
+          if (event.shiftKey && (active === first || active === dialogRef.current)) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
       >
         <button
           type="button"

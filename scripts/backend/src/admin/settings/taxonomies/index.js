@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import { __ } from "@wordpress/i18n";
 import { Box } from "@/components/box";
 import { ProLaunch } from "@/components/dashboard/pro-launch";
@@ -50,7 +51,7 @@ export function SettingsTaxonomies() {
           </p>
         </Panel>
         <Panel className="pt-0 pb-6">
-          <div className="grid gap-6 opacity-60 select-none pointer-events-none" aria-hidden="true">
+          <div ref={makeInert} className="grid gap-6 opacity-60 select-none pointer-events-none" aria-hidden="true">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <p className="m-0 text-sm text-muted-foreground">
                 {__("3 taxonomies", "eventkoi-lite")}

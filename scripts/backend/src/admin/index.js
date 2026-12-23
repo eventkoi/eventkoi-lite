@@ -16,7 +16,6 @@ import { Home } from "@/admin/home";
 import { Events } from "@/admin/events";
 import { EventEdit } from "@/admin/events/edit";
 import { EventEditInstances } from "@/admin/events/edit/instances";
-import { EditInstance } from "@/admin/events/edit/instances/edit-instance";
 import { EventEditMain } from "@/admin/events/edit/main";
 import { EventEditRsvp } from "@/admin/events/edit/rsvp";
 import { EventEditPriceFrom } from "@/admin/events/edit/price-from";
@@ -205,7 +204,11 @@ function AdminLayout() {
               />
             </>
           )}
-          <Route path="instances/edit/:timestamp" element={<EditInstance />} />
+          {/* Single dates are part of Pro: an old address opens the list. */}
+          <Route
+            path="instances/edit/:timestamp"
+            element={<Navigate to="../instances" replace />}
+          />
         </Route>
 
         <Route path="calendars" element={<Calendars />}>

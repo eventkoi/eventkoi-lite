@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import { __ } from "@wordpress/i18n";
 
 import { Box } from "@/components/box";
@@ -25,6 +26,7 @@ export function SettingsSubmissions() {
 
       <Box>
         <div
+          ref={makeInert}
           className="grid w-full opacity-60 select-none pointer-events-none"
           aria-hidden="true"
         >

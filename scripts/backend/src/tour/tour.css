@@ -680,3 +680,22 @@
 body:has(#eventkoi-tour-root .ek-tour-help) [data-sonner-toaster][data-y-position="bottom"] {
   bottom: 222px !important;
 }
+
+#eventkoi-tour-root .ek-tour-title:focus {
+  outline: none;
+}
+
+@media (pointer: coarse) {
+  #eventkoi-tour-root .ek-tour-next,
+  #eventkoi-tour-root .ek-tour-back {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+
+  /* The cross keeps its size, the area around it takes the tap too. */
+  #eventkoi-tour-root .ek-tour-close::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}

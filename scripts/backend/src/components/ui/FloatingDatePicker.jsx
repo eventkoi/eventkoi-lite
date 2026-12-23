@@ -19,11 +19,18 @@ export function FloatingDatePicker({
   disabled = false,
   defaultMonth,
   labelId,
+  label,
 }) {
   const buttonId = useId();
   const [open, setOpen] = useState(false);
   const { settings } = useSettings();
   const ref = useRef(null);
+  const buttonRef = useRef(null);
+
+  const closeAndReturn = () => {
+    setOpen(false);
+    buttonRef.current?.focus({ preventScroll: true });
+  };
 
   useClickAway(ref, () => {
     if (open) setOpen(false);
@@ -66,11 +73,30 @@ export function FloatingDatePicker({
     : null;
 
   return (
-    <div className="relative" ref={ref}>
+    <div
+      className="relative"
+      ref={ref}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          closeAndReturn();
+        }
+      }}
+      onBlur={(event) => {
+        // Moving on with Tab closes it. A month change re-renders its own
+        // arrows, which reports no new target and is not leaving.
+        if (event.relatedTarget && !ref.current?.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
       <Button
         type="button"
         variant="outline"
         id={buttonId}
+        ref={buttonRef}
+        aria-haspopup="dialog"
+        aria-expanded={open && !disabled}
         aria-labelledby={labelId ? `${labelId} ${buttonId}` : undefined}
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
@@ -82,6 +108,9 @@ export function FloatingDatePicker({
           className
         )}
       >
+        {label && !labelId ? (
+          <span className="sr-only">{`${label}: `}</span>
+        ) : null}
         {value
           ? // Localized formatted value using Luxon locale
             toWpDate(
@@ -92,12 +121,15 @@ export function FloatingDatePicker({
       </Button>
 
       {open && !disabled && (
-        <div className="absolute z-50 mt-2 rounded-md border bg-background shadow-md">
+        <div
+          role="dialog"
+          aria-label={label || __("Choose a date", "eventkoi-lite")}
+          className="absolute z-50 mt-2 rounded-md border bg-background shadow-md">
           <CalendarPicker
             value={pickerValue}
             fallbackMonth={fallbackMonth}
             onChange={(date) => {
-              setOpen(false);
+              closeAndReturn();
 
               if (!date) {
                 // react-day-picker single mode fires onSelect(undefined)

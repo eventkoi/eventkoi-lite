@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import apiRequest from "@wordpress/api-fetch";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -927,7 +928,7 @@ export function SettingsEmails() {
                   <ProBadge className="text-[11px] py-0 h-4" />
                 </div>
                 <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,520px)_minmax(240px,1fr)] xl:items-start">
-                  <div className="grid w-full max-w-[520px] gap-2 opacity-60 pointer-events-none">
+                  <div ref={makeInert} className="grid w-full max-w-[520px] gap-2 opacity-60 pointer-events-none">
                     <RichTextEditor
                       key={`email-editor-${activeTemplate}`}
                       id={templateEditorId}

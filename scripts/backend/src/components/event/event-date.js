@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import { ProLaunch } from "@/components/dashboard/pro-launch";
 import { __ } from "@wordpress/i18n";
 import { EventDateRecurring } from "@/components/event/event-date-recurring";
@@ -95,6 +96,7 @@ export function EventDate({ showAttributes }) {
             source="event-recurring"
           />
           <div
+            ref={makeInert}
             className="pointer-events-none opacity-60 select-none"
             aria-disabled="true"
           >

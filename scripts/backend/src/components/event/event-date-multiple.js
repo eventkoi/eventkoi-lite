@@ -423,6 +423,7 @@ export function EventDateMultiple({ showAttributes }) {
               >
                 {/* Date Picker: updates both start and end date parts, preserves time */}
                 <FloatingDatePicker
+                  label={__("Date", "eventkoi-lite")}
                   value={startDate}
                   wpTz={dayTz}
                   onChange={(pickedDate) => {
@@ -484,6 +485,7 @@ export function EventDateMultiple({ showAttributes }) {
                 {!day.all_day && (
                   <>
                     <TimeInput
+                      label={__("Start time", "eventkoi-lite")}
                       date={startDate}
                       wpTz={wpTz}
                       commitOnValidChange
@@ -525,6 +527,7 @@ export function EventDateMultiple({ showAttributes }) {
                     <RangeArrow className="w-6 h-6 text-muted-foreground" />
                     {/* End Time Input: only updates time of end_date, but always keeps the date SAME as startDate */}
                     <TimeInput
+                      label={__("End time", "eventkoi-lite")}
                       date={endDate}
                       wpTz={wpTz}
                       setDate={(utcDate) => {
