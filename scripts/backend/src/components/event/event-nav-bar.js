@@ -9,7 +9,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useEventEditContext } from "@/hooks/EventEditContext";
 import { useInstanceEditContext } from "@/hooks/InstanceEditContext";
-import { showToast } from "@/lib/toast";
+import {
+  getEventDateError,
+  getInstanceDateError,
+} from "@/lib/event-date-errors";
+import { showToast, showToastError } from "@/lib/toast";
 import { tourEventSaved, tourHandlePreview } from "@/tour/store";
 import apiRequest from "@wordpress/api-fetch";
 import { ChevronDown, Loader2 } from "lucide-react";
@@ -71,6 +75,15 @@ export function EventNavBar() {
   const handleSaveInstance = async () => {
     if (!instanceCtx?.data || !instanceCtx.eventId || !instanceCtx.timestamp)
       return;
+
+    const dateError = getInstanceDateError(
+      instanceCtx.data,
+      instanceCtx.timestamp
+    );
+    if (dateError) {
+      showToastError(dateError);
+      return;
+    }
 
     setSaving(true);
     try {
@@ -141,6 +154,12 @@ export function EventNavBar() {
         nameField.scrollIntoView({ behavior: "smooth", block: "center" });
         nameField.focus({ preventScroll: true });
       }
+      return;
+    }
+
+    const dateError = getEventDateError(event);
+    if (dateError) {
+      showToastError(dateError);
       return;
     }
 

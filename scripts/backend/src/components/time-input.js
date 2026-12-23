@@ -231,11 +231,17 @@ export function TimeInput({
   };
 
   const handleBlur = () => {
+    setShowDropdown(false);
+
     const parsed = parseTime(inputValue);
     if (parsed && isValid(parsed)) {
       setDate(parsed);
       setInputValue(formatTime(parsed));
+      return;
     }
+
+    // Not a time: show the one that is still set.
+    setInputValue(date && isValid(date) ? formatTime(date) : "");
   };
 
   const handleFocus = () => {
@@ -341,11 +347,16 @@ export function TimeInput({
       />
 
       {showDropdown && !disabled && (
-        <div className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover text-sm shadow-md">
+        <div
+          className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover text-sm shadow-md"
+          // Keep the focus in the box, so leaving it is what closes the list.
+          onMouseDown={(e) => e.preventDefault()}
+        >
           {TIME_OPTIONS.map((option, index) => (
             <button
               key={option.key}
               type="button"
+              tabIndex={-1}
               onClick={() => handleSelect(option)}
               ref={(el) => (optionRefs.current[index] = el)}
               className={cn(

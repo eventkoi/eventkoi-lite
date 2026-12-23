@@ -486,6 +486,7 @@ class Activator {
 		self::ensure_attendee_columns( $ticket_orders_table );
 		self::maybe_upgrade_rsvp_guests();
 		self::heal_orphaned_rsvp_instance_ts();
+		self::repair_overall_event_dates();
 
 		if ( ! get_option( 'eventkoi_site_instance_id' ) ) {
 			update_option( 'eventkoi_site_instance_id', wp_generate_uuid4() );
@@ -493,6 +494,33 @@ class Activator {
 
 		update_option( 'eventkoi_db_version', $current );
 	}
+	/**
+	 * One-time repair of the overall start and end of events on listed days or a
+	 * repeat rule. They used to be stored one save late, or not at all.
+	 *
+	 * @return void
+	 */
+	private static function repair_overall_event_dates() {
+		if ( get_option( 'eventkoi_overall_dates_repaired' ) ) {
+			return;
+		}
+		update_option( 'eventkoi_overall_dates_repaired', '1' );
+
+		$event_ids = get_posts(
+			array(
+				'post_type'        => 'eventkoi_event',
+				'post_status'      => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+				'numberposts'      => -1,
+				'fields'           => 'ids',
+				'suppress_filters' => true, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters -- Every event has to be read, whatever other plugins hide.
+			)
+		);
+
+		foreach ( $event_ids as $event_id ) {
+			Event::repair_overall_dates( (int) $event_id );
+		}
+	}
+
 
 	/**
 	 * One-shot migration to repair RSVPs orphaned by past date edits (PROD-449).
@@ -535,6 +563,11 @@ class Activator {
 
 			$date_type = get_post_meta( $event_id, 'date_type', true );
 			if ( 'recurring' === $date_type ) {
+				continue;
+			}
+
+			// Each listed day keeps its own RSVPs.
+			if ( 'selected' === get_post_meta( $event_id, 'standard_type', true ) ) {
 				continue;
 			}
 

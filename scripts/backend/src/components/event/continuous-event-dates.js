@@ -275,7 +275,10 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
     }
   };
 
+  const endBeforeStart = startDate && endDate && endDate < startDate;
+
   return (
+    <div className="flex flex-col gap-2">
     <div className="flex flex-wrap items-center gap-4">
         {/* Start date */}
         <FloatingDatePicker
@@ -458,6 +461,12 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
             {__("All day", "eventkoi-lite")}
           </span>
         </div>
+    </div>
+    {endBeforeStart ? (
+      <p className="text-sm font-medium text-destructive">
+        {__("End date cannot be before the start date.", "eventkoi-lite")}
+      </p>
+    ) : null}
     </div>
   );
 }

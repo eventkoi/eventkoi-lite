@@ -1,5 +1,6 @@
 "use client";
 
+import { endsBeforeStart } from "@/lib/event-date-errors";
 import { __ } from "@wordpress/i18n";
 import { ContinuousEventDates } from "@/components/event/continuous-event-dates";
 import { StandardTypeSelector } from "@/components/event/standard-type-selector";
@@ -188,8 +189,6 @@ export function EventDateMultiple({ showAttributes }) {
   const wpTz =
     event?.timezone || window.eventkoi_params?.timezone_string || "UTC";
 
-  const [errors, setErrors] = useState({});
-
   const getPreviousEndDate = (index) => {
     if (index === 0) return null;
     const previousDay = days[index - 1];
@@ -219,7 +218,6 @@ export function EventDateMultiple({ showAttributes }) {
   const updateDay = (index, key, value) => {
     const updatedDays = [...days];
     const day = { ...updatedDays[index] };
-    const newErrors = { ...errors };
     const previousEnd = getPreviousEndDate(index);
 
     // Parse current values in WP time for comparison/manipulation
@@ -303,29 +301,22 @@ export function EventDateMultiple({ showAttributes }) {
         const newEnd = DateTime.fromISO(day.start_date).plus({ hours: 8 });
         day.end_date = newEnd.toUTC().toISO({ suppressMilliseconds: true });
       }
-
-      delete newErrors[index];
     }
 
     if (key === "end_date") {
+      // An end before the start stays visible, marked in red, until fixed.
       const wallTime = DateTime.fromISO(value, { zone: wpTz });
 
-      if (currentStart && wallTime < currentStart) {
-        newErrors[index] = __("End must be after start.", "eventkoi-lite");
-      } else {
-        day.end_date = wallTime
-          .setZone("utc")
-          .toISO({ suppressMilliseconds: true });
+      day.end_date = wallTime
+        .setZone("utc")
+        .toISO({ suppressMilliseconds: true });
 
-        // Only sync top-level end_date for continuous
-        if (event.standard_type === "continuous" && index === days.length - 1) {
-          setEvent((prev) => ({
-            ...prev,
-            end_date: day.end_date,
-          }));
-        }
-
-        delete newErrors[index];
+      // Only sync top-level end_date for continuous
+      if (event.standard_type === "continuous" && index === days.length - 1) {
+        setEvent((prev) => ({
+          ...prev,
+          end_date: day.end_date,
+        }));
       }
     }
 
@@ -335,8 +326,6 @@ export function EventDateMultiple({ showAttributes }) {
       ...prev,
       event_days: updatedDays,
     }));
-
-    setErrors(newErrors);
   };
 
   const addDay = () => {
@@ -595,6 +584,11 @@ export function EventDateMultiple({ showAttributes }) {
                     </Button>
                   )}
                 </div>
+                {!day.all_day && endsBeforeStart(startDate, endDate) ? (
+                  <p className="w-full text-sm font-medium text-destructive">
+                    {__("End must be after start.", "eventkoi-lite")}
+                  </p>
+                ) : null}
               </div>
             );
           })}

@@ -595,6 +595,70 @@ class Event {
 	}
 
 	/**
+	 * Overall start and end of an event whose dates come from a list of days or
+	 * a repeat rule. These are worked out from the dates themselves, because the
+	 * start and end sent with a save are the ones from before the edit.
+	 *
+	 * @return array{start:string,end:string}|null Null when the event has no such dates.
+	 */
+	private static function get_overall_dates() {
+		if ( 'recurring' === self::get_date_type() ) {
+			$rules = array_values( self::get_recurrence_rules() );
+			$start = self::normalize_utc_datetime_iso_string( $rules[0]['start_date'] ?? '' );
+
+			return '' === $start ? null : array(
+				'start' => $start,
+				'end'   => self::normalize_utc_datetime_iso_string( self::get_end_date() ),
+			);
+		}
+
+		if ( 'continuous' === get_post_meta( self::$event_id, 'standard_type', true ) ) {
+			return null;
+		}
+
+		// The days can be listed in any order.
+		$starts = array();
+		$ends   = array();
+		foreach ( self::get_event_days() as $day ) {
+			$start = is_array( $day ) ? self::normalize_utc_datetime_iso_string( $day['start_date'] ?? '' ) : '';
+			if ( '' !== $start ) {
+				$starts[] = $start;
+				$ends[]   = self::normalize_utc_datetime_iso_string( $day['end_date'] ?? '' );
+			}
+		}
+
+		return $starts ? array(
+			'start' => min( $starts ),
+			'end'   => max( $ends ),
+		) : null;
+	}
+
+	/**
+	 * Store the overall start and end of an event saved before they followed its dates.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return void
+	 */
+	public static function repair_overall_dates( $event_id ) {
+		self::get_event( $event_id );
+
+		$dates = self::get_overall_dates();
+		if ( null === $dates ) {
+			return;
+		}
+
+		foreach ( array( 'start', 'end' ) as $edge ) {
+			if ( '' === $dates[ $edge ] ) {
+				delete_post_meta( $event_id, $edge . '_date' );
+				delete_post_meta( $event_id, $edge . '_timestamp' );
+				continue;
+			}
+			update_post_meta( $event_id, $edge . '_date', $dates[ $edge ] );
+			update_post_meta( $event_id, $edge . '_timestamp', strtotime( $dates[ $edge ] ) );
+		}
+	}
+
+	/**
 	 * Update event meta.
 	 *
 	 * @param array $meta An array with event meta.
@@ -721,10 +785,11 @@ class Event {
 		// Read before anything below overwrites it: an occurrence that moves has
 		// to be paired with where it moved to, or per-instance overrides end up
 		// stranded on a date that no longer exists (helpdesk T9R4IMAW).
+		$previous_event_days    = array_filter( (array) get_post_meta( self::$event_id, 'event_days', true ) );
 		$instance_ts_migrations = self::get_instance_ts_migrations(
 			(string) get_post_meta( self::$event_id, 'date_type', true ),
 			(string) get_post_meta( self::$event_id, 'standard_type', true ),
-			(array) get_post_meta( self::$event_id, 'event_days', true ),
+			$previous_event_days,
 			(array) get_post_meta( self::$event_id, 'recurrence_rules', true ),
 			(string) get_post_meta( self::$event_id, 'timezone', true ),
 			(string) $date_type,
@@ -841,19 +906,29 @@ class Event {
 			delete_post_meta( self::$event_id, '_eventkoi_picked_thumbnail_id' );
 		}
 
+		$old_start_ts  = (int) get_post_meta( self::$event_id, 'start_timestamp', true );
+		$overall_dates = self::get_overall_dates();
+		if ( null !== $overall_dates ) {
+			$start_date = $overall_dates['start'];
+			$end_date   = $overall_dates['end'];
+		}
+
 		if ( $start_date ) {
 			$start_utc_ts = strtotime( $start_date );
-			$old_start_ts = (int) get_post_meta( self::$event_id, 'start_timestamp', true );
 
 			update_post_meta( self::$event_id, 'start_date', $start_date );
 			update_post_meta( self::$event_id, 'start_timestamp', $start_utc_ts );
-
-			self::migrate_rsvp_instance_ts( $old_start_ts, (int) $start_utc_ts );
 		} else {
 			delete_post_meta( self::$event_id, 'start_date' );
 			delete_post_meta( self::$event_id, 'start_timestamp' );
 		}
 
+		self::migrate_rsvp_instance_timestamps(
+			self::merge_instance_ts_migrations(
+				$instance_ts_migrations,
+				self::get_overall_start_migration( $old_start_ts, $start_date ? (int) strtotime( $start_date ) : 0, (array) $previous_event_days )
+			)
+		);
 		self::migrate_recurrence_override_timestamps( $instance_ts_migrations );
 
 		if ( $end_date ) {
@@ -7305,6 +7380,12 @@ class Event {
 				continue;
 			}
 
+			// The new time is a day that was already listed, so this row was
+			// deleted, not moved, and its bookings must not join the other day.
+			if ( in_array( $new_ts, $old_starts, true ) ) {
+				continue;
+			}
+
 			$migrations[ $old_ts ] = $new_ts;
 		}
 
@@ -7605,36 +7686,62 @@ class Event {
 	}
 
 	/**
-	 * When a non-recurring event's start_timestamp changes, re-key existing
-	 * RSVP rows from the old instance_ts to the new one so the attendee list
-	 * does not appear empty after a date edit (PROD-449).
+	 * Where bookings tied to the event's overall start go when that start changes.
 	 *
-	 * @param int $old_ts Previous start_timestamp.
-	 * @param int $new_ts New start_timestamp.
+	 * @param int   $old_ts   Previous start_timestamp.
+	 * @param int   $new_ts   New start_timestamp.
+	 * @param array $old_days Previous event_days rows.
+	 * @return array<int,int> Old timestamp => new timestamp.
 	 */
-	private static function migrate_rsvp_instance_ts( $old_ts, $new_ts ) {
+	private static function get_overall_start_migration( $old_ts, $new_ts, array $old_days ) {
 		$old_ts = (int) $old_ts;
 		$new_ts = (int) $new_ts;
 
-		if ( ! self::$event_id || $old_ts <= 0 || $new_ts <= 0 || $old_ts === $new_ts ) {
-			return;
+		if ( $old_ts <= 0 || $new_ts <= 0 || $old_ts === $new_ts ) {
+			return array();
 		}
 
 		if ( 'recurring' === self::get_date_type() ) {
-			return;
+			return array();
 		}
 
+		// Each listed day keeps its own bookings. Adding, deleting or reordering
+		// days changes which one is first, but nobody booked another day.
+		if ( 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true ) && ! self::is_package()
+			&& ( in_array( $old_ts, self::get_event_day_start_timestamps( self::get_event_days() ), true )
+				|| in_array( $new_ts, self::get_event_day_start_timestamps( $old_days ), true ) )
+		) {
+			return array();
+		}
+
+		return array( $old_ts => $new_ts );
+	}
+
+	/**
+	 * Keep RSVPs attached when the dates they belong to move.
+	 *
+	 * @param array<int,int> $migrations Old timestamp => new timestamp.
+	 * @return void
+	 */
+	private static function migrate_rsvp_instance_timestamps( array $migrations ) {
 		global $wpdb;
 		$table = $wpdb->prefix . 'eventkoi_rsvps';
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$table,
-			array( 'instance_ts' => $new_ts ),
-			array(
-				'event_id'    => (int) self::$event_id,
-				'instance_ts' => $old_ts,
-			),
-			array( '%d' ),
-			array( '%d', '%d' )
-		);
+
+		// Far above any real epoch second, and well inside BIGINT UNSIGNED.
+		$parking = 1000000000000000;
+
+		foreach ( array( 'park', 'land', 'restore' ) as $pass ) {
+			foreach ( $migrations as $old_ts => $new_ts ) {
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$wpdb->prepare(
+						"UPDATE IGNORE {$table} SET instance_ts = %d WHERE event_id = %d AND instance_ts = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						'park' === $pass ? $parking + $old_ts : ( 'land' === $pass ? $new_ts : $old_ts ),
+						(int) self::$event_id,
+						'park' === $pass ? $old_ts : $parking + $old_ts
+					)
+				);
+			}
+		}
 	}
+
 }
