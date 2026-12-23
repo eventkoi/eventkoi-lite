@@ -1438,9 +1438,7 @@ class Ticket_Emails {
 				if ( ! empty( $day['all_day'] ) ) {
 					$lines[ $day_start ] = eventkoi_format_datetime_range( $day_start, $day_end, true, array( 'timezone' => wp_timezone() ) );
 				} else {
-					$lines[ $day_start ] = $day_end
-						? eventkoi_date( 'datetime', $day_start ) . ' — ' . eventkoi_date( 'datetime', $day_end )
-						: eventkoi_date( 'datetime', $day_start );
+					$lines[ $day_start ] = eventkoi_format_datetime_range( $day_start, $day_end );
 				}
 			}
 			ksort( $lines );
@@ -1482,11 +1480,7 @@ class Ticket_Emails {
 		if ( $start_ts ) {
 			$event_datetime = $is_all_day
 				? eventkoi_format_datetime_range( $start_ts, $end_ts, true, array( 'timezone' => wp_timezone() ) )
-				: (
-					$end_ts
-						? eventkoi_date( 'datetime', $start_ts ) . ' — ' . eventkoi_date( 'datetime', $end_ts )
-						: eventkoi_date( 'datetime', $start_ts )
-				);
+				: eventkoi_format_datetime_range( $start_ts, $end_ts );
 		}
 
 		return array( $event_datetime, eventkoi_timezone() );

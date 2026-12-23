@@ -1870,11 +1870,7 @@ class Rsvps {
 
 			$event_datetime = $is_all_day
 				? eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp, true, array( 'timezone' => $site_timezone ) )
-				: (
-					$event_end_timestamp
-						? eventkoi_date( 'datetime', $event_timestamp ) . ' — ' . eventkoi_date( 'datetime', $event_end_timestamp )
-						: eventkoi_date( 'datetime', $event_timestamp )
-				);
+				: eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp > $event_timestamp ? $event_end_timestamp : null );
 		}
 		$guest_count = absint( $guests );
 		$guest_names = array();
@@ -2350,11 +2346,7 @@ class Rsvps {
 		if ( $event_timestamp ) {
 			$event_datetime = $is_all_day
 				? eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp, true, array( 'timezone' => wp_timezone() ) )
-				: (
-					$event_end_timestamp && $event_end_timestamp > $event_timestamp
-						? eventkoi_date( 'datetime', $event_timestamp ) . ' — ' . eventkoi_date( 'datetime', $event_end_timestamp )
-						: eventkoi_date( 'datetime', $event_timestamp )
-				);
+				: eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp > $event_timestamp ? $event_end_timestamp : null );
 		}
 
 		$guest_line = $guests > 0
