@@ -122,7 +122,7 @@ export function UpcomingEvents() {
           ))}
 
         {events && events.length === 0 && (
-          <div className="col-span-3 flex items-center justify-center text-muted-foreground/80 text-base">
+          <div className="lg:col-span-3 flex items-center justify-center text-muted-foreground/80 text-base">
             {__("There are no upcoming events.", "eventkoi-lite")}
           </div>
         )}
