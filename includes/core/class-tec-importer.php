@@ -1412,7 +1412,7 @@ class TEC_Importer
         }
 
         try {
-            $tz = ! empty($timezone) ? new \DateTimeZone($timezone) : wp_timezone();
+            $tz = ! empty($timezone) ? new \DateTimeZone(eventkoi_php_timezone($timezone)) : wp_timezone();
             $dt = new \DateTime($date, $tz);
             $dt->setTimezone(new \DateTimeZone('UTC'));
             return $dt->format('Y-m-d\TH:i:s\Z');
