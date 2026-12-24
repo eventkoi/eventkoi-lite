@@ -2548,19 +2548,6 @@ class Tickets {
 			return new WP_Error( 'event_ended', __( 'This event has ended and is no longer accepting ticket purchases.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
-		// Rate limit checkout session creation.
-		if ( class_exists( '\\EventKoi\\Core\\Rate_Limiter' ) ) {
-			$ip = \EventKoi\Core\Rate_Limiter::get_client_ip();
-			if ( ! \EventKoi\Core\Rate_Limiter::check( 'checkout', $ip, 10, 60 ) ) {
-				$retry = \EventKoi\Core\Rate_Limiter::retry_after( 'checkout', $ip );
-				return new WP_Error(
-					'eventkoi_rate_limit',
-					__( 'Too many requests. Please try again later.', 'eventkoi-lite' ),
-					array( 'status' => 429 )
-				);
-			}
-		}
-
 		// Enforce ticket terms agreement when the event requires it. The frontend
 		// also gates this, but the server must reject direct API calls.
 		if (

@@ -11,6 +11,7 @@ namespace EventKoi\API;
 use WP_Error;
 use WP_REST_Request;
 use EventKoi\Core\Event;
+use EventKoi\Core\Rate_Limiter;
 use EventKoi\Core\Rsvps as Core_Rsvps;
 
 // Exit if accessed directly.
@@ -93,6 +94,11 @@ class Rsvps {
 	 * @return \WP_REST_Response|WP_Error
 	 */
 	public static function create_rsvp( WP_REST_Request $request ) {
+		$ip = Rate_Limiter::get_client_ip();
+		if ( ! Rate_Limiter::check( 'rsvp_create', $ip, 60, 60 ) ) {
+			return self::rate_limit_error( Rate_Limiter::retry_after( 'rsvp_create', $ip ) );
+		}
+
 		$data = json_decode( $request->get_body(), true );
 
 		if ( empty( $data ) || ! is_array( $data ) ) {
@@ -1299,5 +1305,32 @@ class Rsvps {
 		}
 
 		return sanitize_key( $default_type );
+	}
+
+	/**
+	 * Build a rate-limit WP_Error with a Retry-After header.
+	 *
+	 * @param int $retry_after Seconds until the client may retry.
+	 * @return WP_Error
+	 */
+	private static function rate_limit_error( int $retry_after ): WP_Error {
+		$error = new WP_Error(
+			'eventkoi_rate_limit',
+			__( 'Too many requests. Please try again later.', 'eventkoi-lite' ),
+			array( 'status' => 429 )
+		);
+
+		// WordPress REST API picks up headers from the rest_post_dispatch filter.
+		add_filter(
+			'rest_post_dispatch',
+			static function ( $response ) use ( $retry_after ) {
+				if ( $response instanceof \WP_REST_Response && 429 === $response->get_status() ) {
+					$response->header( 'Retry-After', (string) $retry_after );
+				}
+				return $response;
+			}
+		);
+
+		return $error;
 	}
 }
