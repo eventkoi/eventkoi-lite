@@ -297,15 +297,15 @@ class Ticket_Order_Sync {
 		$table                      = $wpdb->prefix . 'eventkoi_ticket_orders';
 		$is_itemized_partial_refund = 'partially_refunded' === $new_status && self::has_retirable_refund_items( $refund_items );
 
-		// Update payment_status on all matching rows, but set refund_amount
-		// only on the first row to avoid SUM(refund_amount) over-counting
-		// when stats queries aggregate across multi-row orders.
-		$now = gmdate( 'Y-m-d H:i:s' );
+		// The refund_amount values of an order always add up to its refund, because
+		// stats queries sum them. A full refund sits on the first row.
+		$now         = gmdate( 'Y-m-d H:i:s' );
+		$retired_ids = array();
 
 		if ( '' !== $order_id ) {
 			if ( $is_itemized_partial_refund ) {
 				$update_sql = $wpdb->prepare(
-					"UPDATE {$table} SET refund_amount = 0, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					"UPDATE {$table} SET updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$now,
 					$order_id,
 					$wpdb->esc_like( $order_id ) . ':%'
@@ -320,7 +320,7 @@ class Ticket_Order_Sync {
 				);
 			} else {
 				$update_sql = $wpdb->prepare(
-					"UPDATE {$table} SET payment_status = CASE WHEN payment_status = 'refunded' THEN payment_status ELSE %s END, refund_amount = 0, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					"UPDATE {$table} SET payment_status = CASE WHEN payment_status = 'refunded' THEN payment_status ELSE %s END, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$new_status,
 					$now,
 					$order_id,
@@ -332,9 +332,9 @@ class Ticket_Order_Sync {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- SQL is prepared above based on refund type.
 			$updated = $wpdb->query( $update_sql );
 			if ( $is_itemized_partial_refund ) {
-				$updated += self::mark_refunded_ticket_rows( $table, $refund_items, $order_id, '', $now );
+				$retired_ids = self::mark_refunded_ticket_rows( $table, $refund_items, $order_id, '', $now );
+				$updated    += count( $retired_ids );
 			}
-			// Set the actual refund amount on first row only.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$first_id = $wpdb->get_var(
 				$wpdb->prepare(
@@ -343,14 +343,14 @@ class Ticket_Order_Sync {
 					$wpdb->esc_like( $order_id ) . ':%'
 				)
 			);
-			if ( $first_id ) {
+			if ( $first_id && 'refunded' === $new_status ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->update( $table, array( 'refund_amount' => floatval( $refund_amount ) ), array( 'id' => absint( $first_id ) ) );
 			}
 		} else {
 			if ( $is_itemized_partial_refund ) {
 				$update_sql = $wpdb->prepare(
-					"UPDATE {$table} SET refund_amount = 0, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					"UPDATE {$table} SET updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$now,
 					$charge_id
 				);
@@ -363,7 +363,7 @@ class Ticket_Order_Sync {
 				);
 			} else {
 				$update_sql = $wpdb->prepare(
-					"UPDATE {$table} SET payment_status = CASE WHEN payment_status = 'refunded' THEN payment_status ELSE %s END, refund_amount = 0, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					"UPDATE {$table} SET payment_status = CASE WHEN payment_status = 'refunded' THEN payment_status ELSE %s END, updated_at = %s WHERE charge_id = %s AND payment_status <> 'archived'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$new_status,
 					$now,
 					$charge_id
@@ -373,9 +373,9 @@ class Ticket_Order_Sync {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- SQL is prepared above based on refund type.
 			$updated = $wpdb->query( $update_sql );
 			if ( $is_itemized_partial_refund ) {
-				$updated += self::mark_refunded_ticket_rows( $table, $refund_items, '', $charge_id, $now );
+				$retired_ids = self::mark_refunded_ticket_rows( $table, $refund_items, '', $charge_id, $now );
+				$updated    += count( $retired_ids );
 			}
-			// Set the actual refund amount on first row only.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$first_id = $wpdb->get_var(
 				$wpdb->prepare(
@@ -383,10 +383,14 @@ class Ticket_Order_Sync {
 					$charge_id
 				)
 			);
-			if ( $first_id ) {
+			if ( $first_id && 'refunded' === $new_status ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->update( $table, array( 'refund_amount' => floatval( $refund_amount ) ), array( 'id' => absint( $first_id ) ) );
 			}
+		}
+
+		if ( 'refunded' !== $new_status ) {
+			self::assign_partial_refund( $table, $order_id, $charge_id, floatval( $refund_amount ), $retired_ids );
 		}
 
 		// Archived tickets stay archived, but come back as refunded when unarchived.
@@ -528,6 +532,133 @@ class Ticket_Order_Sync {
 	}
 
 	/**
+	 * Record a partial refund on the tickets it was for.
+	 *
+	 * Refunded rows no longer count as earnings, so their refund has to sit on
+	 * them. On another row it would be taken off the earnings a second time.
+	 *
+	 * @param string $table         Ticket orders table.
+	 * @param string $order_id      Base order ID, empty to match by charge.
+	 * @param string $charge_id     Stripe charge ID.
+	 * @param float  $refund_amount Total refunded on the order so far, in major currency units.
+	 * @param int[]  $retired_ids   Rows this refund marked as refunded.
+	 * @return void
+	 */
+	private static function assign_partial_refund( $table, $order_id, $charge_id, $refund_amount, array $retired_ids ) {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( '' !== $order_id ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT id, payment_status, archived_prev_status, total_amount, refund_amount FROM {$table} WHERE order_id = %s OR order_id LIKE %s ORDER BY id ASC",
+					$order_id,
+					$wpdb->esc_like( $order_id ) . ':%'
+				)
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT id, payment_status, archived_prev_status, total_amount, refund_amount FROM {$table} WHERE charge_id = %s ORDER BY id ASC",
+					$charge_id
+				)
+			);
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		if ( empty( $rows ) ) {
+			return;
+		}
+
+		// Whole cents, so sums compare exactly.
+		$stored   = array();
+		$prices   = array();
+		$retired  = array();
+		$refunded = array();
+		$unpaid   = array();
+		$valid    = 0;
+
+		foreach ( $rows as $row ) {
+			$id            = absint( $row->id );
+			$stored[ $id ] = (int) round( (float) $row->refund_amount * 100 );
+			$prices[ $id ] = (int) round( (float) $row->total_amount * 100 );
+
+			if ( in_array( $id, $retired_ids, true ) ) {
+				$retired[] = $id;
+			} elseif ( 'refunded' === $row->payment_status || ( 'archived' === $row->payment_status && 'refunded' === $row->archived_prev_status ) ) {
+				$refunded[] = $id;
+				if ( 0 === $stored[ $id ] ) {
+					$unpaid[] = $id;
+				}
+			} elseif ( ! $valid && 'archived' !== $row->payment_status ) {
+				$valid = $id;
+			}
+		}
+
+		$amounts = $stored;
+
+		// Older versions kept the refund on the first row, also when another ticket was refunded.
+		foreach ( $unpaid as $unpaid_id ) {
+			foreach ( $amounts as $id => $amount ) {
+				if ( $id === $unpaid_id || in_array( $id, $unpaid, true ) ) {
+					continue;
+				}
+				$spare = in_array( $id, $refunded, true ) ? max( 0, $amount - $prices[ $id ] ) : $amount;
+				$moved = min( $spare, $prices[ $unpaid_id ] - $amounts[ $unpaid_id ] );
+
+				$amounts[ $id ]        -= $moved;
+				$amounts[ $unpaid_id ] += $moved;
+			}
+		}
+
+		$total = (int) round( $refund_amount * 100 );
+
+		// A lower total means an earlier refund was taken back, so start over.
+		if ( $total < array_sum( $amounts ) ) {
+			$amounts = array_fill_keys( array_keys( $amounts ), 0 );
+		}
+
+		$added = $total - array_sum( $amounts );
+
+		if ( empty( $retired ) ) {
+			$target              = $valid ? $valid : (int) array_key_first( $amounts );
+			$amounts[ $target ] += $added;
+		} else {
+			$earlier = 0;
+			$price   = 0;
+			foreach ( $retired as $id ) {
+				$earlier       += $amounts[ $id ];
+				$price         += $prices[ $id ];
+				$amounts[ $id ] = 0;
+			}
+
+			// An earlier refund of just an amount stays with a ticket that is still valid.
+			$left  = $earlier + $added;
+			$carry = $valid ? min( $earlier, max( 0, $left - $price ) ) : 0;
+			$left -= $carry;
+
+			if ( $carry ) {
+				$amounts[ $valid ] += $carry;
+			}
+
+			foreach ( $retired as $id ) {
+				$amounts[ $id ] = min( $prices[ $id ], $left );
+				$left          -= $amounts[ $id ];
+			}
+
+			// Taxes and fees refunded on top of the ticket price.
+			$amounts[ $retired[0] ] += $left;
+		}
+
+		foreach ( $amounts as $id => $amount ) {
+			if ( $amount !== $stored[ $id ] ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->update( $table, array( 'refund_amount' => $amount / 100 ), array( 'id' => $id ) );
+			}
+		}
+	}
+
+	/**
 	 * Mark the refunded quantity of concrete ticket rows as refunded.
 	 *
 	 * @param string $table        Local ticket orders table.
@@ -535,13 +666,13 @@ class Ticket_Order_Sync {
 	 * @param string $order_id     Optional order ID prefix.
 	 * @param string $charge_id    Optional charge ID.
 	 * @param string $now          Current UTC datetime.
-	 * @return int Number of rows marked refunded.
+	 * @return int[] IDs of the rows that were marked.
 	 */
 	private static function mark_refunded_ticket_rows( $table, array $refund_items, $order_id, $charge_id, $now ) {
 		global $wpdb;
 
 		// Unused tickets go first, so a guest who is already inside keeps theirs.
-		$marked = 0;
+		$marked = array();
 
 		foreach ( $refund_items as $refund_item ) {
 			if ( ! is_array( $refund_item ) || ! self::should_retire_refunded_ticket_rows( $refund_item ) ) {
@@ -586,14 +717,14 @@ class Ticket_Order_Sync {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Update concrete seat row after itemized refund.
 				$updated = $wpdb->query(
 					$wpdb->prepare(
-						"UPDATE {$table} SET archived_prev_status = CASE WHEN payment_status = 'archived' THEN 'refunded' ELSE archived_prev_status END, payment_status = CASE WHEN payment_status = 'archived' THEN payment_status ELSE 'refunded' END, refund_amount = 0, checked_in = 0, checked_in_at = NULL, updated_at = %s WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						"UPDATE {$table} SET archived_prev_status = CASE WHEN payment_status = 'archived' THEN 'refunded' ELSE archived_prev_status END, payment_status = CASE WHEN payment_status = 'archived' THEN payment_status ELSE 'refunded' END, checked_in = 0, checked_in_at = NULL, updated_at = %s WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$now,
 						$row_id
 					)
 				);
 
 				if ( false !== $updated ) {
-					++$marked;
+					$marked[] = $row_id;
 				}
 			}
 		}
