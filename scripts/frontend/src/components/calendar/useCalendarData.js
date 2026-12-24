@@ -208,6 +208,7 @@ export function useCalendarData({
         defaultYear,
         calendar: response.calendar,
         timeframe: effectiveTimeframe,
+        timezone: getRequestTimezone(),
       });
 
       setCurrentDate(date);

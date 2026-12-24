@@ -791,8 +791,11 @@ export function getInitialCalendarDate({
   defaultYear,
   calendar,
   timeframe,
+  timezone,
 }) {
-  const now = DateTime.utc(); // use UTC baseline, not local tz
+  // Today where the calendar is shown. In UTC the month turns hours early or late.
+  const zoned = DateTime.now().setZone(normalizeTimeZone(timezone || "UTC"));
+  const now = zoned.isValid ? zoned : DateTime.utc();
 
   // Week view: the default month and year still decide where the calendar
   // opens. When they point at a month other than the current one, open on
@@ -844,7 +847,7 @@ export function getInitialCalendarDate({
     if (yearNum !== now.year) {
       return DateTime.utc(yearNum, now.month, 1).toISODate();
     }
-    // default → first day of current month in UTC
+    // default → first day of the current month
     return DateTime.utc(now.year, now.month, 1).toISODate();
   }
 
@@ -865,6 +868,6 @@ export function getInitialCalendarDate({
     return DateTime.utc(yearNum, now.month, 1).toISODate();
   }
 
-  // default → first day of current month in UTC
+  // default → first day of the current month
   return DateTime.utc(now.year, now.month, 1).toISODate();
 }
