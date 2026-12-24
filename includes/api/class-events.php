@@ -327,10 +327,11 @@ class Events {
 	 * Leave out the events the current user may not edit, as the actions on one
 	 * event already do.
 	 *
-	 * @param array $ids Event IDs from the request.
+	 * @param array|null $ids Event IDs from the request.
 	 * @return array|WP_Error The IDs to change, or an error when none are left.
 	 */
-	private static function own_event_ids( array $ids ) {
+	private static function own_event_ids( $ids ) {
+		$ids     = (array) $ids;
 		$allowed = array_values( array_filter( $ids, array( Event::class, 'user_can_edit_event' ) ) );
 
 		if ( $ids && ! $allowed ) {

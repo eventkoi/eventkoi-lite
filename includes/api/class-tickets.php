@@ -4149,9 +4149,10 @@ class Tickets {
 	/**
 	 * Release inventory holds for a specific hold ID.
 	 *
-	 * @param string $hold_id Hold identifier.
+	 * @param string $hold_id   Hold identifier.
+	 * @param bool   $kept_only Only the holds that keep_inventory_holds() dated ahead.
 	 */
-	public static function release_inventory_holds( $hold_id ) {
+	public static function release_inventory_holds( $hold_id, $kept_only = false ) {
 		global $wpdb;
 
 		if ( 0 !== strpos( (string) $hold_id, 'hold_' ) ) {
@@ -4163,8 +4164,9 @@ class Tickets {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM {$table} WHERE order_id LIKE %s AND payment_status = 'hold'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$wpdb->esc_like( $hold_id ) . '%'
+				"DELETE FROM {$table} WHERE order_id LIKE %s AND payment_status = 'hold' AND created_at > %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$wpdb->esc_like( $hold_id ) . '%',
+				$kept_only ? gmdate( 'Y-m-d H:i:s' ) : '1970-01-01 00:00:00'
 			)
 		);
 	}

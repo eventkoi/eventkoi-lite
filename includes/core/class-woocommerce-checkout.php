@@ -326,7 +326,15 @@ class WooCommerce_Checkout {
 		$checkout_page_id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'checkout' ) : (int) get_option( 'woocommerce_checkout_page_id', 0 );
 		$checkout_page    = $checkout_page_id > 0 ? get_post( $checkout_page_id ) : null;
 
-		if ( ! ( $checkout_page instanceof \WP_Post ) || 'page' !== $checkout_page->post_type || 'publish' !== $checkout_page->post_status ) {
+		$checkout_url     = esc_url_raw( wc_get_checkout_url() );
+
+		// Checkout plugins can use their own kind of page, or only set the address.
+		// Without any page, WooCommerce answers with the home page.
+		$has_checkout = $checkout_page instanceof \WP_Post
+			? 'publish' === $checkout_page->post_status
+			: untrailingslashit( $checkout_url ) !== untrailingslashit( esc_url_raw( get_home_url() ) );
+
+		if ( ! $has_checkout ) {
 			return new \WP_Error(
 				'wc_checkout_page_missing',
 				__( 'WooCommerce checkout page is missing or unpublished. Create and assign a Checkout page in WooCommerce settings.', 'eventkoi-lite' ),
@@ -334,7 +342,6 @@ class WooCommerce_Checkout {
 			);
 		}
 
-		$checkout_url = esc_url_raw( wc_get_checkout_url() );
 		if ( '' === $checkout_url ) {
 			return new \WP_Error( 'wc_checkout_url_missing', __( 'WooCommerce checkout URL is missing.', 'eventkoi-lite' ), array( 'status' => 500 ) );
 		}
@@ -1315,7 +1322,11 @@ class WooCommerce_Checkout {
 				absint( $order->get_meta( '_eventkoi_event_id' ) ),
 				self::get_paid_ticket_items( $order, (array) $order->get_meta( '_eventkoi_ticket_items' ) )
 			);
-		} elseif ( in_array( $status, array( 'cancelled', 'failed', 'refunded', 'trash', 'deleted' ), true ) ) {
+		} elseif ( 'failed' === $status ) {
+			// After a declined card the buyer can pay again on the same page, so an
+			// ordinary hold just runs out. One kept for a bank transfer ends here.
+			\EventKoi\API\Tickets::release_inventory_holds( $hold_id, true );
+		} elseif ( in_array( $status, array( 'cancelled', 'refunded', 'trash', 'deleted' ), true ) ) {
 			\EventKoi\API\Tickets::release_inventory_holds( $hold_id );
 		}
 	}
