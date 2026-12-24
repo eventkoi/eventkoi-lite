@@ -385,6 +385,13 @@ class Bindings
             return $value;
         }
 
+        // Draft, scheduled, private and trashed events only show to people who may
+        // read them, wherever their fields are placed.
+        $status = 'eventkoi_event' === get_post_type($event_id) ? get_post_status($event_id) : '';
+        if ($status && ! is_post_status_viewable($status) && ! current_user_can('read_post', $event_id) ) {
+            return '';
+        }
+
         if (is_string($name) && strpos($name, 'eventkoi/') === 0 ) {
             $event = new Event($event_id);
             return $event::render_meta($name);
