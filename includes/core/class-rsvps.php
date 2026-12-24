@@ -347,12 +347,19 @@ class Rsvps {
 			}
 		}
 
+		// One RSVP at a time per event, so two people cannot both take the last
+		// place. The others wait here until this one is saved.
+		global $wpdb;
+		$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
+		$wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE", $event_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Row lock.
+
 		$by_code = Event::get_rsvp_allow_edit()
 			? self::rsvp_by_code( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ) )
 			: null;
 		if ( $by_code ) {
 			$existing = $by_code;
 			if ( self::has_other_rsvp( $existing, 'email', $email ) ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'There is already an RSVP for this email. To change it, use the link in your confirmation email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
 			}
 			// Someone with an RSVP of their own does not take over the one they are changing.
@@ -392,6 +399,7 @@ class Rsvps {
 			&& ! self::request_owns_rsvp( $existing, (string) ( $args['checkin_token'] ?? '' ), $request_user_id )
 		) {
 			if ( 'going' === ( $existing->status ?? '' ) ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'There is already an RSVP for this email. To change it, use the link in your confirmation email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
 			}
 
@@ -414,6 +422,7 @@ class Rsvps {
 					$used -= 1 + absint( $existing->guests ?? 0 );
 				}
 				if ( ( $used + $needed ) > $capacity ) {
+					$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 					return new \WP_Error( 'eventkoi_rsvp_full', __( 'RSVP capacity reached.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 				}
 			}
@@ -424,6 +433,7 @@ class Rsvps {
 		if ( ! empty( $existing ) ) {
 			$allow_edit = Event::get_rsvp_allow_edit();
 			if ( ! $allow_edit ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'RSVP already exists.', 'eventkoi-lite' ), array( 'status' => 409 ) );
 			}
 
@@ -469,6 +479,8 @@ class Rsvps {
 						'updated'       => $now,
 					)
 				);
+
+			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 
 			self::bump_events_cache_version();
 
@@ -530,11 +542,11 @@ class Rsvps {
 		);
 
 		if ( ! $inserted ) {
+			$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 			return new \WP_Error( 'eventkoi_rsvp_create_failed', __( 'Failed to create RSVP.', 'eventkoi-lite' ), array( 'status' => 500 ) );
 		}
 
 		// The query builder reports affected rows, not the new id.
-		global $wpdb;
 		$id = absint( $wpdb->insert_id );
 		if ( ! $id ) {
 			$created = DB::table( 'eventkoi_rsvps' )
@@ -545,6 +557,8 @@ class Rsvps {
 				->get();
 			$id      = ! empty( $created->id ) ? absint( $created->id ) : 0;
 		}
+
+		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 
 		self::bump_events_cache_version();
 
