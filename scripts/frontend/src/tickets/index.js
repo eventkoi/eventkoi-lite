@@ -270,7 +270,31 @@ function getRenderedDateScopes(mountEl) {
   return scopes;
 }
 
-function getRenderedEventDatetimeText(mountEl = null, instanceTs = 0) {
+// A page can list several events, so only take the dates that belong to this
+// one. A repeating event sells one date, which comes with its tickets.
+function isOwnDate(node, event) {
+  const days =
+    event?.date_type === "recurring"
+      ? [event.active_instance]
+      : [event, ...(Array.isArray(event?.event_days) ? event.event_days : [])];
+  const own = days
+    .map((day) => [
+      getDateStartSeconds(day?.start_date),
+      getDateStartSeconds(day?.end_date),
+    ])
+    .filter(([start]) => start);
+  if (!own.length) return true;
+
+  const start = getDateStartSeconds(node.getAttribute("data-start"));
+  const end = getDateStartSeconds(node.getAttribute("data-end"));
+
+  return own.some(
+    ([ownStart, ownEnd]) =>
+      ownStart === start && (!end || !ownEnd || ownEnd === end),
+  );
+}
+
+function getRenderedEventDatetimeText(mountEl = null, instanceTs = 0, event = {}) {
   if (typeof document === "undefined") return "";
 
   const seen = new Set();
@@ -287,6 +311,8 @@ function getRenderedEventDatetimeText(mountEl = null, instanceTs = 0) {
       if (instanceTs && getDateStartSeconds(startDate) !== Number(instanceTs)) {
         continue;
       }
+
+      if (!instanceTs && !isOwnDate(node, event)) continue;
 
       // Keep checkout summary aligned with the event details display, but drop
       // the recurring-rule summary. The shopper needs the concrete date(s).
@@ -789,10 +815,13 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   const footerEventLocation = formatEventLocationLine(eventMeta);
   const renderedEventDate = eventMeta?.is_package
     ? ""
-    : getRenderedEventDatetimeText(mountEl, instanceTs);
+    : getRenderedEventDatetimeText(mountEl, instanceTs, eventMeta);
   const footerEventDate =
     renderedEventDate ||
-    formatEventDateLine(eventMeta, instanceTs);
+    formatEventDateLine(
+      eventMeta,
+      instanceTs || Number(eventMeta?.active_instance?.instance_ts) || 0,
+    );
 
   const selectedTicketItems = useMemo(
     () =>
