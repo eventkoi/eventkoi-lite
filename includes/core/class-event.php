@@ -3578,7 +3578,8 @@ class Event {
 	 */
 	public static function get_tickets_show_remaining() {
 		$value = get_post_meta( self::$event_id, 'tickets_show_remaining', true );
-		if ( ! metadata_exists( 'post', self::$event_id, 'tickets_show_remaining' ) && ( '' === $value || null === $value ) ) {
+		// An event that is not saved yet has no ID, and its meta reads as false.
+		if ( ! metadata_exists( 'post', self::$event_id, 'tickets_show_remaining' ) && ( '' === $value || null === $value || false === $value ) ) {
 			return true;
 		}
 
