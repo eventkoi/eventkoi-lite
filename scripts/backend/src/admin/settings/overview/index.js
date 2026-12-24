@@ -560,6 +560,7 @@ export function SettingsOverview() {
                           : "bg-secondary border border-input text-foreground/80"
                       )}
                       onClick={() => toggleWorkingDay(realIndex)}
+                      disabled={isSaving}
                     >
                       {label}
                     </Button>

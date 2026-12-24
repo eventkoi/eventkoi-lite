@@ -44,7 +44,7 @@ export function SettingsGoogleMaps({ settings, setSettings }) {
           gmap_connection_status: true,
         },
         headers: {
-          "EVENTKOI-API-KEY": settings?.api_key,
+          "EVENTKOI-API-KEY": eventkoi_params.api_key,
         },
       });
 

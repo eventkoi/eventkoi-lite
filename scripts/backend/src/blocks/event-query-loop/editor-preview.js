@@ -3,6 +3,17 @@ import { AlignmentControl, BlockControls } from "@wordpress/block-editor";
 import { useEffect, useRef } from "@wordpress/element";
 import { __ } from "@wordpress/i18n";
 
+// The core Excerpt block reads the raw text and the protected flag too.
+function previewExcerpt(evt) {
+  const text =
+    evt?.excerpt?.rendered ||
+    (typeof evt?.excerpt === "string" && evt.excerpt) ||
+    evt?.description ||
+    "";
+
+  return { rendered: text, raw: text, protected: false };
+}
+
 const BLOCK_NAMESPACE = "eventkoi/event-query-loop";
 const getApiBase = () => window?.eventkoi_params?.api || "/eventkoi/v1";
 const stripDate = (val) => (val ? val.split("T")[0] : "");
@@ -193,9 +204,7 @@ apiFetch.use((options, next) => {
         type: "eventkoi_event",
         link: evt?.url || "",
         title: { rendered: title },
-        excerpt: {
-          rendered: evt?.excerpt?.rendered || (typeof evt?.excerpt === "string" && evt.excerpt) || evt?.description || "",
-        },
+        excerpt: previewExcerpt(evt),
         content: { rendered: "" },
         featured_media: featuredMediaId,
         _eventkoi: evt,
@@ -348,9 +357,7 @@ apiFetch.use((options, next) => {
             type: "eventkoi_event",
             link: evt?.url || "",
             title: { rendered: title },
-            excerpt: {
-              rendered: evt?.excerpt?.rendered || (typeof evt?.excerpt === "string" && evt.excerpt) || evt?.description || "",
-            },
+            excerpt: previewExcerpt(evt),
             content: { rendered: "" },
             featured_media: featuredMediaId,
             _eventkoi: evt, // keep the raw event for consumers if needed.
