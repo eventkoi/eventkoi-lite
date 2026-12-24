@@ -100,8 +100,9 @@ class Schema {
 		// Allow developers to modify the schema.
 		$schema = apply_filters( 'eventkoi_get_event_schema', $schema );
 
-		// Encode JSON — slashes are escaped (\/), preventing </script> injection.
-		$json = wp_json_encode( $schema, JSON_UNESCAPED_UNICODE );
+		// Encode JSON. JSON_HEX_TAG keeps "<!--<script" in a description from
+		// swallowing the rest of the page.
+		$json = wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG );
 		if ( $json ) {
 			// JSON-LD is machine-readable structured data, not HTML — wp_json_encode already
 			// escapes forward slashes (\/) which prevents </script> injection.

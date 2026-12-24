@@ -71,7 +71,7 @@ class Ticket_Emails {
 
 		// WC orders: build order payload from local DB + WC meta.
 		if ( preg_match( '/^wc_(\d+)/', $order_id, $m ) ) {
-			$order = self::build_order_from_wc( (int) $m[1] );
+			$order = self::without_dead_tickets( self::build_order_from_wc( (int) $m[1] ) );
 		} else {
 			$order = self::get_order_by_id( $order_id );
 		}
@@ -121,6 +121,65 @@ class Ticket_Emails {
 	}
 
 	/**
+	 * Leave refunded and cancelled tickets out of an email that is sent again.
+	 *
+	 * @param array|WP_Error $order Order payload.
+	 * @return array|WP_Error The order with its valid tickets, or an error when none are left.
+	 */
+	private static function without_dead_tickets( $order ) {
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ticket_id, quantity, payment_status, checkin_token FROM {$table} WHERE order_id = %s OR order_id LIKE %s ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$order['order_id'],
+				$wpdb->esc_like( $order['order_id'] ) . ':%'
+			)
+		);
+		if ( empty( $rows ) ) {
+			return $order;
+		}
+
+		$valid = array();
+		foreach ( $rows as $row ) {
+			if ( in_array( (string) $row->payment_status, array( 'refunded', 'cancelled', 'canceled', 'failed', 'archived' ), true ) ) {
+				continue;
+			}
+
+			$ticket_id                      = absint( $row->ticket_id );
+			$valid[ $ticket_id ]['seats']   = ( $valid[ $ticket_id ]['seats'] ?? 0 ) + max( 1, absint( $row->quantity ) );
+			$valid[ $ticket_id ]['codes'][] = (string) $row->checkin_token;
+		}
+
+		$items = array();
+		foreach ( $order['items'] as $item ) {
+			$ticket_id = absint( $item['ticket_id'] );
+			if ( empty( $valid[ $ticket_id ] ) ) {
+				continue;
+			}
+
+			$item['quantity']     = $valid[ $ticket_id ]['seats'];
+			$item['ticket_codes'] = array_values( array_filter( $valid[ $ticket_id ]['codes'] ) );
+			$items[]              = $item;
+			// One line holds every seat of a ticket type.
+			unset( $valid[ $ticket_id ] );
+		}
+
+		if ( ! $items ) {
+			return new WP_Error( 'no_valid_tickets', __( 'Ticket confirmation email was not sent.', 'eventkoi-lite' ), array( 'status' => 409 ) );
+		}
+
+		$order['items'] = $items;
+
+		return $order;
+	}
+
+	/**
 	 * Build an order payload from a WooCommerce order for email sending.
 	 *
 	 * @param int $wc_order_id WC order ID.
@@ -148,6 +207,7 @@ class Ticket_Emails {
 			$codes   = isset( $item['codes'] ) && is_array( $item['codes'] ) ? $item['codes'] : array();
 			$items[] = array(
 				'ticket_id'    => absint( $item['ticket_id'] ?? 0 ),
+				'ticket_name'  => (string) ( $item['name'] ?? '' ),
 				'name'         => (string) ( $item['name'] ?? '' ),
 				'quantity'     => absint( $item['quantity'] ?? 1 ),
 				'price'        => absint( $item['unit_amount'] ?? 0 ),
@@ -424,25 +484,6 @@ class Ticket_Emails {
 
 		list( $event_datetime, $event_timezone ) = self::get_event_datetime_parts( $event_id, $instance_ts );
 		$event_location                          = self::get_event_locations_text( $event_id );
-
-		// Snapshot the event datetime at first send so resends show the original date.
-		$snapshot_key = 'eventkoi_email_snapshot_' . md5( $order_id );
-		$snapshot     = get_option( $snapshot_key );
-		if ( is_array( $snapshot ) ) {
-			$event_datetime = $snapshot['event_datetime'] ?? $event_datetime;
-			$event_timezone = $snapshot['event_timezone'] ?? $event_timezone;
-			$event_location = $snapshot['event_location'] ?? $event_location;
-		} else {
-			update_option(
-				$snapshot_key,
-				array(
-					'event_datetime' => $event_datetime,
-					'event_timezone' => $event_timezone,
-					'event_location' => $event_location,
-				),
-				false
-			);
-		}
 
 		$checkin_code = sanitize_text_field( (string) ( $order['master_checkin_code'] ?? '' ) );
 		$ticket_name_contexts                    = array_filter(

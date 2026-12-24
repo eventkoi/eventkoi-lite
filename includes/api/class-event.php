@@ -700,7 +700,7 @@ class Event {
 	 */
 	public static function user_can_edit_event( $event_id ) {
 		$event_id = absint( $event_id );
-		if ( ! $event_id ) {
+		if ( ! $event_id || 'eventkoi_event' !== get_post_type( $event_id ) ) {
 			return false;
 		}
 		if ( current_user_can( 'edit_others_posts' ) || current_user_can( 'manage_options' ) ) {

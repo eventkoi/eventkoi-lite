@@ -7,6 +7,7 @@
 
 namespace EventKoi;
 
+use EKLIB\StellarWP\Schema\Builder;
 use EKLIB\StellarWP\Schema\Config;
 use EKLIB\StellarWP\Schema\Register;
 use EKLIB\StellarWP\DB\DB;
@@ -168,7 +169,46 @@ class Init {
 				);
 
 				\EventKoi\Core\Activator::maybe_upgrade_rsvp_guests();
+				self::guard_blog_switches();
 			}
+		);
+	}
+
+	/**
+	 * Create the tables of a site WordPress just switched to, once that site
+	 * exists. While WordPress is still adding a site to the network its own
+	 * tables are missing, and checking ours then stopped the whole request.
+	 *
+	 * @return void
+	 */
+	private static function guard_blog_switches() {
+		if ( ! is_multisite() ) {
+			return;
+		}
+
+		$builder = Config::get_container()->get( Builder::class );
+		remove_action( 'switch_blog', array( $builder, 'update_blog_tables' ) );
+
+		add_action(
+			'switch_blog',
+			static function ( $new_blog, $old_blog ) use ( $builder ) {
+				global $wpdb;
+
+				if ( (int) $new_blog === (int) $old_blog ) {
+					return;
+				}
+
+				// WordPress adds the address last, so a site without one is not finished.
+				$suppress = $wpdb->suppress_errors();
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$ready = $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'siteurl'" );
+				$wpdb->suppress_errors( $suppress );
+				if ( $ready ) {
+					$builder->update_blog_tables();
+				}
+			},
+			10,
+			2
 		);
 	}
 }

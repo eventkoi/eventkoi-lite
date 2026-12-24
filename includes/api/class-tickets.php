@@ -3194,7 +3194,15 @@ class Tickets {
 		$wc_order->save();
 		// An order refunded while it was archived stays refunded.
 		if ( '' !== $prev && $prev !== $wc_order->get_status() && 'refunded' !== $wc_order->get_status() ) {
+			// The customer already has these emails from when they bought.
+			$emails = array( 'customer_completed_order', 'customer_processing_order', 'customer_on_hold_order', 'new_order' );
+			foreach ( $emails as $email ) {
+				add_filter( 'woocommerce_email_enabled_' . $email, '__return_false', 9999 );
+			}
 			$wc_order->update_status( $prev, __( 'Order unarchived via EventKoi.', 'eventkoi-lite' ) );
+			foreach ( $emails as $email ) {
+				remove_filter( 'woocommerce_email_enabled_' . $email, '__return_false', 9999 );
+			}
 		}
 	}
 

@@ -1413,6 +1413,9 @@ class Template {
 			return self::restore_protected_builder_placeholders( $content, $shortcode_placeholders );
 		}
 
+		$kept_names = array();
+		$content    = Bindings::protect_names_in_markup( $content, $kept_names );
+
 		// Beaver URL fields may auto-prefix token values as http://event_image_url.
 		// Normalize those protocol-prefixed placeholders first to avoid invalid URLs
 		// like "http://https://...".
@@ -1468,6 +1471,7 @@ class Template {
 			$content
 		);
 
+		$content = strtr( $content, $kept_names );
 		$content = self::restore_protected_builder_placeholders( $content, $class_attribute_placeholders );
 
 		return self::restore_protected_builder_placeholders( $content, $shortcode_placeholders );

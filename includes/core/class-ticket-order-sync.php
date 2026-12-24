@@ -836,7 +836,6 @@ class Ticket_Order_Sync {
 				$table,
 				array(
 					'event_id'       => $event_id,
-					'instance_ts'    => absint( $instance_ts ),
 					'ticket_id'      => $ticket_id,
 					'order_id'       => $seat_order_id,
 					'customer_name'  => sanitize_text_field( $customer_name ),

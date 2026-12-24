@@ -158,9 +158,11 @@ class Blocks {
 		// Prefer saved markup so block supports classes/styles carry over.
 		if ( ! empty( $block_content ) ) {
 			// Replace the first inner HTML segment with the dynamic value.
-			$rendered = preg_replace(
+			$rendered = preg_replace_callback(
 				'#>(.*?)</#s',
-				'>' . wp_kses_post( $value ) . '</',
+				static function () use ( $value ) {
+					return '>' . wp_kses_post( $value ) . '</';
+				},
 				$block_content,
 				1
 			);
@@ -634,7 +636,7 @@ JS;
 			|| has_shortcode( $block_content, 'eventkoi_checkin' )
 			|| has_shortcode( $block_content, 'eventkoi_calendar' );
 
-		if ( $has_eventkoi_shortcode ) {
+		if ( $has_eventkoi_shortcode && self::block_holds_shortcode( $block ) ) {
 			$block_content = do_shortcode( $block_content );
 		}
 
@@ -660,7 +662,10 @@ JS;
 			(string) $block_content
 		);
 
+		$kept_names = array();
 		if ( ! $has_eventkoi_shortcode && $is_event_context ) {
+			$block_content = Bindings::protect_names_in_markup( $block_content, $kept_names );
+
 			foreach ( $allowed_keys as $base_key ) {
 				$pattern = '/(?<![\w-])' . preg_quote( $base_key, '/' ) . '(_\d+)?(?![\w-])/';
 
@@ -672,6 +677,10 @@ JS;
 					$block_content
 				);
 			}
+		}
+
+		if ( ! empty( $kept_names ) ) {
+			$block_content = strtr( $block_content, $kept_names );
 		}
 
 		if ( ! empty( $divi_modules ) ) {
@@ -2480,8 +2489,31 @@ JS;
 			return null;
 		}
 
-		/**
-		 * Render a bound paragraph if matched.
+	/**
+	 * Whether the site's own content put a shortcode in this block.
+	 *
+	 * What a visitor typed, such as a search or a comment, also ends up in a
+	 * block's output and must never run.
+	 *
+	 * @param array $block Block array.
+	 * @return bool
+	 */
+	private static function block_holds_shortcode( $block ) {
+		if ( ! empty( $block['attrs']['metadata']['bindings'] ) ) {
+			return true;
+		}
+
+		// Titles written by the site's authors. Event titles can come from the
+		// frontend submission form.
+		if ( in_array( $block['blockName'] ?? '', array( 'core/post-title', 'core/post-excerpt', 'core/site-title', 'core/site-tagline' ), true ) ) {
+			return 'eventkoi_event' !== get_post_type();
+		}
+
+		return false !== strpos( ( $block['innerHTML'] ?? '' ) . wp_json_encode( $block['attrs'] ?? array() ), '[eventkoi' );
+	}
+
+	/**
+	 * Render a bound paragraph if matched.
 	 *
 	 * @param array $block Block array.
 	 * @param Event $event Event instance.

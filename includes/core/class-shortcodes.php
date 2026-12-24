@@ -266,6 +266,7 @@ class Shortcodes {
 			$ids        = $default_id ? array( $default_id ) : array();
 		}
 
+		$ids        = array_values( $ids );
 		$primary_id = $ids[0];
 		$display    = sanitize_text_field( $attributes['display'] );
 		$orderby    = sanitize_key( $attributes['orderby'] );

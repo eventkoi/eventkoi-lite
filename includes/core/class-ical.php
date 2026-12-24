@@ -213,6 +213,11 @@ class ICal {
 			wp_die( esc_html__( 'Invalid event ID.', 'eventkoi-lite' ), 400 );
 		}
 
+		// Only events have a calendar file; any other page just opens.
+		if ( 'eventkoi_event' !== get_post_type( $event_id ) ) {
+			return;
+		}
+
 		if (
 			( 'publish' !== get_post_status( $event_id ) || post_password_required( $event_id ) )
 			&& ! current_user_can( 'edit_post', $event_id )
