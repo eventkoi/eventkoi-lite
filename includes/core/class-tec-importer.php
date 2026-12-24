@@ -485,17 +485,23 @@ class TEC_Importer
         $recurrence_meta = get_post_meta($tec_id, '_EventRecurrence', true);
         $was_recurring   = ! empty($recurrence_meta) && is_array($recurrence_meta) && ! empty($recurrence_meta['rules']);
 
-        // Create the EventKoi event post.
-        $new_post_id = wp_insert_post(
-            array(
-            'post_type'   => 'eventkoi_event',
-            'post_status' => $status,
-            'post_title'  => $title,
-            'post_name'   => '' !== $post->post_name ? $post->post_name : sanitize_title_with_dashes($title, '', 'save'),
-            'post_author' => get_current_user_id(),
-            ),
-            true
+        $new_post = array(
+            'post_type'     => 'eventkoi_event',
+            'post_status'   => $status,
+            'post_title'    => $title,
+            'post_name'     => '' !== $post->post_name ? $post->post_name : sanitize_title_with_dashes($title, '', 'save'),
+            'post_author'   => get_current_user_id(),
+            'post_password' => $post->post_password,
         );
+
+        // Without its date, a scheduled event would be published right away.
+        if ('future' === $status ) {
+            $new_post['post_date']     = $post->post_date;
+            $new_post['post_date_gmt'] = $post->post_date_gmt;
+        }
+
+        // Create the EventKoi event post.
+        $new_post_id = wp_insert_post($new_post, true);
 
         if (is_wp_error($new_post_id) ) {
             return $new_post_id;
