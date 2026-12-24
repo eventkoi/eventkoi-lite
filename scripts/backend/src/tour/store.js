@@ -1,4 +1,4 @@
-import { ensureDemoEvent } from "@/tour/demo-event";
+import { demoEventExists, ensureDemoEvent } from "@/tour/demo-event";
 
 // Tour state shared by the tour UI and the screens it points at. The server
 // keeps the step per admin, so the tour picks up again after a page load.
@@ -108,6 +108,30 @@ export function endTour() {
 export function finishTour() {
   writeHelpHidden(false);
   post("complete").catch(() => {});
+}
+
+/**
+ * Open the demo event when its row is not in the list, and bring it back
+ * first if it was deleted.
+ *
+ * @return {Promise<void>}
+ */
+export async function openDemoEvent() {
+  if (state.starting) return;
+
+  setState({ starting: true });
+
+  try {
+    let demoEventId = state.demoEventId;
+    if (!(await demoEventExists(demoEventId))) {
+      demoEventId = await ensureDemoEvent();
+    }
+    setState({ demoEventId, starting: false });
+    window.location.hash = `#/events/${demoEventId}/main`;
+  } catch (error) {
+    setState({ starting: false });
+    console.error("Failed to open the demo event", error);
+  }
 }
 
 /**

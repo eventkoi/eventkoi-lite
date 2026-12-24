@@ -23,6 +23,7 @@ import {
   goToStep,
   subscribeTour,
   tourContext,
+  openDemoEvent,
 } from "@/tour/store";
 
 const GAP = 14; // Space between the anchor and the arrow tip.
@@ -274,7 +275,21 @@ function StepPopover({ step, def, demoId, onClose, onBack, onNext }) {
   const position = usePlacement(selector, def.placement, !!def.highlight, popRef);
   const isLive =
     def.published && document.querySelector(`${selector}[data-ek-published]`);
-  const shown = isLive ? { ...def, ...def.published } : def;
+  const lost = !!def.recover && !!position && !position.arrow;
+  const [missing, setMissing] = useState(false);
+
+  // The list needs a moment to load before its row can count as missing.
+  useEffect(() => {
+    if (!lost) {
+      setMissing(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setMissing(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [lost]);
+
+  let shown = isLive ? { ...def, ...def.published } : def;
+  if (missing) shown = { ...shown, nextClicks: true };
 
   return (
     <Popover
@@ -284,7 +299,7 @@ function StepPopover({ step, def, demoId, onClose, onBack, onNext }) {
       position={position}
       onClose={onClose}
       onBack={onBack}
-      onNext={onNext}
+      onNext={missing ? openDemoEvent : onNext}
     />
   );
 }

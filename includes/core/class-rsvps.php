@@ -508,6 +508,10 @@ class Rsvps {
 			) {
 				self::send_rsvp_email( $new_email, $name, $event_id, $instance_ts, $updated_token, $guests, $party );
 			}
+			// Changing to Going is new to the owner, who only heard of those who came as Going.
+			if ( 'going' === $status && 'going' !== ( $existing->status ?? '' ) ) {
+				self::send_admin_rsvp_notification( $name, $new_email, $event_id, $instance_ts, $guests, $updated_token );
+			}
 			if ( 'going' === $status && $email_each ) {
 				self::send_guest_emails( $name, $new_email, $event_id, $instance_ts, $party, $already_sent );
 			}

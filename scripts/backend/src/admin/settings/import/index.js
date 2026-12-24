@@ -590,7 +590,7 @@ function ICSImportCard({
         </div>
       </div>
 
-      <div className="px-5 py-3 mt-auto border-t bg-muted/20 flex items-center justify-between gap-3" style={{ minHeight: 61 }}>
+      <div className="px-5 py-3 mt-auto border-t bg-muted/20 flex flex-wrap items-center justify-between gap-x-3 gap-y-1" style={{ minHeight: 61 }}>
         {!importing && !done && (
           <>
             <p className="text-xs text-muted-foreground">
@@ -617,15 +617,20 @@ function ICSImportCard({
                 result?.imported || 0,
               )}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onViewEvents}
-              className="h-8 gap-1.5 text-xs"
-            >
-              {__("View events", "eventkoi-lite")}
-              <ArrowRight aria-hidden="true" className="h-3 w-3" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onViewEvents}
+                className="h-8 gap-1.5 text-xs"
+              >
+                {__("View events", "eventkoi-lite")}
+                <ArrowRight aria-hidden="true" className="h-3 w-3" />
+              </Button>
+              <Button size="sm" variant="outline" className="h-8 text-xs px-3.5 flex-shrink-0" onClick={onUpload}>
+                {__("Upload", "eventkoi-lite")}
+              </Button>
+            </div>
           </>
         )}
       </div>

@@ -658,6 +658,27 @@ class Events {
 	}
 
 	/**
+	 * Take an event out of Trash with the status it had before.
+	 *
+	 * @param int $id Event ID.
+	 * @return void
+	 */
+	public static function untrash( $id ) {
+		$previous_status = get_post_meta( $id, '_wp_trash_meta_status', true );
+
+		wp_untrash_post( $id );
+
+		if ( in_array( $previous_status, array( 'publish', 'draft', 'future' ), true ) ) {
+			wp_update_post(
+				array(
+					'ID'          => (int) $id,
+					'post_status' => $previous_status,
+				)
+			);
+		}
+	}
+
+	/**
 	 * Restore events.
 	 *
 	 * @param array $ids An array of events IDs to restore.
@@ -666,7 +687,7 @@ class Events {
 		$ids = self::only_event_ids( $ids );
 
 		foreach ( $ids as $id ) {
-			wp_untrash_post( $id );
+			self::untrash( $id );
 		}
 
 		$result = array(

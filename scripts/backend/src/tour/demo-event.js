@@ -18,6 +18,17 @@ async function fetchEventById(eventId) {
   }
 }
 
+/**
+ * Whether the demo event can still be opened.
+ *
+ * @param {number} eventId Demo event ID.
+ * @return {Promise<boolean>} False when it was deleted or is in the Trash.
+ */
+export async function demoEventExists(eventId) {
+  const event = eventId ? await fetchEventById(eventId) : null;
+  return !!event?.id && event.wp_status !== "trash";
+}
+
 // The demo event, unless someone changed it or it has bookings: then it is
 // their event now, and the tour makes a new one.
 async function fetchReusableDemoEventId() {

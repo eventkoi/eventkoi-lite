@@ -4337,7 +4337,7 @@ class Event {
 	 */
 	public static function restore_event( $event_id = 0 ) {
 
-		wp_untrash_post( $event_id );
+		Events::untrash( $event_id );
 
 		$result = array(
 			'event'   => self::get_event( $event_id ),

@@ -115,6 +115,7 @@ export const STEPS = {
       __("The tour will continue on the next page.", "eventkoi-lite"),
     ],
     counter: [2, 2],
+    recover: true,
   },
   4: {
     on: isDemoEditor,
