@@ -85,6 +85,22 @@
       gap: 20px;
       p {
         margin: 0;
+        padding-bottom: 0;
+      }
+      // Date and location keep their distance in themes without block spacing.
+      + .wp-block-columns.is-not-stacked-on-mobile {
+        margin-top: 30px;
+      }
+    }
+    // In a narrow page the details follow the buttons.
+    @media (max-width: 781px) {
+      .ek-compact-top + .ek-compact-body {
+        margin-top: 30px;
+      }
+    }
+    @container (max-width: 781px) {
+      .ek-compact-top + .ek-compact-body {
+        margin-top: 30px;
       }
     }
     .wp-block-group__inner-container .wp-block-columns:last-child {

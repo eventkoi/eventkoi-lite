@@ -992,7 +992,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     return null;
   }
 
-  const prices = displayTickets
+  // Ended ticket types can still be listed, but no longer say what is on offer.
+  const offeredTickets = displayTickets.filter(
+    (ticket) => !getTicketLimits(ticket).saleEnded,
+  );
+
+  const prices = (offeredTickets.length ? offeredTickets : displayTickets)
     .map((ticket) => Number(ticket.price))
     .filter((price) => Number.isFinite(price) && price >= 0);
 
@@ -1111,12 +1116,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   // of per-ticket remaining counts; unlimited (null) when either source is
   // unlimited and the other is absent.
   const eventPageRemaining = (() => {
-    if (!showRemainingTickets || !displayTickets.length) return null;
+    if (!showRemainingTickets || !offeredTickets.length) return null;
     const candidates = [];
     if (eventTicketsRemaining !== null) candidates.push(eventTicketsRemaining);
     let perTicketSum = 0;
     let allFinite = true;
-    for (const ticket of displayTickets) {
+    for (const ticket of offeredTickets) {
       const raw = ticket?.remaining;
       if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) {
         allFinite = false;

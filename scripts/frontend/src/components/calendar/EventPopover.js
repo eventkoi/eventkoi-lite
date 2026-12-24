@@ -380,6 +380,24 @@ export function EventPopover({
     }
   };
 
+  // The popover sits at the end of the page. Tabbing out of it goes on from
+  // the event that opened it, not from whatever comes after the calendar.
+  const handleTabOut = (e) => {
+    if (e.key !== "Tab" || shareOpen || calendarMenuOpen) return;
+    if (!popoverRef.current?.contains(e.target)) return;
+
+    const stops = [
+      ...popoverRef.current.querySelectorAll("a[href], button, [tabindex]"),
+    ].filter((el) => el.tabIndex >= 0 && !el.disabled && el.offsetParent);
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (!edge || e.target !== edge) return;
+
+    // Going back stops on the event itself; going on, the browser moves to the
+    // stop after it.
+    if (e.shiftKey) e.preventDefault();
+    closeAndReturnFocus();
+  };
+
   // Keep the popover inside the calendar container: a chip in the grid's
   // last row (next month's trailing days included) used to push the popover
   // past the bottom edge, off the visible area (wp.org report).
@@ -622,6 +640,7 @@ export function EventPopover({
           left: `${popoverPos.x}px`,
           top: `${popoverPos.y}px`,
         }}
+        onKeyDown={handleTabOut}
         onMouseDown={(e) => {
           if (e.target.closest("[data-event-popover]")) {
             e.stopPropagation();
