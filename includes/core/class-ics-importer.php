@@ -440,6 +440,11 @@ class ICS_Importer {
 		$start_iso = self::to_iso_date( $start, $timezone );
 		$end_iso   = ! empty( $end ) ? self::to_iso_date( $end, $timezone ) : '';
 
+		// A file gives the day after the last one as the end of an all-day event.
+		if ( $all_day && '' !== $end_iso && strtotime( $end_iso ) - strtotime( $start_iso ) > DAY_IN_SECONDS + HOUR_IN_SECONDS ) {
+			$end_iso = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $end_iso ) - 1 );
+		}
+
 		// Build event_days for standard events.
 		$event_days = array(
 			array(
