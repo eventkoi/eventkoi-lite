@@ -2527,6 +2527,12 @@ class Tickets {
 
 			$event = new Event( $event_id );
 
+		// The owner may have switched the event to RSVP or to no attendance
+		// while someone still had the ticket form open.
+		if ( 'tickets' !== $event::get_attendance_mode() ) {
+			return new WP_Error( 'tickets_disabled', __( 'Tickets are not enabled.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
 			// Block purchases for completed, cancelled, or past events.
 			$event_status = get_post_meta( $event_id, 'status', true );
 		if ( 'completed' === $event_status || 'cancelled' === $event_status ) {
@@ -2646,11 +2652,13 @@ class Tickets {
 				continue;
 			}
 
-			$sanitized_items[] = array(
+			// One line per ticket, so the limits below see everything asked for.
+			$sanitized_items[ $ticket_id ] = array(
 				'ticket_id' => $ticket_id,
-				'quantity'  => $quantity,
+				'quantity'  => $quantity + ( $sanitized_items[ $ticket_id ]['quantity'] ?? 0 ),
 			);
 		}
+		$sanitized_items = array_values( $sanitized_items );
 
 		if ( empty( $sanitized_items ) ) {
 			return new WP_Error( 'empty_items', __( 'Select at least one ticket.', 'eventkoi-lite' ), array( 'status' => 400 ) );
