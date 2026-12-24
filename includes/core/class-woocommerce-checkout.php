@@ -1112,8 +1112,13 @@ class WooCommerce_Checkout {
 		$ek_order_id = 'wc_' . $wc_order_id;
 
 		$refund        = wc_get_order( $refund_id );
-		$refund_amount = $refund ? abs( (float) $refund->get_total() ) : 0;
+		$refund_amount = $refund ? self::get_ticket_refund_amount( $refund, $order ) : 0;
 		$refund_items  = self::get_eventkoi_refund_items( $refund );
+
+		// Only other products were refunded, the tickets stay as they are.
+		if ( $refund_amount <= 0 && empty( $refund_items ) ) {
+			return;
+		}
 
 		// Determine if this is a partial or full refund.
 		$total_refunded = abs( (float) $order->get_total_refunded() );
@@ -1125,12 +1130,72 @@ class WooCommerce_Checkout {
 		Ticket_Order_Sync::sync_refund_to_local(
 			$ek_order_id,
 			$refund_status,
-			$total_refunded,
+			self::get_order_ticket_refund_total( $order ),
 			$refund_items
 		);
 
 		// Send refund confirmation email.
 		Ticket_Emails::send_refund_for_order( $ek_order_id, $refund_amount, $refund_items );
+	}
+
+	/**
+	 * Part of a refund that is not for other products, shipping or fees.
+	 *
+	 * An amount refunded without picking any line counts as a ticket refund.
+	 *
+	 * @param \WC_Order_Refund $refund WC refund.
+	 * @param \WC_Order        $order  Order the refund belongs to.
+	 * @return float Amount in major currency units.
+	 */
+	private static function get_ticket_refund_amount( $refund, $order ) {
+		$amount = abs( (float) $refund->get_total() );
+
+		foreach ( $refund->get_items( array( 'line_item', 'shipping', 'fee' ) ) as $item ) {
+			if ( ! self::get_refunded_ticket_id_from_item( $item ) ) {
+				$amount -= abs( (float) $item->get_total() + (float) $item->get_total_tax() );
+			}
+		}
+
+		return max( 0, round( min( $amount, self::get_order_ticket_total( $order ) ), 2 ) );
+	}
+
+	/**
+	 * Amount refunded for the tickets of an order so far.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return float Amount in major currency units.
+	 */
+	private static function get_order_ticket_refund_total( $order ) {
+		$total = 0;
+
+		foreach ( $order->get_refunds() as $refund ) {
+			$total += self::get_ticket_refund_amount( $refund, $order );
+		}
+
+		return round( min( $total, self::get_order_ticket_total( $order ) ), 2 );
+	}
+
+	/**
+	 * What the buyer paid for the tickets, or for the whole order when it has nothing else.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return float Amount in major currency units.
+	 */
+	private static function get_order_ticket_total( $order ) {
+		$tickets = 0;
+		$other   = 0;
+
+		foreach ( $order->get_items( array( 'line_item', 'shipping', 'fee' ) ) as $item ) {
+			$paid = (float) $item->get_total() + (float) $item->get_total_tax();
+
+			if ( self::get_refunded_ticket_id_from_item( $item ) ) {
+				$tickets += $paid;
+			} else {
+				$other += $paid;
+			}
+		}
+
+		return $other > 0 ? $tickets : abs( (float) $order->get_total() );
 	}
 
 	/**
