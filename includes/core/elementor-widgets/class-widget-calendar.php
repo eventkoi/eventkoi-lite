@@ -905,7 +905,7 @@ class Calendar_Widget extends Widget_Base {
 			'context'       => 'block',
 		);
 
-		$args['show_timezone'] = ( 'no' === ( $settings['show_timezone'] ?? 'yes' ) ) ? false : true;
+		$args['show_timezone'] = 'yes' === ( $settings['show_timezone'] ?? 'yes' );
 
 		// The accent is the calendar's own colour (today marker, event chips),
 		// so it rides the same argument the shortcode and block use.
