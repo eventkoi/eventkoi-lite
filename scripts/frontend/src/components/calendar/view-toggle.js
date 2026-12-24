@@ -8,7 +8,17 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getCalendarZone, isSameCalendarMonth } from "@/lib/calendar-zone";
 import { __ } from "@wordpress/i18n";
 
-export function ViewToggle({ calendarApi, view, setView, display, setDisplay, visibleViews }) {
+export function ViewToggle({
+  calendarApi,
+  currentDate,
+  setCurrentDate,
+  timezone,
+  view,
+  setView,
+  display,
+  setDisplay,
+  visibleViews,
+}) {
   const isList = display === "list";
   // Hidden views drop their button; a single remaining view needs no toggle
   // at all (PROD-556). No prop means every view stays visible.
@@ -41,14 +51,25 @@ export function ViewToggle({ calendarApi, view, setView, display, setDisplay, vi
         // within the currently-displayed month; otherwise FullCalendar would
         // anchor on the 1st of that month, which is rarely what the user
         // expects (Mar 29 – Apr 4 instead of "this week").
-        if (val === "timeGridWeek" && calendarApi) {
-          const current = calendarApi.getDate();
+        // Coming from the list there is no calendar yet, so the open month is
+        // read from the toolbar's date. A week chosen earlier stays open.
+        if (val === "timeGridWeek") {
+          const openMonth =
+            calendarApi?.getDate() || (view === "dayGridMonth" && currentDate);
           const today = new Date();
           if (
-            current &&
-            isSameCalendarMonth(current, today, getCalendarZone(calendarApi))
+            openMonth instanceof Date &&
+            isSameCalendarMonth(
+              openMonth,
+              today,
+              getCalendarZone(calendarApi, timezone)
+            )
           ) {
-            calendarApi.gotoDate(today);
+            if (calendarApi) {
+              calendarApi.gotoDate(today);
+            } else {
+              setCurrentDate?.(today, { sameMonth: true });
+            }
           }
         }
 

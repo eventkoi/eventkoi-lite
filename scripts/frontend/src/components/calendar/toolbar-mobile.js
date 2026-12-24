@@ -95,7 +95,7 @@ export function ToolbarMobile(props) {
       </div>
 
       {/* Row 2: the view switch, full width. */}
-      <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
+      <ViewToggle calendarApi={calendarApi} currentDate={currentDate} setCurrentDate={setCurrentDate} timezone={timezone} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
 
       {/* Row 3: search, always open, with Subscribe as an icon beside it. */}
       <div className="flex items-center gap-2 w-full min-w-0">

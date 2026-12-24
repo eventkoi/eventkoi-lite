@@ -900,7 +900,9 @@ export function CalendarGridMode({
 
   const openEventPopover = (eventEl, eventData, jsEvent) => {
     const rect = eventEl.getBoundingClientRect();
-    const containerRect = document.querySelector(".fc")?.getBoundingClientRect();
+    const containerRect = gridWrapRef.current
+      ?.querySelector(".fc")
+      ?.getBoundingClientRect();
     if (!containerRect) return;
 
     const popoverWidth = 370;
@@ -1131,6 +1133,7 @@ export function CalendarGridMode({
       {selectedEvent && anchorPos && (
         <EventPopover
           event={selectedEvent}
+          container={gridWrapRef.current?.querySelector(".fc")}
           anchor={anchorPos}
           onClose={closeEventPopover}
           ignoreNextOutsideClick={ignoreNextOutsideClick}

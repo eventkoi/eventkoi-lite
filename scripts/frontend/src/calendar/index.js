@@ -199,8 +199,14 @@ export function Calendar(props) {
   // Toolbar date changes double as the list's month selector: a prev/next or
   // month-picker click, in the list or in the grid, scopes the list to that
   // month from then on. Today returns it to the upcoming events it opens with.
-  const handleToolbarDate = (next, { today = false } = {}) => {
-    setListNavigated(!today);
+  // Opening this week from the list keeps the month, so the list stays as it was.
+  const handleToolbarDate = (
+    next,
+    { today = false, sameMonth = false } = {}
+  ) => {
+    if (!sameMonth) {
+      setListNavigated(!today);
+    }
     // Seed the mirrored date in the same batch, so the first render after a
     // click already queries the new month instead of the previous one.
     if (next instanceof Date) {

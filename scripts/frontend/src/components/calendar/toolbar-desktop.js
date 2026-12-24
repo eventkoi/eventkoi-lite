@@ -141,7 +141,7 @@ export function ToolbarDesktop(props) {
               
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-3 min-w-0">
-            <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
+            <ViewToggle calendarApi={calendarApi} currentDate={currentDate} setCurrentDate={setCurrentDate} timezone={timezone} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
           </div>
         </div>
         <div className="flex items-center gap-2 w-full min-w-0">
@@ -231,7 +231,7 @@ export function ToolbarDesktop(props) {
           />
         </div>
         <SubscribeButton feedUrl={feedUrl} feedWebcal={feedWebcal} />
-        <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
+        <ViewToggle calendarApi={calendarApi} currentDate={currentDate} setCurrentDate={setCurrentDate} timezone={timezone} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
       </div>
     </div>
   );

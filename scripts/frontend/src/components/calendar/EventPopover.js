@@ -340,6 +340,7 @@ const getEventPageUrl = (event, timezone = "UTC") => {
 
 export function EventPopover({
   event,
+  container,
   anchor,
   onClose,
   ignoreNextOutsideClick,
@@ -384,7 +385,6 @@ export function EventPopover({
   // past the bottom edge, off the visible area (wp.org report).
   useLayoutEffect(() => {
     const el = popoverRef.current;
-    const container = document.querySelector(".fc");
 
     if (!el || !container || !fixedAnchor) {
       return;
@@ -427,7 +427,7 @@ export function EventPopover({
     observer?.observe(el);
 
     return () => observer?.disconnect();
-  }, [fixedAnchor, event]);
+  }, [fixedAnchor, event, container]);
 
   const popoverPos = clampedPos || fixedAnchor;
 
@@ -608,7 +608,6 @@ export function EventPopover({
 
   if (!event || !fixedAnchor) return null;
 
-  const calendarContainer = document.querySelector(".fc");
   const eventPageUrl = getEventPageUrl(event, timezone);
 
   return createPortal(
@@ -917,6 +916,6 @@ export function EventPopover({
         </DialogContent>
       </Dialog>
     </>,
-    calendarContainer || getEventkoiPortalContainer() || document.body
+    container || getEventkoiPortalContainer() || document.body
   );
 }
