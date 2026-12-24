@@ -156,6 +156,16 @@ export function EventDateMultiple({ showAttributes }) {
   const days = event.event_days?.length
     ? event.event_days
     : [{ start_date: null, end_date: null, all_day: false }];
+
+  // One id per row for as long as the row is open. An id made from the dates
+  // changed while a time was being typed, and the box lost what came after it.
+  const rowIds = useRef([]);
+  const nextRowId = useRef(0);
+  while (rowIds.current.length < days.length) {
+    rowIds.current.push(nextRowId.current++);
+  }
+  rowIds.current.length = days.length;
+
   const tbc = event?.tbc ?? false;
   const wpTz =
     event?.timezone || window.eventkoi_params?.timezone_string || "UTC";
@@ -331,10 +341,6 @@ export function EventDateMultiple({ showAttributes }) {
     end.setHours(17, 0, 0, 0);
 
     const newDay = {
-      // Stable React-key identifier (stripped server-side before persist).
-      // Was key={index} before — input focus + per-row state attached to
-      // the wrong row after middle-row delete.
-      _uid: `day_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       start_date: null,
       end_date: null,
       all_day: false,
@@ -350,6 +356,7 @@ export function EventDateMultiple({ showAttributes }) {
     if (days.length <= 1) return;
     const updatedDays = [...days];
     updatedDays.splice(index, 1);
+    rowIds.current.splice(index, 1);
     setEvent((prev) => ({
       ...prev,
       event_days: updatedDays,
@@ -383,12 +390,10 @@ export function EventDateMultiple({ showAttributes }) {
               : wpTz;
             const startDate = getDayStartDate(day, event, wpTz);
             const endDate = getDayEndDate(day, event, wpTz);
-            const rowKey = day._uid
-              || (day.start_date ? `srv_${day.start_date}_${day.end_date || ""}` : `idx_${index}`);
 
             return (
               <div
-                key={rowKey}
+                key={rowIds.current[index]}
                 className="flex flex-wrap items-center gap-2 md:gap-4 group"
               >
                 {/* Date Picker: updates both start and end date parts, preserves time */}
@@ -547,6 +552,7 @@ export function EventDateMultiple({ showAttributes }) {
                       onClick={() => deleteDay(index)}
                       className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200"
                       disabled={days.length <= 1}
+                      aria-label={__("Delete date", "eventkoi-lite")}
                     >
                       <Trash2 aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                     </Button>
