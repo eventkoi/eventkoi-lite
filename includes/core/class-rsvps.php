@@ -337,18 +337,32 @@ class Rsvps {
 			}
 		}
 
-		$existing_query = DB::table( 'eventkoi_rsvps' )
-			->where( 'event_id', $event_id )
-			->where( 'instance_ts', $instance_ts )
-			->where( 'parent_id', 0 );
-
-		if ( $user_id ) {
-			$existing_query->where( 'user_id', $user_id );
+		$by_code = Event::get_rsvp_allow_edit()
+			? self::rsvp_by_code( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ) )
+			: null;
+		if ( $by_code ) {
+			$existing = $by_code;
+			if ( self::has_other_rsvp( $existing, 'email', $email ) ) {
+				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'There is already an RSVP for this email. To change it, use the link in your confirmation email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
+			}
+			// Someone with an RSVP of their own does not take over the one they are changing.
+			if ( $request_user_id && self::has_other_rsvp( $existing, 'user_id', $request_user_id ) ) {
+				$user_id = absint( $existing->user_id ?? 0 );
+			}
 		} else {
-			$existing_query->where( 'email', $email );
-		}
+			$existing_query = DB::table( 'eventkoi_rsvps' )
+				->where( 'event_id', $event_id )
+				->where( 'instance_ts', $instance_ts )
+				->where( 'parent_id', 0 );
 
-		$existing = $existing_query->get();
+			if ( $user_id ) {
+				$existing_query->where( 'user_id', $user_id );
+			} else {
+				$existing_query->where( 'email', $email );
+			}
+
+			$existing = $existing_query->get();
+		}
 
 		if ( $user_id && empty( $existing ) ) {
 			$existing = DB::table( 'eventkoi_rsvps' )
@@ -608,6 +622,48 @@ class Rsvps {
 		}
 
 		return null;
+	}
+
+	/**
+	 * The RSVP a check-in code belongs to, when the code was sent to change it.
+	 *
+	 * The address cannot find it: the address may be what is being changed.
+	 *
+	 * @param int    $event_id    Event ID.
+	 * @param int    $instance_ts Date of the RSVP.
+	 * @param string $token       Check-in code sent with the request.
+	 * @return object|null
+	 */
+	private static function rsvp_by_code( $event_id, $instance_ts, $token ) {
+		if ( '' === $token ) {
+			return null;
+		}
+
+		return DB::table( 'eventkoi_rsvps' )
+			->where( 'event_id', absint( $event_id ) )
+			->where( 'instance_ts', absint( $instance_ts ) )
+			->where( 'checkin_token', $token )
+			->where( 'parent_id', 0 )
+			->get();
+	}
+
+	/**
+	 * Whether someone else's RSVP to the same event already has this value.
+	 *
+	 * @param object $rsvp     RSVP being changed.
+	 * @param string $column   Column to compare: `email` or `user_id`.
+	 * @param mixed  $value    Value to look for.
+	 * @return bool
+	 */
+	private static function has_other_rsvp( $rsvp, $column, $value ) {
+		$query = DB::table( 'eventkoi_rsvps' )
+			->where( 'event_id', absint( $rsvp->event_id ) )
+			->where( 'instance_ts', absint( $rsvp->instance_ts ) )
+			->where( 'parent_id', 0 )
+			->where( 'id', absint( $rsvp->id ), '!=' )
+			->where( $column, $value );
+
+		return ! empty( $query->get() );
 	}
 
 	/**
