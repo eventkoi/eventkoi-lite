@@ -478,7 +478,7 @@ class Event {
 		$timestamp = absint( $request->get_param( 'timestamp' ) );
 
 		if ( ! $event_id || ! $timestamp ) {
-			return new \WP_Error( 'eventkoi_missing_param', __( 'Missing event ID or timestamp.', 'eventkoi-lite' ) );
+			return new \WP_Error( 'eventkoi_missing_param', __( 'Missing event ID or timestamp.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
 		// Gate unpublished instance data behind edit capability (CVE-2026-10029).

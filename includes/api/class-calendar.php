@@ -160,6 +160,7 @@ class Calendar {
 		$date_end              = '';
 		$calendar_window_start = '';
 		$calendar_window_end   = '';
+		$calendar_timezone     = wp_timezone();
 
 		if ( 'list' === $display ) {
 			$order   = strtolower( sanitize_key( (string) $request->get_param( 'order' ) ) );

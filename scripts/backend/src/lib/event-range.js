@@ -1,3 +1,5 @@
+import { getOccurrenceEnd } from "./occurrence-end";
+
 /**
  * The end after the start moved: the event keeps its length. One hour when
  * there is no usable end yet.
@@ -16,7 +18,7 @@ export const getEndAfterStartChange = (previousStart, previousEnd, newStart) => 
     return newStart.plus({ hours: 1 });
   }
 
-  return newStart.plus(previousEnd.diff(previousStart));
+  return getOccurrenceEnd(newStart, previousStart, previousEnd);
 };
 
 /**

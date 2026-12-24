@@ -129,7 +129,7 @@ class Rsvps {
 			'event_id'    => $event_id,
 			'instance_ts' => absint( $data['instance_ts'] ?? 0 ),
 			'name'        => sanitize_text_field( $data['name'] ?? '' ),
-			'email'       => sanitize_email( $data['email'] ?? '' ),
+			'email'       => sanitize_email( is_scalar( $data['email'] ?? '' ) ? (string) ( $data['email'] ?? '' ) : '' ),
 			'status'      => sanitize_key( $data['status'] ?? 'going' ),
 			'guests'      => absint( $data['guests'] ?? 0 ),
 			'fields'      => $fields,

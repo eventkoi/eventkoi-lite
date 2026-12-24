@@ -454,6 +454,12 @@ class ICS_Importer {
 			),
 		);
 
+		// The site's midnight can also be read as another zone's, a day off.
+		if ( $all_day ) {
+			$timezone                          = wp_timezone_string();
+			$event_days[0]['all_day_timezone'] = $timezone;
+		}
+
 		// Location.
 		$locations   = array();
 		$virtual_url = '';
@@ -900,6 +906,9 @@ class ICS_Importer {
 			'image_url'     => '',
 		);
 
+		$duration     = '';
+		$end_timezone = '';
+
 		foreach ( $lines as $line ) {
 			$line = trim( $line );
 			if ( empty( $line ) || strpos( $line, ':' ) === false ) {
@@ -956,6 +965,11 @@ class ICS_Importer {
 
 				case 'DTEND':
 					$event['dtend'] = $value;
+					$end_timezone   = self::extract_timezone( $params );
+					break;
+
+				case 'DURATION':
+					$duration = $value;
 					break;
 
 				case 'RECURRENCE-ID':
@@ -968,7 +982,42 @@ class ICS_Importer {
 			}
 		}
 
+		$event['dtend'] = self::end_in_start_terms( $event, $duration, $end_timezone );
+
 		return $event;
+	}
+
+	/**
+	 * The end of an event, from its DURATION or from a DTEND in another time zone.
+	 *
+	 * @param array  $event        Parsed event data.
+	 * @param string $duration     DURATION value, or ''.
+	 * @param string $end_timezone Time zone of DTEND, or ''.
+	 * @return string End as an ICS date.
+	 */
+	private static function end_in_start_terms( $event, $duration, $end_timezone ) {
+		if ( '' !== $event['dtend'] ) {
+			if ( $event['all_day'] || '' === $end_timezone || $end_timezone === $event['timezone'] || 'Z' === substr( trim( $event['dtend'] ), -1 ) ) {
+				return $event['dtend'];
+			}
+
+			$end = strtotime( self::to_iso_date( $event['dtend'], $end_timezone ) );
+			return $end ? gmdate( 'Ymd\THis\Z', $end ) : $event['dtend'];
+		}
+
+		$start = strtotime( self::to_iso_date( $event['dtstart'], $event['timezone'] ) );
+		if ( '' === $duration || ! $start ) {
+			return '';
+		}
+
+		try {
+			$zone = $event['all_day'] || '' === $event['timezone'] ? wp_timezone() : new \DateTimeZone( eventkoi_php_timezone( $event['timezone'] ) );
+			$end  = ( new \DateTimeImmutable( '@' . $start ) )->setTimezone( $zone )->add( new \DateInterval( strtoupper( ltrim( trim( $duration ), '+' ) ) ) );
+		} catch ( \Exception $e ) {
+			return '';
+		}
+
+		return $event['all_day'] ? $end->format( 'Ymd' ) : gmdate( 'Ymd\THis\Z', $end->getTimestamp() );
 	}
 
 	/**

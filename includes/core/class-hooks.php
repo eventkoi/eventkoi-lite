@@ -514,11 +514,11 @@ class Hooks {
 					$format = eventkoi_get_field_date_format( $field );
 
 					$results[ $key ]->formatted[ $field ] = esc_html(
-						gmdate( $format, $value )
+						wp_date( $format, absint( $value ), wp_timezone() )
 					);
 
 					$results[ $key ]->formatted[ $field . '_gmt' ] = esc_html(
-						gmdate( $format, $value, new \DateTimeZone( 'UTC' ) )
+						gmdate( $format, absint( $value ) )
 					);
 				}
 

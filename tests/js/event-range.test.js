@@ -38,6 +38,15 @@ describe("getEndAfterStartChange", () => {
     }
   );
 
+  it.each([
+    ["2027-03-13", "2027-03-14"],
+    ["2027-11-06", "2027-11-07"],
+  ])("keeps 22:00 to 03:00 on the night the clocks change (%s)", (day, next) => {
+    expect(
+      end("2027-01-12T22:00", "2027-01-13T03:00", `${day}T22:00`)
+    ).toBe(`${next} 03:00`);
+  });
+
   it("keeps an event that ends the next day", () => {
     expect(
       end("2027-01-12T22:00", "2027-01-13T02:00", "2027-01-20T22:00")

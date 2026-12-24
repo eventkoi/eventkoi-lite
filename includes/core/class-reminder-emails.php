@@ -370,8 +370,17 @@ class Reminder_Emails {
 		new Event( $event_id );
 		$date_type = Event::get_date_type();
 
+		// Its date is still to be confirmed.
+		if ( Event::get_tbc() ) {
+			return 0;
+		}
+
 		if ( 'recurring' === $date_type ) {
 			if ( ! $instance_ts ) {
+				return 0;
+			}
+
+			if ( method_exists( Event::class, 'get_deleted_dates' ) && isset( Event::get_deleted_dates( $event_id )[ $instance_ts ] ) ) {
 				return 0;
 			}
 
