@@ -7781,6 +7781,12 @@ class Event {
 		$old_ts = (int) $old_ts;
 		$new_ts = (int) $new_ts;
 
+		// Without a stored start, guests were kept on the first listed day.
+		if ( $old_ts <= 0 && 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true ) ) {
+			$first  = reset( $old_days );
+			$old_ts = is_array( $first ) && ! empty( $first['start_date'] ) ? (int) strtotime( (string) $first['start_date'] ) : 0;
+		}
+
 		if ( $old_ts <= 0 || $new_ts <= 0 || $old_ts === $new_ts ) {
 			return array();
 		}
