@@ -852,9 +852,12 @@ class Calendar {
 					$range_start = $event::get_start_date();
 					$range_end   = $event::get_end_date();
 
-					if ( ! empty( $range_start ) && ! empty( $range_end ) ) {
+					// A date nothing can read must not stop every other event.
+					if ( ! empty( $range_start ) && false !== strtotime( $range_start ) && ( empty( $range_end ) || false !== strtotime( $range_end ) ) ) {
+						// The end is optional, an event without one shows its start only.
+						$has_end         = ! empty( $range_end );
 						$start_dt_utc    = new \DateTimeImmutable( $range_start, new \DateTimeZone( 'UTC' ) );
-						$end_dt_utc      = new \DateTimeImmutable( $range_end, new \DateTimeZone( 'UTC' ) );
+						$end_dt_utc      = $has_end ? new \DateTimeImmutable( $range_end, new \DateTimeZone( 'UTC' ) ) : $start_dt_utc;
 						$end_all_day_utc = $end_dt_utc->modify( '+1 day' )->setTime( 0, 0, 0 );
 
 						// Authoritative all-day flag: per-day flag wins; fall back
@@ -904,10 +907,10 @@ class Calendar {
 						'standard_type' => $event::get_standard_type(),
 						'start'         => $start_dt_utc->format( 'Y-m-d\TH:i:s\Z' ),
 						'start_real'    => $start_dt_utc->format( 'Y-m-d\TH:i:s\Z' ),
-						'end'           => $fc_end_dt->format( 'Y-m-d\TH:i:s\Z' ),
-						'end_real'      => $end_dt_utc->format( 'Y-m-d\TH:i:s\Z' ),
+						'end'           => $has_end || $is_all_day ? $fc_end_dt->format( 'Y-m-d\TH:i:s\Z' ) : '',
+						'end_real'      => $has_end ? $end_dt_utc->format( 'Y-m-d\TH:i:s\Z' ) : '',
 						'start_time'    => $start_time,
-						'end_time'      => $end_time,
+						'end_time'      => $has_end ? $end_time : '',
 						'allDay'        => $is_all_day,
 						'url'           => self::append_frontend_timezone_arg( $event::get_url() ),
 						'description'   => $event::get_summary(),
@@ -1203,7 +1206,7 @@ class Calendar {
 		$total   = count( $results );
 
 		if ( $per_page > -1 ) {
-			$offset  = max( 0, ( $paged - 1 ) * $per_page );
+			$offset  = min( count( $results ), max( 0, ( $paged - 1 ) * $per_page ) );
 			$results = array_slice( $results, $offset, $per_page );
 		}
 

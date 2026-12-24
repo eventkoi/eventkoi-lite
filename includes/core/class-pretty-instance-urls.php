@@ -89,6 +89,11 @@ class Pretty_Instance_URLs {
 			$instance  = get_query_var( 'instance' );
 			$permalink = get_permalink();
 
+			// Only when the event's own link is pretty, a plain one has nowhere to put the date.
+			if ( ! is_scalar( $instance ) || ! get_option( 'permalink_structure' ) || false !== strpos( (string) $permalink, '?' ) ) {
+				return;
+			}
+
 			if ( $permalink && isset( $_SERVER['REQUEST_URI'] ) ) {
 				$request_path = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) );
 
