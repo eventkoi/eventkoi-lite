@@ -3870,8 +3870,8 @@ class Event {
 	}
 
 	/**
-	 * Treat stored dates that cannot be read as not set, so one damaged event
-	 * never stops a page from loading. Readable dates are returned as stored.
+	 * Treat stored values that cannot be read as not set, so one damaged event
+	 * never stops a page from loading. Readable values are returned as stored.
 	 *
 	 * @param array $rows Event days or recurrence rules.
 	 * @return array
@@ -3884,6 +3884,16 @@ class Event {
 			foreach ( array( 'start_date', 'end_date', 'ends_on' ) as $field ) {
 				if ( ! empty( $row[ $field ] ) && ( ! is_scalar( $row[ $field ] ) || false === strtotime( (string) $row[ $field ] ) ) ) {
 					$rows[ $key ][ $field ] = '';
+				}
+			}
+			foreach ( array( 'frequency', 'ends', 'month_day_rule' ) as $field ) {
+				if ( isset( $row[ $field ] ) && ! is_scalar( $row[ $field ] ) ) {
+					$rows[ $key ][ $field ] = '';
+				}
+			}
+			foreach ( array( 'weekdays', 'months' ) as $field ) {
+				if ( isset( $row[ $field ] ) && is_array( $row[ $field ] ) && array_filter( $row[ $field ], 'is_array' ) ) {
+					$rows[ $key ][ $field ] = array_values( array_filter( $row[ $field ], 'is_scalar' ) );
 				}
 			}
 		}
