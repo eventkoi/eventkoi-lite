@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getEndAfterStartChange,
   withRangeDates,
+  getEndFromTime,
 } from "../../scripts/backend/src/lib/event-range";
 
 const zone = "America/New_York";
@@ -80,5 +81,30 @@ describe("withRangeDates", () => {
       { start_date: start, end_date: "b" },
       { start_date: "c", end_date: finish },
     ]);
+  });
+});
+
+describe("getEndFromTime", () => {
+  const at = (iso) => DateTime.fromISO(iso, { zone: "America/New_York" });
+  const end = (start, stored, h, m) =>
+    getEndFromTime(at(start), stored ? at(stored) : null, h, m).toFormat("yyyy-MM-dd HH:mm");
+
+  it("keeps an end past midnight when the field is left unchanged", () => {
+    expect(end("2027-02-10T22:00", "2027-02-11T02:00", 2, 0)).toBe("2027-02-11 02:00");
+    expect(end("2027-02-10T10:00", "2027-02-12T12:00", 12, 0)).toBe("2027-02-12 12:00");
+  });
+
+  it("keeps a changed end past midnight, or moves it back to the evening", () => {
+    expect(end("2027-02-10T22:00", "2027-02-11T02:00", 3, 30)).toBe("2027-02-11 03:30");
+    expect(end("2027-02-10T22:00", "2027-02-11T02:00", 23, 0)).toBe("2027-02-10 23:00");
+  });
+
+  it("leaves an end before the start on the same day, to be marked", () => {
+    expect(end("2027-02-10T10:00", "2027-02-10T12:00", 9, 0)).toBe("2027-02-10 09:00");
+    expect(end("2027-02-10T10:00", null, 9, 0)).toBe("2027-02-10 09:00");
+  });
+
+  it("works across the clock change", () => {
+    expect(end("2027-03-13T22:00", "2027-03-14T03:00", 4, 0)).toBe("2027-03-14 04:00");
   });
 });

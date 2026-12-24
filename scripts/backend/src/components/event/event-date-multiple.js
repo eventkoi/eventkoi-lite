@@ -6,7 +6,7 @@ import { __ } from "@wordpress/i18n";
 import { ContinuousEventDates } from "@/components/event/continuous-event-dates";
 import { StandardTypeSelector } from "@/components/event/standard-type-selector";
 import { ShortcodeBox } from "@/components/ShortcodeBox";
-import { getEndAfterStartChange } from "@/lib/event-range";
+import { getEndAfterStartChange, getEndFromTime } from "@/lib/event-range";
 import { TimeInput } from "@/components/time-input";
 import { Button } from "@/components/ui/button";
 import { FloatingDatePicker } from "@/components/ui/FloatingDatePicker";
@@ -500,7 +500,7 @@ export function EventDateMultiple({ showAttributes }) {
                       disabled={tbc}
                     />
                     <RangeArrow className="w-6 h-6 text-muted-foreground" />
-                    {/* End Time Input: only updates time of end_date, but always keeps the date SAME as startDate */}
+                    {/* End Time Input: the start's day, or the day after for an end past midnight */}
                     <TimeInput
                       label={__("End time", "eventkoi-lite")}
                       date={endDate}
@@ -513,15 +513,14 @@ export function EventDateMultiple({ showAttributes }) {
                           zone: "utc",
                         }).setZone(wpTz);
 
-                        // Overlay hours/minutes on the same day as startDate in WP tz
-                        const dtWall = DateTime.fromJSDate(startDate, {
-                          zone: wpTz,
-                        }).set({
-                          hour: parsedUtc.hour,
-                          minute: parsedUtc.minute,
-                          second: 0,
-                          millisecond: 0,
-                        });
+                        const dtWall = getEndFromTime(
+                          DateTime.fromJSDate(startDate, { zone: wpTz }),
+                          endDate
+                            ? DateTime.fromJSDate(endDate, { zone: wpTz })
+                            : null,
+                          parsedUtc.hour,
+                          parsedUtc.minute
+                        );
 
                         updateDay(
                           index,
