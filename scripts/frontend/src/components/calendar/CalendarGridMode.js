@@ -272,6 +272,7 @@ export function CalendarGridMode({
   setCurrentDate,
   lastRangeRef,
   loadEventsForView,
+  loading = false,
   selectedEvent,
   setSelectedEvent,
   anchorPos,
@@ -285,6 +286,17 @@ export function CalendarGridMode({
   initialDate,
   onApiChange,
 }) {
+  // Months already in memory open at once, so only a real wait is shown.
+  const [showLoading, setShowLoading] = useState(false);
+  useEffect(() => {
+    if (!loading) {
+      setShowLoading(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setShowLoading(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
   const resolvedLocalTz =
     typeof window !== "undefined"
       ? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -948,13 +960,19 @@ export function CalendarGridMode({
     <>
       <div
         ref={gridWrapRef}
-        className="eventkoi-calendar-grid relative"
+        className={`eventkoi-calendar-grid relative${showLoading ? " ek-is-loading" : ""}`}
+        aria-busy={showLoading}
         style={
           calendarAccent
             ? { "--ek-calendar-accent": accessibleCalendarColor(calendarAccent) }
             : undefined
         }
       >
+      {showLoading && (
+        <span role="status" className="sr-only">
+            {__("Loading events…", "eventkoi-lite")}
+          </span>
+      )}
       <FullCalendar
         ref={calendarRef}
         locales={allLocales}

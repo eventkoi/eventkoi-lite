@@ -780,3 +780,65 @@
 .eventkoi-calendar-grid {
   margin-top: 12px;
 }
+
+// Grey placeholder events in Month and Week while the real ones are on the way,
+// like the ones List shows. Drawn over the cells, so nothing moves.
+@mixin ek-placeholder-event {
+  content: "";
+  display: block;
+  position: absolute;
+  inset-inline: 6px;
+  border-radius: 4px;
+  background: #e4e4e7;
+  pointer-events: none;
+  animation: ek-calendar-placeholder 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.ek-is-loading {
+  .fc-dayGridMonth-view tr:nth-child(odd) .fc-daygrid-day:nth-child(3n + 1),
+  .fc-dayGridMonth-view tr:nth-child(odd) .fc-daygrid-day:nth-child(6),
+  .fc-dayGridMonth-view tr:nth-child(even) .fc-daygrid-day:nth-child(3n + 2),
+  .fc-dayGridMonth-view tr:nth-child(even) .fc-daygrid-day:nth-child(4) {
+    &:not(:has(.fc-event)) .fc-daygrid-day-frame::after {
+      @include ek-placeholder-event;
+      top: 44px;
+      height: 20px;
+    }
+  }
+
+  // Some days hold two.
+  .fc-dayGridMonth-view tr:nth-child(odd) .fc-daygrid-day:nth-child(4),
+  .fc-dayGridMonth-view tr:nth-child(even) .fc-daygrid-day:nth-child(2) {
+    .fc-daygrid-day-frame::after {
+      box-shadow: 0 26px 0 #e4e4e7;
+    }
+  }
+
+  .fc-timegrid-body .fc-day:not(:has(.fc-event)) {
+    .fc-timegrid-col-frame::after {
+      @include ek-placeholder-event;
+      top: 42%;
+      height: 72px;
+    }
+
+    &:nth-child(3n) .fc-timegrid-col-frame::after {
+      top: 50%;
+      height: 48px;
+    }
+
+    &:nth-child(4n + 1) .fc-timegrid-col-frame::after {
+      top: 46%;
+      height: 96px;
+    }
+  }
+}
+
+@keyframes ek-calendar-placeholder {
+  50% {
+    opacity: 0.45;
+  }
+}

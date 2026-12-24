@@ -409,6 +409,7 @@ export function Calendar(props) {
           setCurrentDate={setCurrentDate}
           lastRangeRef={lastRangeRef}
           loadEventsForView={loadEventsForView}
+          loading={loading}
           selectedEvent={selectedEvent}
           setSelectedEvent={setSelectedEvent}
           anchorPos={anchorPos}
