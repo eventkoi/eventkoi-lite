@@ -1670,6 +1670,11 @@ class WooCommerce_Checkout {
 				),
 				$return_url
 			);
+
+			// Booked, but the money is only handed over at the door.
+			if ( 'cod' === $order->get_payment_method() ) {
+				$redirect_url = add_query_arg( 'ek_free', '1', $redirect_url );
+			}
 		} else {
 			// Payment pending (COD, BACS, etc.) — redirect with pending status.
 			$redirect_url = add_query_arg(
