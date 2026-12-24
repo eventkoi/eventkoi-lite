@@ -37,6 +37,7 @@ class Template {
 
 		add_action( 'wp_head', array( __CLASS__, 'maybe_output_canonical_tag' ) );
 		add_action( 'wp_head', array( __CLASS__, 'maybe_output_robots_tag' ), 1 );
+		add_action( 'get_header', array( __CLASS__, 'watch_theme_header' ), PHP_INT_MAX );
 		add_action( 'wp_head', array( __CLASS__, 'maybe_output_viewport_meta' ), 0 );
 
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_block_trashed_instance' ) );
@@ -576,11 +577,42 @@ class Template {
 	}
 
 	/**
-	 * Output viewport meta tag for responsive layouts.
+	 * Output buffer level of the theme's header while it is being read, 0 when not.
+	 *
+	 * @var int
+	 */
+	private static $header_buffer = 0;
+
+	/**
+	 * Read what the theme prints between get_header() and wp_head().
+	 *
+	 * @return void
+	 */
+	public static function watch_theme_header() {
+		if ( ! self::$header_buffer && ! did_action( 'wp_head' ) && ob_start() ) {
+			self::$header_buffer = ob_get_level();
+		}
+	}
+
+	/**
+	 * Output viewport meta tag for responsive layouts, unless the theme or
+	 * WordPress has its own: ours would come later and replace its settings.
 	 *
 	 * @return void
 	 */
 	public static function maybe_output_viewport_meta() {
+		$header = '';
+		if ( self::$header_buffer && ob_get_level() === self::$header_buffer ) {
+			$header = (string) ob_get_flush();
+		}
+		self::$header_buffer = 0;
+
+		if (
+			preg_match( '/<meta\b[^>]*\bname=["\']?viewport\b/i', $header )
+			|| false !== has_action( 'wp_head', '_block_template_viewport_meta_tag' )
+		) {
+			return;
+		}
 		?>
 		<meta name="viewport" content="<?php echo esc_attr( 'width=device-width, initial-scale=1' ); ?>"/>
 		<?php
