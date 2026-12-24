@@ -116,4 +116,26 @@ add_filter(
 	}
 );
 
+// The checkout method and currency chosen in Pro stay saved, so they are still
+// there when the site goes back to Pro.
+add_filter(
+	'pre_update_option_eventkoi_settings',
+	static function ( $settings ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- get_option() would return the WooCommerce values from the filter above.
+		$saved = maybe_unserialize( $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'eventkoi_settings'" ) );
+
+		if ( is_array( $settings ) && ! in_array( $saved['ticket_checkout_method'] ?? '', array( '', 'woocommerce' ), true ) ) {
+			$settings['ticket_checkout_method'] = $saved['ticket_checkout_method'];
+
+			if ( ! empty( $saved['currency'] ) ) {
+				$settings['currency'] = $saved['currency'];
+			}
+		}
+
+		return $settings;
+	}
+);
+
 require_once plugin_dir_path( __FILE__ ) . 'bootstrap.php';
