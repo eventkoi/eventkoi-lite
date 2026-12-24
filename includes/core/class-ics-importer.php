@@ -131,7 +131,7 @@ class ICS_Importer {
 			return new WP_Error( 'no_content', __( 'No ICS content provided.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
-		$events = self::parse_ics( $ics_content );
+		$events = self::drop_edited_dates( self::parse_ics( $ics_content ) );
 
 		if ( empty( $events ) ) {
 			return rest_ensure_response(
@@ -700,6 +700,33 @@ class ICS_Importer {
 	}
 
 	/**
+	 * Leave out dates that were edited on their own in a repeating event.
+	 *
+	 * They carry the UID of the event they belong to, so importing one would
+	 * replace the whole event, or be taken for it.
+	 *
+	 * @param array $events Parsed events.
+	 * @return array Events without the edited dates of an event that is there too.
+	 */
+	private static function drop_edited_dates( $events ) {
+		$main = array();
+		foreach ( $events as $event ) {
+			if ( empty( $event['recurrence_id'] ) && '' !== $event['uid'] ) {
+				$main[ $event['uid'] ] = true;
+			}
+		}
+
+		return array_values(
+			array_filter(
+				$events,
+				static function ( $event ) use ( $main ) {
+					return empty( $event['recurrence_id'] ) || ! isset( $main[ $event['uid'] ] );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Parse a single VEVENT block into structured data.
 	 *
 	 * @param string $block VEVENT block content.
@@ -708,17 +735,18 @@ class ICS_Importer {
 	private static function parse_vevent( $block ) {
 		$lines = explode( "\n", trim( $block ) );
 		$event = array(
-			'uid'         => '',
-			'summary'     => '',
-			'description' => '',
-			'dtstart'     => '',
-			'dtend'       => '',
-			'location'    => '',
-			'rrule'       => '',
-			'url'         => '',
-			'all_day'     => false,
-			'timezone'    => '',
-			'image_url'   => '',
+			'uid'           => '',
+			'recurrence_id' => '',
+			'summary'       => '',
+			'description'   => '',
+			'dtstart'       => '',
+			'dtend'         => '',
+			'location'      => '',
+			'rrule'         => '',
+			'url'           => '',
+			'all_day'       => false,
+			'timezone'      => '',
+			'image_url'     => '',
 		);
 
 		foreach ( $lines as $line ) {
@@ -777,6 +805,10 @@ class ICS_Importer {
 
 				case 'DTEND':
 					$event['dtend'] = $value;
+					break;
+
+				case 'RECURRENCE-ID':
+					$event['recurrence_id'] = $value;
 					break;
 
 				case 'RRULE':
