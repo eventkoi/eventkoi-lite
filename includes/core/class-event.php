@@ -686,8 +686,10 @@ class Event {
 		// Default ON for new events to match the editor's default toggle.
 		$timezone_display = array_key_exists( 'timezone_display', $meta ) ? self::normalize_boolean_meta( $meta['timezone_display'] ) : true;
 		$tbc              = array_key_exists( 'tbc', $meta ) ? self::normalize_boolean_meta( $meta['tbc'] ) : false;
+		// Browsers offer some zones by their older name (Asia/Calcutta,
+		// Europe/Kiev), so those count as valid.
 		$event_timezone = isset( $meta['event_timezone'] ) ? sanitize_text_field( (string) $meta['event_timezone'] ) : '';
-		if ( '' !== $event_timezone && ! in_array( $event_timezone, timezone_identifiers_list(), true ) ) {
+		if ( '' !== $event_timezone && ! in_array( $event_timezone, timezone_identifiers_list( \DateTimeZone::ALL_WITH_BC ), true ) ) {
 			$event_timezone = '';
 		}
 		$tbc_note         = ! empty( $meta['tbc_note'] ) ? esc_attr( $meta['tbc_note'] ) : '';
@@ -1184,7 +1186,7 @@ class Event {
 	public static function get_event_timezone() {
 		$timezone = (string) get_post_meta( self::$event_id, 'event_timezone', true );
 
-		if ( '' === $timezone || ! in_array( $timezone, timezone_identifiers_list(), true ) ) {
+		if ( '' === $timezone || ! in_array( $timezone, timezone_identifiers_list( \DateTimeZone::ALL_WITH_BC ), true ) ) {
 			return '';
 		}
 
