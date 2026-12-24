@@ -1,4 +1,5 @@
-import { __ } from "@wordpress/i18n";
+import { __, sprintf } from "@wordpress/i18n";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -86,6 +87,7 @@ export function EventNavBar() {
 
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [otherSave, setOtherSave] = useState(null);
   const hasSavedOnce = useRef(false);
   const isSavingRef = useRef(false);
   const latestEventRef = useRef(event);
@@ -185,7 +187,27 @@ export function EventNavBar() {
     return 0;
   };
 
-  const saveEvent = async (status) => {
+  // Whether someone else saved this event after it was opened here.
+  const findOtherSave = async () => {
+    if (!event?.id || !event?.modified_date) return null;
+    try {
+      const query = new URLSearchParams({
+        id: event.id,
+        since: event.modified_date,
+      });
+      const response = await apiRequest({
+        path: `${eventkoi_params.api}/event_changed_by?${query}`,
+        method: "get",
+        headers: { "EVENTKOI-API-KEY": eventkoi_params.api_key },
+      });
+      return response?.changed ? response : null;
+    } catch (error) {
+      // Only a warning, so it never stands in the way of saving.
+      return null;
+    }
+  };
+
+  const saveEvent = async (status, replaceOther = false) => {
     if (isSavingRef.current) return;
 
     const trimmedTitle = (event?.title || "").trim();
@@ -208,6 +230,15 @@ export function EventNavBar() {
 
     isSavingRef.current = true;
     setSaving(true);
+
+    // Asked before anything is written, because tickets save on their own.
+    const other = replaceOther ? null : await findOtherSave();
+    if (other) {
+      isSavingRef.current = false;
+      setSaving(false);
+      setOtherSave({ status, name: other.name });
+      return;
+    }
 
     if (status === "publish") {
       setDisableAutoSave?.(true);
@@ -487,6 +518,37 @@ export function EventNavBar() {
           </div>
         </>
       )}
+      <ConfirmDialog
+        open={!!otherSave}
+        onOpenChange={(open) => {
+          if (!open) setOtherSave(null);
+        }}
+        icon={null}
+        tone="default"
+        title={__("Someone else changed this event", "eventkoi-lite")}
+        description={
+          otherSave?.name
+            ? sprintf(
+                /* translators: %s: name of the other person. */
+                __(
+                  "%s saved changes after you opened it. Saving now replaces them with yours.",
+                  "eventkoi-lite"
+                ),
+                otherSave.name
+              )
+            : __(
+                "Changes were saved after you opened it. Saving now replaces them with yours.",
+                "eventkoi-lite"
+              )
+        }
+        confirmLabel={__("Save mine anyway", "eventkoi-lite")}
+        cancelLabel={__("Keep editing", "eventkoi-lite")}
+        onConfirm={() => {
+          const { status } = otherSave;
+          setOtherSave(null);
+          saveEvent(status, true);
+        }}
+      />
     </div>
   );
 }

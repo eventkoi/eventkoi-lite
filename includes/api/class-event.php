@@ -24,6 +24,10 @@ defined( 'ABSPATH' ) || exit;
  * Handles single event-related REST API endpoints.
  */
 class Event {
+	/**
+	 * Holds the user and time of the last save in the event editor.
+	 */
+	const LAST_SAVE_META = '_eventkoi_last_save';
 
 	/**
 	 * Register REST endpoints for single event operations.
@@ -59,6 +63,18 @@ class Event {
 				'callback'            => array( self::class, 'update_event' ),
 				'permission_callback' => function () {
 					return current_user_can( 'eventkoi_events_edit' ) || current_user_can( 'eventkoi_events_add' );
+				},
+			)
+		);
+
+		register_rest_route(
+			EVENTKOI_API,
+			'/event_changed_by',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( self::class, 'get_changed_by' ),
+				'permission_callback' => function () {
+					return current_user_can( 'eventkoi_events_edit' );
 				},
 			)
 		);
@@ -390,8 +406,49 @@ class Event {
 
 		$query    = new SingleEvent( $event_id );
 		$response = $query::update( $event, $status );
+		self::remember_save( $event_id );
 
 		return rest_ensure_response( $response );
+	}
+
+	/**
+	 * Remember who saved an event last in the event editor, and when.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return void
+	 */
+	private static function remember_save( $event_id ) {
+		$post = get_post( $event_id );
+		if ( $post ) {
+			update_post_meta( $event_id, self::LAST_SAVE_META, get_current_user_id() . '|' . $post->post_modified_gmt );
+		}
+	}
+
+	/**
+	 * Tell the editor whether someone else saved the event after it was opened.
+	 *
+	 * @param WP_REST_Request $request The REST request, with the event ID and the modified date it was opened with.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function get_changed_by( WP_REST_Request $request ) {
+		$event_id = absint( $request->get_param( 'id' ) );
+		if ( ! $event_id || ! self::user_can_edit_event( $event_id ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
+		$opened = strtotime( (string) $request->get_param( 'since' ) );
+		$saved  = explode( '|', (string) get_post_meta( $event_id, self::LAST_SAVE_META, true ) );
+		$other  = absint( $saved[0] );
+
+		$changed = $opened && $other && get_current_user_id() !== $other && strtotime( ( $saved[1] ?? '' ) . ' UTC' ) > $opened;
+		$user    = $changed ? get_userdata( $other ) : false;
+
+		return rest_ensure_response(
+			array(
+				'changed' => $changed,
+				'name'    => $user ? $user->display_name : '',
+			)
+		);
 	}
 
 	/**
