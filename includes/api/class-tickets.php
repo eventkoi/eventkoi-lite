@@ -2154,6 +2154,8 @@ class Tickets {
 		\EventKoi\Core\Ticket_Emails::send_for_order_public( $email_order );
 		\EventKoi\Core\Ticket_Emails::send_admin_sale_notification( $email_order );
 
+		self::ensure_buyer_account( $event_id, $metadata['wp_user_id'] ?? 0, $customer_email, $metadata['first_name'] ?? '', $metadata['last_name'] ?? '' );
+
 		self::invalidate_order_caches( $event_id );
 
 		return array(
@@ -2616,8 +2618,7 @@ class Tickets {
 				return new WP_Error( 'invalid_email', __( 'A valid email address is required.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 			}
 			if ( $wp_user_id <= 0 && ! empty( $email ) ) {
-				$auto_create_account = $event::get_tickets_auto_create_account();
-				$wp_user_id          = self::resolve_checkout_wp_user_id( $email, $auto_create_account, $first_name, $last_name );
+				$wp_user_id = self::resolve_checkout_wp_user_id( $email );
 			}
 		$wp_user_label = '';
 		if ( $wp_user_id > 0 ) {
@@ -3742,27 +3743,37 @@ class Tickets {
 	}
 
 	/**
-	 * Resolve WP user id for checkout based on buyer email.
+	 * Find the WP user for a buyer's email address.
 	 *
 	 * @param string $email Buyer email.
-	 * @param bool   $auto_create_account Whether auto-creation is enabled for this event.
-	 * @param string $first_name Buyer first name from checkout.
-	 * @param string $last_name Buyer last name from checkout.
 	 * @return int
 	 */
-	private static function resolve_checkout_wp_user_id( $email, $auto_create_account, $first_name = '', $last_name = '' ) {
+	private static function resolve_checkout_wp_user_id( $email ) {
 		$email = sanitize_email( (string) $email );
-		if ( empty( $email ) ) {
-			return 0;
+		$user  = $email ? get_user_by( 'email', $email ) : false;
+
+		return $user instanceof \WP_User ? absint( $user->ID ) : 0;
+	}
+
+	/**
+	 * Create the buyer's account once their order is complete, when the event
+	 * asks for it. Checkouts that are started but never finished get none.
+	 *
+	 * @param int    $event_id   Event ID.
+	 * @param int    $wp_user_id User who placed the order, 0 for a guest.
+	 * @param string $email      Buyer email.
+	 * @param string $first_name Buyer first name.
+	 * @param string $last_name  Buyer last name.
+	 * @return int User ID, 0 when there is none.
+	 */
+	public static function ensure_buyer_account( $event_id, $wp_user_id, $email, $first_name = '', $last_name = '' ) {
+		if ( absint( $wp_user_id ) > 0 ) {
+			return absint( $wp_user_id );
 		}
 
-		$existing_user = get_user_by( 'email', $email );
-		if ( $existing_user instanceof \WP_User ) {
-			return absint( $existing_user->ID );
-		}
-
-		if ( ! $auto_create_account ) {
-			return 0;
+		$existing = self::resolve_checkout_wp_user_id( $email );
+		if ( $existing > 0 || ! rest_sanitize_boolean( get_post_meta( absint( $event_id ), 'tickets_auto_create_account', true ) ) ) {
+			return $existing;
 		}
 
 		return self::create_checkout_wp_user( $email, $first_name, $last_name );

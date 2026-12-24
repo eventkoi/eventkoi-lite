@@ -1090,6 +1090,19 @@ class WooCommerce_Checkout {
 			$order->set_status( 'completed', __( 'EventKoi ticket order auto-completed.', 'eventkoi-lite' ) );
 			$order->save();
 		}
+
+		$account_id = \EventKoi\API\Tickets::ensure_buyer_account(
+			$event_id,
+			$wp_user_id ? $wp_user_id : $order->get_customer_id(),
+			$customer_email,
+			$order->get_billing_first_name(),
+			$order->get_billing_last_name()
+		);
+		if ( $account_id > 0 && $account_id !== $wp_user_id ) {
+			$order->update_meta_data( '_eventkoi_wp_user_id', $account_id );
+			$order->update_meta_data( '_eventkoi_wp_user_label', get_userdata( $account_id )->user_login ?? '' );
+			$order->save();
+		}
 	}
 
 	/**
