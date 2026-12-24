@@ -657,6 +657,14 @@ class Event {
 			return;
 		}
 
+		self::migrate_rsvp_instance_timestamps(
+			self::get_overall_start_migration(
+				(int) get_post_meta( $event_id, 'start_timestamp', true ),
+				(int) strtotime( $dates['start'] ),
+				self::get_event_days()
+			)
+		);
+
 		foreach ( array( 'start', 'end' ) as $edge ) {
 			if ( '' === $dates[ $edge ] ) {
 				delete_post_meta( $event_id, $edge . '_date' );
@@ -937,8 +945,8 @@ class Event {
 
 		self::migrate_rsvp_instance_timestamps(
 			self::merge_instance_ts_migrations(
-				$instance_ts_migrations,
-				self::get_overall_start_migration( $old_start_ts, $start_date ? (int) strtotime( $start_date ) : 0, (array) $previous_event_days )
+				self::get_overall_start_migration( $old_start_ts, $start_date ? (int) strtotime( $start_date ) : 0, (array) $previous_event_days ),
+				$instance_ts_migrations
 			)
 		);
 		self::migrate_recurrence_override_timestamps( $instance_ts_migrations );
@@ -7747,16 +7755,37 @@ class Event {
 			return array();
 		}
 
-		// Each listed day keeps its own bookings. Adding, deleting or reordering
-		// days changes which one is first, but nobody booked another day.
+		// Lite keeps one guest list per event, on its start, so the list follows the
+		// start. Only EventKoi Pro books separate days, and those bookings stay put.
 		if ( 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true ) && ! self::is_package()
-			&& ( in_array( $old_ts, self::get_event_day_start_timestamps( self::get_event_days() ), true )
-				|| in_array( $new_ts, self::get_event_day_start_timestamps( $old_days ), true ) )
+			&& self::has_rsvps_on_other_days( $old_ts, self::get_event_day_start_timestamps( $old_days ) )
 		) {
 			return array();
 		}
 
 		return array( $old_ts => $new_ts );
+	}
+
+	/**
+	 * Whether guests booked a listed day other than the event's start.
+	 *
+	 * @param int   $start_ts Start of the event.
+	 * @param int[] $days     Starts of the listed days.
+	 * @return bool
+	 */
+	private static function has_rsvps_on_other_days( $start_ts, array $days ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$booked = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT instance_ts FROM {$wpdb->prefix}eventkoi_rsvps WHERE event_id = %d AND instance_ts <> %d",
+				(int) self::$event_id,
+				(int) $start_ts
+			)
+		);
+
+		return (bool) array_intersect( array_map( 'intval', $booked ), $days );
 	}
 
 	/**
