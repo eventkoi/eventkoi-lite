@@ -100,6 +100,19 @@ class Rsvps {
 		}
 
 		$event_id = absint( $data['event_id'] ?? 0 );
+
+		// The event page's rule, except for people changing the RSVP they have.
+		$event_post = get_post( $event_id );
+		$own_rsvp   = Core_Rsvps::get_by_token( (string) ( $data['checkin_token'] ?? '' ) );
+		if (
+			$event_post
+			&& ( 'publish' !== $event_post->post_status || post_password_required( $event_post ) )
+			&& ! current_user_can( 'edit_post', $event_id )
+			&& ( ! $own_rsvp || absint( $own_rsvp->event_id ) !== $event_id )
+		) {
+			return new WP_Error( 'eventkoi_rsvp_invalid_event', __( 'Invalid event.', 'eventkoi-lite' ), array( 'status' => 404 ) );
+		}
+
 		$fields   = Core_Rsvps::sanitize_custom_field_values( $data['fields'] ?? array(), $event_id );
 
 		if ( is_wp_error( $fields ) ) {

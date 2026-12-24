@@ -196,6 +196,11 @@ class Events {
 		$data = json_decode( $request->get_body(), true );
 		$ids  = ! empty( $data['ids'] ) ? array_map( 'intval', $data['ids'] ) : null;
 
+		$ids = self::own_event_ids( $ids );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+
 		$response = Query::delete_events( $ids );
 
 		/**
@@ -217,6 +222,11 @@ class Events {
 	public static function remove_events( WP_REST_Request $request ) {
 		$data = json_decode( $request->get_body(), true );
 		$ids  = ! empty( $data['ids'] ) ? array_map( 'intval', $data['ids'] ) : null;
+
+		$ids = self::own_event_ids( $ids );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
 
 		$response = Query::remove_events( $ids );
 
@@ -261,6 +271,11 @@ class Events {
 		$data = json_decode( $request->get_body(), true );
 		$ids  = ! empty( $data['ids'] ) ? array_map( 'intval', $data['ids'] ) : null;
 
+		$ids = self::own_event_ids( $ids );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+
 		$response = Query::restore_events( $ids );
 
 		/**
@@ -291,6 +306,11 @@ class Events {
 			);
 		}
 
+		$ids = self::own_event_ids( $ids );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+
 		$response = Query::duplicate_events( $ids );
 
 		/**
@@ -301,5 +321,22 @@ class Events {
 		do_action( 'eventkoi_after_events_duplicated', $ids );
 
 		return rest_ensure_response( $response );
+	}
+
+	/**
+	 * Leave out the events the current user may not edit, as the actions on one
+	 * event already do.
+	 *
+	 * @param array $ids Event IDs from the request.
+	 * @return array|WP_Error The IDs to change, or an error when none are left.
+	 */
+	private static function own_event_ids( array $ids ) {
+		$allowed = array_values( array_filter( $ids, array( Event::class, 'user_can_edit_event' ) ) );
+
+		if ( $ids && ! $allowed ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
+		return $allowed;
 	}
 }

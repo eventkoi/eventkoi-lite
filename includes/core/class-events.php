@@ -776,6 +776,7 @@ class Events {
 	 * @return array Duplication results.
 	 */
 	public static function duplicate_events( $ids = array() ) {
+		$ids     = self::only_event_ids( $ids );
 		$results = array();
 
 		foreach ( $ids as $id ) {
