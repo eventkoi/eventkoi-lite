@@ -1,6 +1,7 @@
 "use client";
 
 import { __ } from "@wordpress/i18n";
+import { getEndAfterStartChange, withRangeDates } from "@/lib/event-range";
 import { TimeInput } from "@/components/time-input";
 import { Switch } from "@/components/ui/switch";
 import { FloatingDatePicker } from "@/components/ui/FloatingDatePicker";
@@ -100,37 +101,6 @@ const clearAllDayFields = (day) => {
   delete day.all_day_start_date;
   delete day.all_day_end_date;
   delete day.all_day_end_exclusive_date;
-};
-
-const getEndAfterStartChange = (previousStart, previousEnd, newStart) => {
-  const fallback = newStart.plus({ hours: 1 });
-
-  if (
-    !previousStart?.isValid ||
-    !previousEnd?.isValid ||
-    previousEnd <= previousStart
-  ) {
-    return fallback;
-  }
-
-  const duration = previousEnd.diff(previousStart);
-  const durationMinutes = duration.as("minutes");
-  const isGeneratedNineToFiveRange =
-    previousStart.hasSame(previousEnd, "day") &&
-    previousStart.hour === 9 &&
-    previousStart.minute === 0 &&
-    previousEnd.hour === 17 &&
-    previousEnd.minute === 0;
-
-  if (
-    !Number.isFinite(durationMinutes) ||
-    durationMinutes <= 0 ||
-    isGeneratedNineToFiveRange
-  ) {
-    return fallback;
-  }
-
-  return newStart.plus(duration);
 };
 
 export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
@@ -244,35 +214,25 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
     }
   };
 
-  const ensureDayAt = (index, which) => {
-    if (!len && index === 0) {
-      const nowUtc = getUtcISOString(new Date().toISOString(), wpTz);
+  // Wall time in wpTz to the UTC value that is saved.
+  const toUtcIso = (wallTime) => getUtcISOString(wallTime.toISO(), wpTz);
 
-      if (which === "start") {
-        updateDay(0, "start_date", nowUtc);
-      }
-      if (which === "end") {
-        updateDay(0, "end_date", nowUtc);
-      }
-    }
+  // Both ends at once: two separate day updates would each start from the
+  // days as they were, and the second would put the old start back.
+  const updateRange = (newStart, newEnd) => {
+    const startIso = toUtcIso(newStart);
+    const endIso = toUtcIso(newEnd);
+
+    updateEvent("event_days", withRangeDates(event.event_days, startIso, endIso));
+    updateEvent("start_date", startIso);
+    updateEvent("end_date", endIso);
   };
 
-  const updateContinuous = (which, wallTimeJS) => {
-    // Convert JS Date (wall time in wpTz) → UTC ISO before saving
-    const utcIso = getUtcISOString(
-      DateTime.fromJSDate(wallTimeJS, { zone: wpTz }).toISO(),
-      wpTz
-    );
+  const updateEnd = (newEnd) => {
+    const endIso = toUtcIso(newEnd);
 
-    if (which === "start") {
-      ensureDayAt(startIndex, "start");
-      updateDay(startIndex, "start_date", utcIso);
-      updateEvent("start_date", utcIso);
-    } else {
-      ensureDayAt(endIndex, "end");
-      updateDay(endIndex, "end_date", utcIso);
-      updateEvent("end_date", utcIso);
-    }
+    updateDay(endIndex, "end_date", endIso);
+    updateEvent("end_date", endIso);
   };
 
   const endBeforeStart = startDate && endDate && endDate < startDate;
@@ -319,8 +279,6 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
               millisecond: 0,
             });
 
-            updateContinuous("start", dtWall.toJSDate());
-
             const previousStart = startDate
               ? DateTime.fromJSDate(startDate, { zone: wpTz })
               : null;
@@ -333,7 +291,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
               dtWall
             );
 
-            updateContinuous("end", newEnd.toJSDate());
+            updateRange(dtWall, newEnd);
           }}
           disabled={tbc}
         />
@@ -360,7 +318,6 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
                 second: 0,
                 millisecond: 0,
               });
-              updateContinuous("start", newStart.toJSDate());
 
               const previousStart = startDate
                 ? DateTime.fromJSDate(startDate, { zone: wpTz })
@@ -374,7 +331,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
                 newStart
               );
 
-              updateContinuous("end", newEnd.toJSDate());
+              updateRange(newStart, newEnd);
             }}
             wpTz={wpTz}
           />
@@ -424,7 +381,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
               millisecond: 0,
             });
 
-            updateContinuous("end", dtWall.toJSDate());
+            updateEnd(dtWall);
           }}
           disabled={tbc}
         />
@@ -448,7 +405,7 @@ export function ContinuousEventDates({ event, updateDay, updateEvent, tbc }) {
                 second: 0,
                 millisecond: 0,
               });
-              updateContinuous("end", newEnd.toJSDate());
+              updateEnd(newEnd);
             }}
             wpTz={wpTz}
           />

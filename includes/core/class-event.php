@@ -1216,6 +1216,7 @@ class Event {
 		}
 
 		$event_days = self::prepare_event_days_all_day_dates( self::blank_unreadable_dates( $event_days ) );
+		$event_days = self::match_range_dates( $event_days );
 
 		/**
 		 * Filter the retrieved event days.
@@ -1225,6 +1226,57 @@ class Event {
 		 * @param \WP_Post $event      Event post object.
 		 */
 		return apply_filters( 'eventkoi_get_event_days', $event_days, self::$event_id, self::$event );
+	}
+
+	/**
+	 * Parse a stored UTC datetime or ISO string into a timestamp.
+	 *
+	 * @param mixed $datetime Stored datetime.
+	 * @return int Unix timestamp, or 0 when invalid.
+	 */
+	protected static function parse_stored_datetime_timestamp( $datetime ) {
+		$datetime = trim( (string) $datetime );
+		if ( '' === $datetime ) {
+			return 0;
+		}
+
+		$timestamp = preg_match( '/(?:Z|[+-]\d{2}:?\d{2})$/', $datetime )
+			? strtotime( $datetime )
+			: strtotime( $datetime . ' UTC' );
+
+		return false === $timestamp ? 0 : (int) $timestamp;
+	}
+
+	/**
+	 * A timed date range is stored twice: as the event's own start and end, and
+	 * as its one listed day. The editor used to leave the old start in the listed
+	 * day, so the event's own dates, which the event page shows, win.
+	 *
+	 * @param array $event_days Event days array.
+	 * @return array
+	 */
+	private static function match_range_dates( array $event_days ) {
+		if ( 1 !== count( $event_days ) || 'standard' !== self::get_date_type()
+			|| 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true )
+		) {
+			return $event_days;
+		}
+
+		$index = array_key_first( $event_days );
+		$day   = $event_days[ $index ];
+		if ( ! is_array( $day ) || self::normalize_boolean_meta( $day['all_day'] ?? false ) || empty( $day['start_date'] ) ) {
+			return $event_days;
+		}
+
+		foreach ( array( 'start_date', 'end_date' ) as $key ) {
+			$own    = get_post_meta( self::$event_id, $key, true );
+			$own_ts = is_scalar( $own ) ? self::parse_stored_datetime_timestamp( $own ) : 0;
+			if ( $own_ts > 0 && self::parse_stored_datetime_timestamp( $day[ $key ] ?? '' ) !== $own_ts ) {
+				$event_days[ $index ][ $key ] = gmdate( 'Y-m-d\TH:i:s\Z', $own_ts );
+			}
+		}
+
+		return $event_days;
 	}
 
 	/**

@@ -3,6 +3,7 @@ import { createInterpolateElement } from "@wordpress/element";
 import { EventDateTBCSetting } from "@/components/event/event-date-tbc-setting";
 import { EventDateTimezoneSetting } from "@/components/event/event-date-timezone-setting";
 import { ShortcodeBox } from "@/components/ShortcodeBox";
+import { getEndAfterStartChange } from "@/lib/event-range";
 import { TimeInput } from "@/components/time-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -98,37 +99,6 @@ function getJsWeekdayFromLuxon(dt) {
   // Luxon weekday is Mon=1..Sun=7; JS weekday is Sun=0..Sat=6.
   return dt.weekday % 7;
 }
-
-const getEndAfterStartChange = (previousStart, previousEnd, newStart) => {
-  const fallback = newStart.plus({ hours: 1 });
-
-  if (
-    !previousStart?.isValid ||
-    !previousEnd?.isValid ||
-    previousEnd <= previousStart
-  ) {
-    return fallback;
-  }
-
-  const duration = previousEnd.diff(previousStart);
-  const durationMinutes = duration.as("minutes");
-  const isGeneratedNineToFiveRange =
-    previousStart.hasSame(previousEnd, "day") &&
-    previousStart.hour === 9 &&
-    previousStart.minute === 0 &&
-    previousEnd.hour === 17 &&
-    previousEnd.minute === 0;
-
-  if (
-    !Number.isFinite(durationMinutes) ||
-    durationMinutes <= 0 ||
-    isGeneratedNineToFiveRange
-  ) {
-    return fallback;
-  }
-
-  return newStart.plus(duration);
-};
 
 function getRecurringSummary(rule, wpTz) {
   const freqPlural = {

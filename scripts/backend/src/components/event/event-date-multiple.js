@@ -6,6 +6,7 @@ import { __ } from "@wordpress/i18n";
 import { ContinuousEventDates } from "@/components/event/continuous-event-dates";
 import { StandardTypeSelector } from "@/components/event/standard-type-selector";
 import { ShortcodeBox } from "@/components/ShortcodeBox";
+import { getEndAfterStartChange } from "@/lib/event-range";
 import { TimeInput } from "@/components/time-input";
 import { Button } from "@/components/ui/button";
 import { FloatingDatePicker } from "@/components/ui/FloatingDatePicker";
@@ -116,37 +117,6 @@ const clearAllDayFields = (day) => {
   delete day.all_day_start_date;
   delete day.all_day_end_date;
   delete day.all_day_end_exclusive_date;
-};
-
-const getEndAfterStartChange = (previousStart, previousEnd, newStart) => {
-  const fallback = newStart.plus({ hours: 1 });
-
-  if (
-    !previousStart?.isValid ||
-    !previousEnd?.isValid ||
-    previousEnd <= previousStart
-  ) {
-    return fallback;
-  }
-
-  const duration = previousEnd.diff(previousStart);
-  const durationMinutes = duration.as("minutes");
-  const isGeneratedNineToFiveRange =
-    previousStart.hasSame(previousEnd, "day") &&
-    previousStart.hour === 9 &&
-    previousStart.minute === 0 &&
-    previousEnd.hour === 17 &&
-    previousEnd.minute === 0;
-
-  if (
-    !Number.isFinite(durationMinutes) ||
-    durationMinutes <= 0 ||
-    isGeneratedNineToFiveRange
-  ) {
-    return fallback;
-  }
-
-  return newStart.plus(duration);
 };
 
 const getDayStartDate = (day, event, wpTz) => {
