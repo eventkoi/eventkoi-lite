@@ -97,6 +97,8 @@ class WooCommerce_Checkout {
 		// Delete local EK orders when a WC order is permanently deleted.
 		add_action( 'woocommerce_before_delete_order', array( __CLASS__, 'on_order_deleted' ), 10, 2 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_order_post_deleted' ) );
+		add_action( 'woocommerce_trash_order', array( __CLASS__, 'on_order_trashed' ) );
+		add_action( 'wp_trash_post', array( __CLASS__, 'on_order_trashed' ) );
 
 		// Tickets that an earlier version marked as refunded by mistake.
 		add_action( 'admin_init', array( __CLASS__, 'repair_refund_marks' ) );
@@ -930,6 +932,12 @@ class WooCommerce_Checkout {
 			);
 		}
 
+		// From here the places belong to this order, not to the browser.
+		$placed_hold = (string) ( $checkout_data['hold_id'] ?? '' );
+		if ( '' !== $placed_hold ) {
+			set_transient( 'eventkoi_hold_ordered_' . md5( $placed_hold ), 1, HOUR_IN_SECONDS );
+		}
+
 		$order->save();
 
 		// Clear session data.
@@ -1287,6 +1295,49 @@ class WooCommerce_Checkout {
 	}
 
 	/**
+	 * Keep or give back the places of an order that is not paid yet.
+	 *
+	 * @param \WC_Order $order  WC order.
+	 * @param string    $status New status (without 'wc-' prefix), or "deleted".
+	 * @return void
+	 */
+	private static function follow_order_hold( $order, $status ) {
+		$hold_id = (string) $order->get_meta( '_eventkoi_hold_id' );
+
+		// Issued tickets are counted as sold already.
+		if ( '' === $hold_id || 'yes' === $order->get_meta( '_eventkoi_synced' ) ) {
+			return;
+		}
+
+		if ( 'on-hold' === $status ) {
+			\EventKoi\API\Tickets::keep_inventory_holds(
+				$hold_id,
+				absint( $order->get_meta( '_eventkoi_event_id' ) ),
+				self::get_paid_ticket_items( $order, (array) $order->get_meta( '_eventkoi_ticket_items' ) )
+			);
+		} elseif ( in_array( $status, array( 'cancelled', 'failed', 'refunded', 'trash', 'deleted' ), true ) ) {
+			\EventKoi\API\Tickets::release_inventory_holds( $hold_id );
+		}
+	}
+
+	/**
+	 * Give back the places of an unpaid order that is moved to Trash.
+	 *
+	 * @param int $order_id WC order ID, or the ID of any other post.
+	 * @return void
+	 */
+	public static function on_order_trashed( $order_id ) {
+		if ( 'wp_trash_post' === current_action() && 'shop_order' !== get_post_type( $order_id ) ) {
+			return;
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( $order && $order->get_meta( '_eventkoi_event_id' ) ) {
+			self::follow_order_hold( $order, 'trash' );
+		}
+	}
+
+	/**
 	 * Handle WC order status changes — sync to local EK ticket order.
 	 *
 	 * @param int       $wc_order_id WC order ID.
@@ -1299,6 +1350,8 @@ class WooCommerce_Checkout {
 		if ( ! $event_id ) {
 			return; // Not an EventKoi order.
 		}
+
+		self::follow_order_hold( $order, $new_status );
 
 		// Map WC statuses to EK payment_status values.
 		$status_map = array(
@@ -1651,6 +1704,8 @@ class WooCommerce_Checkout {
 			return;
 		}
 
+		self::follow_order_hold( $order, 'deleted' );
+
 		$base_id = 'wc_' . absint( $wc_order_id );
 
 		// Recount inventory before deleting rows.
@@ -1679,6 +1734,8 @@ class WooCommerce_Checkout {
 		if ( ! $event_id ) {
 			return;
 		}
+
+		self::follow_order_hold( $order, 'deleted' );
 
 		$base_id = 'wc_' . absint( $post_id );
 

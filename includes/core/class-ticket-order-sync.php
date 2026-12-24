@@ -171,11 +171,15 @@ class Ticket_Order_Sync {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->query(
 				$wpdb->prepare(
-					"DELETE FROM {$table} WHERE event_id = %d AND payment_status = 'hold' AND customer_email = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					"DELETE FROM {$table} WHERE event_id = %d AND payment_status = 'hold' AND customer_email = %s AND created_at <= %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$event_id,
-					$customer_email
+					$customer_email,
+					gmdate( 'Y-m-d H:i:s' )
 				)
 			);
+
+			// The line above leaves places kept for other orders that wait for their money.
+			\EventKoi\API\Tickets::release_inventory_holds( $hold_id );
 
 			self::sync_quantity_sold( $event_id, $items );
 		}

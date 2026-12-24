@@ -2279,6 +2279,8 @@ class Tickets {
 	public static function get_public_tickets( WP_REST_Request $request ) {
 		global $wpdb;
 
+		self::read_own_hold( $request );
+
 		if ( function_exists( 'eventkoi_is_tickets_feature_enabled' ) && ! eventkoi_is_tickets_feature_enabled() ) {
 			return new WP_REST_Response(
 				array(
@@ -2486,6 +2488,8 @@ class Tickets {
 		}
 
 		global $wpdb;
+
+		self::read_own_hold( $request );
 
 		$event_id            = absint( $request->get_param( 'event_id' ) );
 		$instance_ts         = absint( $request->get_param( 'instance_ts' ) );
@@ -2833,6 +2837,7 @@ class Tickets {
 		// per-ticket capacity check + insert in a transaction with FOR UPDATE
 		// so two concurrent checkout-session requests can't both oversell.
 		// Returns WP_Error on contention.
+		self::release_own_hold();
 		$hold_id     = 'hold_' . wp_generate_uuid4();
 		$hold_result = self::create_inventory_holds( $hold_id, $event_id, $sanitized_items, $tickets_by_id, $currency, $email, $customer_name );
 		if ( is_wp_error( $hold_result ) ) {
@@ -2923,6 +2928,7 @@ class Tickets {
 			array(
 				'success'     => true,
 				'hosted_url'  => $wc_result['hosted_url'],
+				'hold_id'     => $hold_id,
 				'wc_order_id' => $wc_result['wc_order_id'],
 				'event_id'    => $event_id,
 				'instance_ts' => $instance_ts,
@@ -3916,12 +3922,14 @@ class Tickets {
 
 		// Release any previous holds from the same customer for this event
 		// to prevent stacking when someone clicks "Buy" multiple times.
+		// Places kept for an order that waits for its money stay.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM {$table} WHERE event_id = %d AND customer_email = %s AND payment_status = 'hold'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"DELETE FROM {$table} WHERE event_id = %d AND customer_email = %s AND payment_status = 'hold' AND created_at <= %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$event_id,
-				$email
+				$email,
+				$created_at
 			)
 		);
 
@@ -4011,12 +4019,144 @@ class Tickets {
 	}
 
 	/**
+	 * Hold of the buyer's own earlier checkout, sent by the same browser.
+	 *
+	 * @var string
+	 */
+	private static $own_hold = '';
+
+	/**
+	 * Read the earlier hold a browser says is its own.
+	 *
+	 * The ID is random and only that browser was given it. Once an order was
+	 * placed with it, it belongs to that order and is left alone.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return void
+	 */
+	private static function read_own_hold( $request ) {
+		$hold_id        = (string) $request->get_param( 'previous_hold' );
+		$valid          = 1 === preg_match( '/^hold_[a-f0-9-]{36}$/', $hold_id );
+		self::$own_hold = $valid && ! get_transient( 'eventkoi_hold_ordered_' . md5( $hold_id ) ) ? $hold_id : '';
+	}
+
+	/**
+	 * Pattern matching the buyer's own hold rows, or nothing.
+	 *
+	 * @return string
+	 */
+	private static function own_hold_pattern() {
+		global $wpdb;
+
+		return '' === self::$own_hold ? '' : $wpdb->esc_like( self::$own_hold ) . ':%';
+	}
+
+	/**
+	 * Give back the places of the buyer's own earlier checkout.
+	 *
+	 * @return void
+	 */
+	private static function release_own_hold() {
+		global $wpdb;
+
+		if ( '' === self::$own_hold ) {
+			return;
+		}
+
+		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$table} WHERE order_id LIKE %s AND payment_status = 'hold' AND created_at <= %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				self::own_hold_pattern(),
+				gmdate( 'Y-m-d H:i:s' )
+			)
+		);
+		self::$own_hold = '';
+	}
+
+	/**
+	 * Keep the places of an order that waits for its money.
+	 *
+	 * A bank transfer or cheque takes days, so the hold must not run out. It ends
+	 * when the order is paid, cancelled, failed or deleted. Holds are active by
+	 * age, so a date far ahead keeps them.
+	 *
+	 * @param string $hold_id     Hold identifier.
+	 * @param int    $event_id    Event ID, to hold again when the hold ran out.
+	 * @param array  $items       Ordered items with ticket_id and quantity.
+	 * @return void
+	 */
+	public static function keep_inventory_holds( $hold_id, $event_id = 0, $items = array() ) {
+		global $wpdb;
+
+		$hold_id = (string) $hold_id;
+		if ( 0 !== strpos( $hold_id, 'hold_' ) ) {
+			return;
+		}
+
+		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$like  = $wpdb->esc_like( $hold_id ) . ':%';
+		$until = gmdate( 'Y-m-d H:i:s', time() + 10 * YEAR_IN_SECONDS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET created_at = %s WHERE order_id LIKE %s AND payment_status = 'hold'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$until,
+				$like
+			)
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$exists = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$table} WHERE order_id LIKE %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$like
+			)
+		);
+
+		if ( $exists || ! $event_id ) {
+			return;
+		}
+
+		foreach ( (array) $items as $item ) {
+			$ticket_id = absint( $item['ticket_id'] ?? 0 );
+			$quantity  = absint( $item['quantity'] ?? 0 );
+			if ( ! $ticket_id || ! $quantity ) {
+				continue;
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$wpdb->insert(
+				$table,
+				array(
+					'event_id'       => absint( $event_id ),
+					'ticket_id'      => $ticket_id,
+					'order_id'       => $hold_id . ':' . $ticket_id,
+					'customer_name'  => '',
+					'customer_email' => '',
+					'quantity'       => $quantity,
+					'payment_status' => 'hold',
+					'created_at'     => $until,
+				),
+				array( '%d', '%d', '%s', '%s', '%s', '%d', '%s', '%s' )
+			);
+		}
+	}
+
+	/**
 	 * Release inventory holds for a specific hold ID.
 	 *
 	 * @param string $hold_id Hold identifier.
 	 */
-	private static function release_inventory_holds( $hold_id ) {
+	public static function release_inventory_holds( $hold_id ) {
 		global $wpdb;
+
+		if ( 0 !== strpos( (string) $hold_id, 'hold_' ) ) {
+			return;
+		}
 
 		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
 
@@ -4043,7 +4183,9 @@ class Tickets {
 		$table     = $wpdb->prefix . 'eventkoi_ticket_orders';
 		$threshold = gmdate( 'Y-m-d H:i:s', time() - self::HOLD_DURATION );
 		$paid      = "payment_status IN ('complete','completed','succeeded','paid','partially_refunded')";
-		$active    = "( {$paid} OR ( payment_status = 'hold' AND created_at > %s ) )";
+		$active    = "( {$paid} OR ( payment_status = 'hold' AND created_at > %s AND NOT ( order_id LIKE %s AND created_at <= %s ) ) )";
+		$own       = self::own_hold_pattern();
+		$now       = gmdate( 'Y-m-d H:i:s' );
 
 		if ( $instance_ts > 0 ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -4052,7 +4194,9 @@ class Tickets {
 					"SELECT COALESCE(SUM(quantity), 0) FROM {$table} WHERE event_id = %d AND instance_ts = %d AND {$active}", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$event_id,
 					$instance_ts,
-					$threshold
+					$threshold,
+					$own,
+					$now
 				)
 			);
 		} else {
@@ -4061,7 +4205,9 @@ class Tickets {
 				$wpdb->prepare(
 					"SELECT COALESCE(SUM(quantity), 0) FROM {$table} WHERE event_id = %d AND {$active}", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$event_id,
-					$threshold
+					$threshold,
+					$own,
+					$now
 				)
 			);
 		}
@@ -4081,14 +4227,18 @@ class Tickets {
 
 		$table     = $wpdb->prefix . 'eventkoi_ticket_orders';
 		$threshold = gmdate( 'Y-m-d H:i:s', time() - self::HOLD_DURATION );
+		$own       = self::own_hold_pattern();
+		$now       = gmdate( 'Y-m-d H:i:s' );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$held = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COALESCE(SUM(quantity), 0) FROM {$table} WHERE event_id = %d AND ticket_id = %d AND payment_status = 'hold' AND created_at > %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT COALESCE(SUM(quantity), 0) FROM {$table} WHERE event_id = %d AND ticket_id = %d AND payment_status = 'hold' AND created_at > %s AND NOT ( order_id LIKE %s AND created_at <= %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$event_id,
 				$ticket_id,
-				$threshold
+				$threshold,
+				$own,
+				$now
 			)
 		);
 

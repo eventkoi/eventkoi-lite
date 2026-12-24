@@ -43,6 +43,27 @@ import { revealCheckoutNotice } from "./reveal-checkout-notice";
  * Message a buyer can act on. Errors we raise and errors the server explains
  * are shown as they are, browser and server jargon is not.
  */
+
+// The places held by this tab's last checkout. A buyer who comes back without
+// paying sends it along, so their own hold does not count against them.
+const holdKey = (eventId) => `eventkoi_hold_${eventId}`;
+
+const readHold = (eventId) => {
+  try {
+    return window.sessionStorage.getItem(holdKey(eventId)) || "";
+  } catch (e) {
+    return "";
+  }
+};
+
+const saveHold = (eventId, holdId) => {
+  try {
+    if (holdId) window.sessionStorage.setItem(holdKey(eventId), holdId);
+  } catch (e) {
+    // Storage is blocked: the hold simply runs out on its own.
+  }
+};
+
 const getCheckoutErrorMessage = (err) => {
   if (err instanceof TypeError) {
     return __(
@@ -577,6 +598,8 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     if (instanceTs) {
       params.set("instance_ts", String(instanceTs));
     }
+    const previousHold = readHold(eventId);
+    if (previousHold) params.set("previous_hold", previousHold);
 
     const fetchTickets = async () => {
       try {
@@ -1285,6 +1308,8 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       if (instanceTs) {
         params.set("instance_ts", String(instanceTs));
       }
+      const previousHold = readHold(eventId);
+      if (previousHold) params.set("previous_hold", previousHold);
       const latest = await publicApi({
         path: resolvePublicRestUrl(
           `/events/${eventId}/tickets/public?${params.toString()}`,
@@ -1346,6 +1371,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           event_title: checkoutEventTitle,
           event_instance_title: checkoutEventInstanceTitle,
           checkout_attempt_id: checkoutAttemptId,
+          previous_hold: previousHold,
           return_url: returnUrl.toString(),
           checkout_note: checkoutNote,
           wp_user_id: Number(window.eventkoi_params?.rsvp_user?.id) || 0,
@@ -1399,6 +1425,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           // Fall through to the plain return URL.
         }
       }
+      saveHold(eventId, payload?.hold_id);
       window.location.href = hostedUrl;
     } catch (err) {
       setCheckoutError(getCheckoutErrorMessage(err));
