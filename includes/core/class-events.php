@@ -666,9 +666,6 @@ class Events {
 		$ids = self::only_event_ids( $ids );
 
 		foreach ( $ids as $id ) {
-			delete_post_meta( $id, 'start_date' );
-			delete_post_meta( $id, 'end_date' );
-
 			wp_untrash_post( $id );
 		}
 
