@@ -552,6 +552,10 @@ class Event {
 			'status',
 		);
 
+		if ( isset( $overrides['locations'] ) ) {
+			$overrides['locations'] = SingleEvent::clean_location_links( $overrides['locations'] );
+		}
+
 		if ( array_key_exists( 'description', $overrides ) ) {
 			$overrides['description'] = SingleEvent::sanitize_description_html( $overrides['description'] );
 		}

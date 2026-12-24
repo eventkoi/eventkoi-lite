@@ -72,6 +72,8 @@ class WooCommerce_Checkout {
 		add_action( 'woocommerce_after_cart_item_quantity_update', array( __CLASS__, 'keep_ticket_quantity' ), 10, 4 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( __CLASS__, 'drop_tickets_from_other_checkouts' ) );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'add_order_item_meta' ), 10, 4 );
+		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'hold_order_places' ) );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'hold_order_places' ), 5 );
 		add_action( 'woocommerce_checkout_order_created', array( __CLASS__, 'attach_order_meta' ) );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'attach_order_meta' ) );
 
@@ -863,6 +865,68 @@ class WooCommerce_Checkout {
 	}
 
 	/**
+	 * Stop an order whose tickets can no longer be given to the buyer.
+	 *
+	 * Runs before payment. Paying first and finding out later leaves a buyer who
+	 * paid without a ticket, or one seat with two tickets.
+	 *
+	 * @param \WC_Order $order WC Order.
+	 * @return void
+	 * @throws \Exception When the tickets are gone, shown to the buyer by WooCommerce.
+	 */
+	public static function hold_order_places( $order ) {
+		$has_tickets = false;
+		foreach ( $order->get_items( 'line_item' ) as $item ) {
+			$has_tickets = $has_tickets || 'yes' === (string) $item->get_meta( '_eventkoi_ticket' );
+		}
+		if ( ! $has_tickets ) {
+			return;
+		}
+
+		$checkout_data = WC()->session ? WC()->session->get( self::SESSION_KEY ) : null;
+		$checkout_key  = (string) ( $checkout_data['checkout_key'] ?? '' );
+		$lines         = is_array( $checkout_data ) ? self::get_order_ticket_lines( $order, $checkout_key ) : array();
+		if ( empty( $lines ) ) {
+			self::stop_order( __( 'Your tickets are no longer reserved. Please remove them from the cart and choose them again on the event page.', 'eventkoi-lite' ) );
+		}
+
+		$hold_id = (string) ( $checkout_data['hold_id'] ?? '' );
+		if ( '' === $hold_id ) {
+			return;
+		}
+
+		$held = \EventKoi\API\Tickets::renew_inventory_holds(
+			$hold_id,
+			absint( $checkout_data['event_id'] ?? 0 ),
+			array_values( $lines ),
+			strtoupper( $order->get_currency() ),
+			(string) $order->get_billing_email(),
+			trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() )
+		);
+		if ( is_wp_error( $held ) ) {
+			self::stop_order( $held->get_error_message() );
+		}
+	}
+
+	/**
+	 * Show the buyer why the order cannot be placed, on either checkout.
+	 *
+	 * @param string $message Message.
+	 * @return void
+	 * @throws \Exception Always.
+	 */
+	private static function stop_order( $message ) {
+		$block_checkout = '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException';
+		if ( doing_action( 'woocommerce_store_api_checkout_order_processed' ) && class_exists( $block_checkout ) ) {
+			$error = new $block_checkout( 'eventkoi_tickets_unavailable', esc_html( $message ), 409 );
+		} else {
+			$error = new \Exception( esc_html( $message ) );
+		}
+
+		throw $error;
+	}
+
+	/**
 	 * Attach EventKoi metadata to the WC order after checkout.
 	 *
 	 * @param \WC_Order $order WC Order.
@@ -878,6 +942,13 @@ class WooCommerce_Checkout {
 		if ( empty( self::get_order_ticket_lines( $order, $checkout_key ) ) ) {
 			return;
 		}
+
+		// The same order again, after a declined card.
+		if ( (string) $order->get_meta( '_eventkoi_checkout_key' ) === $checkout_key && $order->get_meta( '_eventkoi_event_id' ) ) {
+			return;
+		}
+
+		$checkout_data = self::take_over_from_earlier_order( $order, $checkout_data );
 
 		$order->update_meta_data( '_eventkoi_checkout_key', $checkout_key );
 
@@ -947,8 +1018,44 @@ class WooCommerce_Checkout {
 
 		$order->save();
 
-		// Clear session data.
-		WC()->session->set( self::SESSION_KEY, null );
+		// Kept until the next checkout: WooCommerce starts a second order when the
+		// buyer comes back from a cancelled payment or changes the cart.
+		$checkout_data['order_id'] = $order->get_id();
+		WC()->session->set( self::SESSION_KEY, $checkout_data );
+	}
+
+	/**
+	 * Prepare the checkout's tickets for a second order from the same cart.
+	 *
+	 * The first order can still be paid later, so each order has its own codes.
+	 *
+	 * @param \WC_Order $order         New order.
+	 * @param array     $checkout_data Tickets and details saved at checkout.
+	 * @return array Details for the new order.
+	 */
+	private static function take_over_from_earlier_order( $order, array $checkout_data ) {
+		$earlier_id = absint( $checkout_data['order_id'] ?? 0 );
+		if ( ! $earlier_id || $earlier_id === $order->get_id() ) {
+			return $checkout_data;
+		}
+
+		// The places now belong to the new order. Cancelling the first one must not give them back.
+		$earlier = wc_get_order( $earlier_id );
+		if ( $earlier && $earlier->has_status( array( 'pending', 'failed', 'cancelled', 'checkout-draft' ) ) ) {
+			$earlier->update_meta_data( '_eventkoi_hold_moved', 'yes' );
+			$earlier->save();
+		}
+
+		foreach ( (array) ( $checkout_data['ticket_items'] ?? array() ) as $index => $item ) {
+			$new = array();
+			for ( $seat = absint( $item['quantity'] ?? 0 ); $seat > 0; --$seat ) {
+				$new[] = self::generate_unique_code();
+			}
+			$checkout_data['ticket_items'][ $index ]['codes'] = $new;
+		}
+		$checkout_data['master_checkin_code'] = self::generate_unique_code();
+
+		return $checkout_data;
 	}
 
 	/**
@@ -1151,7 +1258,7 @@ class WooCommerce_Checkout {
 		// Determine if this is a partial or full refund.
 		$total_refunded = abs( (float) $order->get_total_refunded() );
 		$order_total    = abs( (float) $order->get_total() );
-		$is_full_refund = $total_refunded >= $order_total;
+		$is_full_refund = $order_total > 0 ? $total_refunded >= $order_total : self::are_all_tickets_refunded( $order );
 		$refund_status  = $is_full_refund ? 'refunded' : 'partially_refunded';
 
 		// Sync refund to local (expects major currency units, not cents).
@@ -1164,6 +1271,22 @@ class WooCommerce_Checkout {
 
 		// Send refund confirmation email.
 		Ticket_Emails::send_refund_for_order( $ek_order_id, $refund_amount, $refund_items );
+	}
+
+	/**
+	 * Whether every ticket of an order was refunded, going by the quantities.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return bool
+	 */
+	private static function are_all_tickets_refunded( $order ) {
+		foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
+			if ( 'yes' === (string) $item->get_meta( '_eventkoi_ticket' ) && abs( $order->get_qty_refunded_for_item( $item_id ) ) < $item->get_quantity() ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -1312,7 +1435,7 @@ class WooCommerce_Checkout {
 		$hold_id = (string) $order->get_meta( '_eventkoi_hold_id' );
 
 		// Issued tickets are counted as sold already.
-		if ( '' === $hold_id || 'yes' === $order->get_meta( '_eventkoi_synced' ) ) {
+		if ( '' === $hold_id || 'yes' === $order->get_meta( '_eventkoi_synced' ) || 'yes' === $order->get_meta( '_eventkoi_hold_moved' ) ) {
 			return;
 		}
 

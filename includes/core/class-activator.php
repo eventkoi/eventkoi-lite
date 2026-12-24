@@ -529,7 +529,12 @@ class Activator {
 		update_option( 'eventkoi_overall_dates_repaired', count( $event_ids ) < $group ? '1' : array( 'last' => (int) end( $event_ids ) ) );
 
 		foreach ( $event_ids as $event_id ) {
-			Event::repair_overall_dates( (int) $event_id );
+			// One event with broken stored dates must not stop the others.
+			try {
+				Event::repair_overall_dates( (int) $event_id );
+			} catch ( \Throwable $e ) {
+				continue;
+			}
 		}
 	}
 

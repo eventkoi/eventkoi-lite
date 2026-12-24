@@ -1858,6 +1858,10 @@ class Tickets {
 			return new WP_Error( 'invalid_event_id', __( 'Invalid event ID.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
+		if ( ! \EventKoi\API\Event::user_can_edit_event( $event_id ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
 		$table_name = $wpdb->prefix . 'eventkoi_tickets';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -3427,6 +3431,19 @@ class Tickets {
 	}
 
 	/**
+	 * Event a ticket belongs to.
+	 *
+	 * @param int $ticket_id Ticket ID.
+	 * @return int Event ID, or 0 when the ticket does not exist.
+	 */
+	private static function get_ticket_event_id( $ticket_id ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return absint( $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$wpdb->prefix}eventkoi_tickets WHERE id = %d", $ticket_id ) ) );
+	}
+
+	/**
 	 * Create a new ticket.
 	 *
 	 * @param WP_REST_Request $request Request object.
@@ -3440,6 +3457,10 @@ class Tickets {
 
 		if ( ! $event_id ) {
 			return new WP_Error( 'invalid_event_id', __( 'Invalid event ID.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+		}
+
+		if ( ! \EventKoi\API\Event::user_can_edit_event( $event_id ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
 		}
 
 		$name               = sanitize_text_field( $data['name'] ?? '' );
@@ -3536,6 +3557,10 @@ class Tickets {
 
 		if ( ! $ticket_id ) {
 			return new WP_Error( 'invalid_ticket_id', __( 'Invalid ticket ID.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+		}
+
+		if ( ! \EventKoi\API\Event::user_can_edit_event( self::get_ticket_event_id( $ticket_id ) ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
 		}
 
 		$table_name = $wpdb->prefix . 'eventkoi_tickets';
@@ -3667,6 +3692,10 @@ class Tickets {
 
 		if ( ! $ticket_id ) {
 			return new WP_Error( 'invalid_ticket_id', __( 'Invalid ticket ID.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+		}
+
+		if ( ! \EventKoi\API\Event::user_can_edit_event( self::get_ticket_event_id( $ticket_id ) ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to edit this event.', 'eventkoi-lite' ), array( 'status' => 403 ) );
 		}
 
 		$table_name = $wpdb->prefix . 'eventkoi_tickets';
@@ -3911,7 +3940,7 @@ class Tickets {
 		);
 	}
 
-	private static function create_inventory_holds( $hold_id, $event_id, $items, $tickets_by_id, $currency, $email, $customer_name ) {
+	private static function create_inventory_holds( $hold_id, $event_id, $items, $tickets_by_id, $currency, $email, $customer_name, $renew = false ) {
 		global $wpdb;
 
 		$table         = $wpdb->prefix . 'eventkoi_ticket_orders';
@@ -3949,6 +3978,41 @@ class Tickets {
 		$wpdb->query( 'START TRANSACTION' );
 
 		try {
+			// Lock every ticket of the event, in one order, before anything is counted.
+			// The event total spans all of them, and a cart can hold several.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$locked = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT * FROM {$tickets_table} WHERE event_id = %d ORDER BY id ASC FOR UPDATE", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$event_id
+				)
+			);
+			foreach ( (array) $locked as $row ) {
+				if ( isset( $tickets_by_id[ (int) $row->id ] ) ) {
+					$tickets_by_id[ (int) $row->id ] = $row;
+				}
+			}
+
+			// The buyer's own earlier places make room for the new ones.
+			if ( $renew ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query(
+					$wpdb->prepare(
+						"DELETE FROM {$table} WHERE order_id LIKE %s AND payment_status = 'hold' AND created_at <= %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$wpdb->esc_like( $hold_id ) . ':%',
+						$created_at
+					)
+				);
+			}
+
+			$event_capacity = (int) ( new \EventKoi\Core\Event( $event_id ) )::get_tickets_event_capacity();
+			$wanted         = array_sum( array_map( 'intval', array_column( $ordered_items, 'quantity' ) ) );
+			if ( $event_capacity > 0 && $wanted > $event_capacity - self::get_event_committed_quantity( $event_id, 0 ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
+				$wpdb->query( 'ROLLBACK' );
+				return new WP_Error( 'event_capacity_reached', __( 'Not enough tickets remaining for this event.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+			}
+
 			foreach ( $ordered_items as $item ) {
 				$ticket_id = (int) $item['ticket_id'];
 				$quantity  = (int) $item['quantity'];
@@ -3957,16 +4021,6 @@ class Tickets {
 				if ( null === $ticket || $ticket_id <= 0 || $quantity <= 0 ) {
 					continue;
 				}
-
-				// Lock the ticket row even when unlimited so concurrent
-				// capacity changes are observed under the same lock.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- FOR UPDATE row lock; table from prefix.
-				$wpdb->get_var(
-					$wpdb->prepare(
-						"SELECT id FROM {$tickets_table} WHERE id = %d FOR UPDATE", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
-						$ticket_id
-					)
-				);
 
 				if ( null !== $ticket->quantity_available ) {
 					$cap       = absint( $ticket->quantity_available );
@@ -4016,6 +4070,33 @@ class Tickets {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Take the places of a checkout again when its order is placed.
+	 *
+	 * The buyer can leave the checkout open until the hold ran out, or place a
+	 * second order after the first one gave its places back.
+	 *
+	 * @param string $hold_id       Hold identifier.
+	 * @param int    $event_id      Event ID.
+	 * @param array  $items         Items with ticket_id and quantity.
+	 * @param string $currency      Currency code.
+	 * @param string $email         Buyer email.
+	 * @param string $customer_name Buyer name.
+	 * @return true|WP_Error
+	 */
+	public static function renew_inventory_holds( $hold_id, $event_id, $items, $currency, $email, $customer_name ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows          = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}eventkoi_tickets WHERE event_id = %d", $event_id ) );
+		$tickets_by_id = array();
+		foreach ( (array) $rows as $row ) {
+			$tickets_by_id[ (int) $row->id ] = $row;
+		}
+
+		return self::create_inventory_holds( $hold_id, $event_id, $items, $tickets_by_id, $currency, $email, $customer_name, true );
 	}
 
 	/**

@@ -118,7 +118,12 @@ const getEmbeddableMapLink = (location = {}) => {
   try {
     url = new URL(source, window.location.href);
   } catch {
-    return source;
+    return "";
+  }
+
+  // Anything else, such as "javascript:", would run on the site itself.
+  if (!["http:", "https:"].includes(url.protocol)) {
+    return "";
   }
 
   if (!/(\.|^)google\.[^/]+$/i.test(url.hostname)) {
@@ -169,7 +174,7 @@ function GoogleMapInstance({ container }) {
     (loc) =>
       getLocationType(loc) === "inperson" &&
       loc.embed_gmap &&
-      getLocationMapLink(loc)
+      getEmbeddableMapLink(loc)
   );
 
   if (locations.length === 0) {

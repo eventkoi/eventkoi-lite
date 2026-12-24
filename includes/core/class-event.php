@@ -538,13 +538,13 @@ class Event {
 			$args = array(
 				'post_type'   => 'eventkoi_event',
 				'post_status' => $status,
-				'post_title'  => $title,
+				'post_title'  => wp_slash( $title ),
 				'post_name'   => $slug ? $slug : sanitize_title( $title ),
 				'post_author' => get_current_user_id(),
 			);
 
 			if ( null !== $excerpt ) {
-				$args['post_excerpt'] = $excerpt;
+				$args['post_excerpt'] = wp_slash( $excerpt );
 			}
 
 			$last_id        = wp_insert_post( $args );
@@ -565,7 +565,7 @@ class Event {
 
 		$args = array(
 			'ID'          => $id,
-			'post_title'  => $title,
+			'post_title'  => wp_slash( $title ),
 			'post_status' => $status,
 		);
 
@@ -576,7 +576,7 @@ class Event {
 		// Only written when the payload carries it, so saves from screens that
 		// never load the field cannot blank an existing excerpt.
 		if ( null !== $excerpt ) {
-			$args['post_excerpt'] = $excerpt;
+			$args['post_excerpt'] = wp_slash( $excerpt );
 		}
 
 		$last_id        = wp_update_post( $args );
@@ -620,6 +620,11 @@ class Event {
 				$starts[] = $start;
 				$ends[]   = self::normalize_utc_datetime_iso_string( $day['end_date'] ?? '' );
 			}
+		}
+
+		// Between several days, one without an end lasts until its own start.
+		if ( array_filter( $ends ) ) {
+			$ends = array_map( static fn( $end, $start ) => '' !== $end ? $end : $start, $ends, $starts );
 		}
 
 		return $starts ? array(
@@ -726,7 +731,7 @@ class Event {
 			$event_days       = ! empty( $meta['event_days'] ) ? $meta['event_days'] : array();
 			$all_day_timezone = self::get_all_day_storage_timezone( $event_days );
 			$event_days       = self::prepare_event_days_for_storage( $event_days );
-			$locations        = ! empty( $meta['locations'] ) ? $meta['locations'] : array();
+			$locations        = ! empty( $meta['locations'] ) ? self::clean_location_links( $meta['locations'] ) : array();
 			$primary_location = self::get_primary_location_from_locations( $locations );
 			if ( is_array( $primary_location ) ) {
 				$location = $primary_location;
@@ -781,15 +786,15 @@ class Event {
 		} else {
 			update_post_meta( self::$event_id, 'event_timezone', $event_timezone );
 		}
-		update_post_meta( self::$event_id, 'tbc_note', (string) $tbc_note );
+		update_post_meta( self::$event_id, 'tbc_note', wp_slash( (string) $tbc_note ) );
 		update_post_meta( self::$event_id, 'price_from_amount', $price_from_amount );
 		update_post_meta( self::$event_id, 'price_from_url', $price_from_url );
-		update_post_meta( self::$event_id, 'price_from_details', $price_from_details );
+		update_post_meta( self::$event_id, 'price_from_details', wp_slash( $price_from_details ) );
 		update_post_meta( self::$event_id, 'type', (string) $type );
-		update_post_meta( self::$event_id, 'location', (array) $location );
-		update_post_meta( self::$event_id, 'address1', (string) $address1 );
-		update_post_meta( self::$event_id, 'address2', (string) $address2 );
-		update_post_meta( self::$event_id, 'address3', (string) $address3 );
+		update_post_meta( self::$event_id, 'location', wp_slash( (array) $location ) );
+		update_post_meta( self::$event_id, 'address1', wp_slash( (string) $address1 ) );
+		update_post_meta( self::$event_id, 'address2', wp_slash( (string) $address2 ) );
+		update_post_meta( self::$event_id, 'address3', wp_slash( (string) $address3 ) );
 		update_post_meta( self::$event_id, 'latitude', (string) $latitude );
 		update_post_meta( self::$event_id, 'longitude', (string) $longitude );
 		update_post_meta( self::$event_id, 'embed_gmap', $embed_gmap ? 1 : 0 );
@@ -798,7 +803,7 @@ class Event {
 		// A description built in the block editor is copied from its blocks
 		// when they are saved, so the copy held by this screen never replaces it.
 		if ( ! Block_Description::is_active( self::$event_id ) ) {
-			update_post_meta( self::$event_id, 'description', $description );
+			update_post_meta( self::$event_id, 'description', wp_slash( $description ) );
 		}
 		update_post_meta( self::$event_id, 'image', (string) $image );
 		update_post_meta( self::$event_id, 'image_id', $image_id );
@@ -820,14 +825,14 @@ class Event {
 		);
 
 		update_post_meta( self::$event_id, 'date_type', (string) $date_type );
-		update_post_meta( self::$event_id, 'event_days', (array) $event_days );
-		update_post_meta( self::$event_id, 'locations', (array) $locations );
+		update_post_meta( self::$event_id, 'event_days', wp_slash( (array) $event_days ) );
+		update_post_meta( self::$event_id, 'locations', wp_slash( (array) $locations ) );
 		update_post_meta( self::$event_id, 'standard_type', (string) $standard_type );
 		// Absent key keeps the historical per-day behaviour (grandfathering); the
 		// editor sends true for new events via the new-event template default.
 		$event_single_package = array_key_exists( 'event_single_package', $meta ) ? self::normalize_boolean_meta( $meta['event_single_package'] ) : false;
 		update_post_meta( self::$event_id, 'event_single_package', $event_single_package ? 1 : 0 );
-		update_post_meta( self::$event_id, 'recurrence_rules', $recurrence_rules );
+		update_post_meta( self::$event_id, 'recurrence_rules', wp_slash( $recurrence_rules ) );
 		update_post_meta( self::$event_id, 'rsvp_enabled', $rsvp_enabled ? 1 : 0 );
 		update_post_meta( self::$event_id, 'rsvp_capacity', $rsvp_capacity );
 		update_post_meta( self::$event_id, 'rsvp_show_count', $rsvp_show_count ? 1 : 0 );
@@ -873,9 +878,9 @@ class Event {
 		update_post_meta( self::$event_id, 'tickets_show_sold_out', $tickets_show_sold_out ? 1 : 0 );
 		update_post_meta( self::$event_id, 'tickets_show_upcoming', $tickets_show_upcoming ? 1 : 0 );
 		update_post_meta( self::$event_id, 'tickets_show_ended', $tickets_show_ended ? 1 : 0 );
-		update_post_meta( self::$event_id, 'tickets_terms_conditions', $tickets_terms_conditions );
+		update_post_meta( self::$event_id, 'tickets_terms_conditions', wp_slash( $tickets_terms_conditions ) );
 		update_post_meta( self::$event_id, 'tickets_terms_conditions_required', $tickets_terms_required ? 1 : 0 );
-		update_post_meta( self::$event_id, 'tickets_agreements', $tickets_agreements );
+		update_post_meta( self::$event_id, 'tickets_agreements', wp_slash( $tickets_agreements ) );
 		update_post_meta( self::$event_id, 'tickets_event_capacity', $tickets_event_capacity );
 		update_post_meta( self::$event_id, 'tickets_display_mode', $tickets_display_mode );
 		update_post_meta( self::$event_id, 'tickets_attendee_details', $tickets_attendee_details );
@@ -6151,6 +6156,25 @@ class Event {
 		}
 
 		return self::get_display_timezone();
+	}
+
+	/**
+	 * Empty the links of location rows that are not web addresses, such as "javascript:".
+	 *
+	 * @param mixed $locations Location rows.
+	 * @return array
+	 */
+	public static function clean_location_links( $locations ) {
+		$locations = is_array( $locations ) ? $locations : array();
+		foreach ( $locations as $index => $row ) {
+			foreach ( array( 'gmap_link', 'virtual_url' ) as $key ) {
+				if ( is_array( $row ) && ! empty( $row[ $key ] ) && ( ! is_string( $row[ $key ] ) || '' === esc_url_raw( $row[ $key ] ) ) ) {
+					$locations[ $index ][ $key ] = '';
+				}
+			}
+		}
+
+		return $locations;
 	}
 
 	/**
