@@ -459,6 +459,11 @@ class Hooks {
 	 * @return string
 	 */
 	public static function filter_mail_from_name( $from_name ) {
+		// Another plugin's own sender name stays; only WordPress's default changes.
+		if ( '' !== (string) $from_name && 'WordPress' !== $from_name ) {
+			return $from_name;
+		}
+
 		$site_name = get_bloginfo( 'name' );
 		return $site_name ? $site_name : $from_name;
 	}
