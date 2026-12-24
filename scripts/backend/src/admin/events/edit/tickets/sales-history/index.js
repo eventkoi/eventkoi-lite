@@ -319,7 +319,7 @@ export function EventEditSalesHistory() {
                         side="top"
                         sideOffset={8}
                       >
-                        {__("Net earnings are calculated after platform and Stripe processing fees.", "eventkoi-lite")}
+                        {__("Net earnings are ticket sales minus refunds.", "eventkoi-lite")}
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
