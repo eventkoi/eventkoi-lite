@@ -638,6 +638,12 @@ class Hooks {
 	public static function clear_event_query_cache() {
 		global $wpdb;
 
+		// Pro keeps a table of upcoming dates that Lite does not update. On a site
+		// that has run Pro, ask it to rebuild that table when it is back.
+		if ( false !== get_option( 'eventkoi_upcoming_index_rules' ) ) {
+			update_option( 'eventkoi_upcoming_index_needs_prev_backfill', 'yes' );
+		}
+
 		// Remove transients that match our prefix.
 		$wpdb->query(
 			$wpdb->prepare(
