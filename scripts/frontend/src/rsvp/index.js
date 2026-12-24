@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { resolvePublicRestUrl } from "@/lib/public-api";
+import publicFetch from "@/lib/public-fetch";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 function getInstanceTsFromDom(el) {
@@ -105,14 +105,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
       params.set("eventkoi_rsvp", rsvpToken);
     }
     try {
-      const res = await fetch(
-        resolvePublicRestUrl(`/rsvp/summary?${params.toString()}`),
-        {
-        headers: {
-          "X-WP-Nonce": window.eventkoi_params?.nonce || "",
-        },
-        }
-      );
+      const res = await publicFetch(`/rsvp/summary?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.message || "Unable to load RSVP data.");
@@ -346,11 +339,10 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
           : {}),
       };
 
-      const res = await fetch(resolvePublicRestUrl("/rsvp"), {
+      const res = await publicFetch("/rsvp", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-WP-Nonce": window.eventkoi_params?.nonce || "",
         },
         body: JSON.stringify(payload),
       });

@@ -427,6 +427,7 @@ class Scripts {
 				: array( 0, 1, 2, 3, 4 ),
 				'auto_detect_timezone' => rest_sanitize_boolean( $settings['auto_detect_timezone'] ?? false ),
 			'nonce'                => wp_create_nonce( 'wp_rest' ),
+			'ajax_url'             => admin_url( 'admin-ajax.php' ),
 			'rsvp_user'            => $rsvp_user,
 			'rsvp_fields'          => Rsvps::get_custom_fields( (int) $event_id ),
 			'checkout_fields'      => Orders::get_checkout_fields( (int) $event_id ),
