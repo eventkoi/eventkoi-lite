@@ -246,7 +246,7 @@ export function Orders() {
           customTopRight={(table) => (
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <SearchBox table={table} />
-              <Button variant="outline" disabled={isExporting} onClick={() => exportOrdersCsv(table)}>
+              <Button variant="outline" disabled={isExporting || !table.getFilteredRowModel().rows.length} onClick={() => exportOrdersCsv(table)}>
                 <ArrowDownToLine aria-hidden="true" className="mr-2 h-4 w-4" />
                 {isExporting
                   ? __("Exporting...", "eventkoi-lite")

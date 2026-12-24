@@ -1135,15 +1135,17 @@ class Tickets {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function export_orders( WP_REST_Request $request ) {
-		$wanted = $request->get_param( 'order_ids' );
-		$wanted = is_array( $wanted )
+		$wanted  = $request->get_param( 'order_ids' );
+		$has_ids = is_array( $wanted );
+		$wanted  = $has_ids
 			? array_values( array_filter( array_map( 'sanitize_text_field', array_map( 'strval', $wanted ) ) ) )
 			: array();
 
 		$all  = self::get_all_orders( $request );
 		$rows = $all instanceof WP_REST_Response ? (array) $all->get_data() : array();
 
-		if ( $wanted ) {
+		// An empty list is an empty view, not every order.
+		if ( $has_ids ) {
 			$lookup = array_flip( $wanted );
 			$rows   = array_values(
 				array_filter(
