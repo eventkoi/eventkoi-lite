@@ -183,15 +183,19 @@ class Reminder_Emails {
 							continue;
 						}
 
+						// Saved before each email, so a run the server cuts short
+						// never mails the same people again. A failed send stays
+						// logged too: retrying every hour would only hammer a
+						// broken mailer.
+						$log[ $key ][] = $hash;
+						$changed       = false;
+						update_post_meta( $event_id, self::SENT_META, self::prune_log( $log, $now ) );
+						set_transient( self::LOCK_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS );
+
 						$attendee['start_ts'] = $start_ts;
 						if ( Ticket_Emails::send_reminder( $attendee ) ) {
 							++$sent;
 						}
-
-						// A failed send is logged too: retrying every hour
-						// would only hammer a broken mailer.
-						$log[ $key ][] = $hash;
-						$changed       = true;
 					}
 				}
 
