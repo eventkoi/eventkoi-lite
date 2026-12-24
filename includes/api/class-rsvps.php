@@ -241,10 +241,7 @@ class Rsvps {
 			}
 		}
 
-		if ( ! $instance_ts ) {
-			return new WP_Error( 'eventkoi_rsvp_missing_instance', __( 'Missing event instance.', 'eventkoi-lite' ), array( 'status' => 400 ) );
-		}
-
+		// A draft without a date yet has no RSVPs: get_list() returns an empty list.
 		$items = Core_Rsvps::get_list( $event_id, $instance_ts );
 
 		$items = self::group_guest_rows( (array) $items );

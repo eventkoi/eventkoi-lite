@@ -212,6 +212,19 @@ class Rsvps {
 			return new \WP_Error( 'eventkoi_rsvp_missing_instance', __( 'Missing event instance.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
+		$standard_type       = Event::get_standard_type();
+		$standard_event_wide = ( 'standard' === $date_type && 'selected' !== $standard_type );
+
+		// Single and continuous events have one RSVP list, kept on the event's
+		// own start, so any other date sent along means that one. An RSVP stored
+		// on an older date can still be changed by its owner.
+		if ( $standard_event_wide && $instance_ts ) {
+			$event_start = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+			if ( $event_start && $event_start !== $instance_ts && ! self::owned_rsvp_on( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ), $user_id, $email ) ) {
+				$instance_ts = $event_start;
+			}
+		}
+
 		if ( ! $instance_ts ) {
 			$instance_ts = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
 
@@ -225,9 +238,6 @@ class Rsvps {
 				}
 			}
 		}
-
-		$standard_type       = Event::get_standard_type();
-		$standard_event_wide = ( 'standard' === $date_type && 'selected' !== $standard_type );
 
 		// Events on selected dates count capacity per date, so the date must be
 		// one of the event's own. A time a second off is read as that date.
