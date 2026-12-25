@@ -11,6 +11,7 @@ namespace EventKoi\API;
 use WP_Error;
 use WP_REST_Request;
 use EventKoi\Core\Event;
+use EventKoi\Core\Rate_Limiter;
 use EventKoi\Core\Rsvps as Core_Rsvps;
 
 // Exit if accessed directly.
@@ -93,6 +94,11 @@ class Rsvps {
 	 * @return \WP_REST_Response|WP_Error
 	 */
 	public static function create_rsvp( WP_REST_Request $request ) {
+		$ip = Rate_Limiter::get_client_ip();
+		if ( ! Rate_Limiter::check( 'rsvp_create', $ip, 60, 60 ) ) {
+			return self::rate_limit_error( Rate_Limiter::retry_after( 'rsvp_create', $ip ) );
+		}
+
 		$data = json_decode( $request->get_body(), true );
 
 		if ( empty( $data ) || ! is_array( $data ) ) {
@@ -100,6 +106,19 @@ class Rsvps {
 		}
 
 		$event_id = absint( $data['event_id'] ?? 0 );
+
+		// The event page's rule, except for people changing the RSVP they have.
+		$event_post = get_post( $event_id );
+		$own_rsvp   = Core_Rsvps::get_by_token( (string) ( $data['checkin_token'] ?? '' ) );
+		if (
+			$event_post
+			&& ( 'publish' !== $event_post->post_status || post_password_required( $event_post ) )
+			&& ! current_user_can( 'edit_post', $event_id )
+			&& ( ! $own_rsvp || absint( $own_rsvp->event_id ) !== $event_id )
+		) {
+			return new WP_Error( 'eventkoi_rsvp_invalid_event', __( 'Invalid event.', 'eventkoi-lite' ), array( 'status' => 404 ) );
+		}
+
 		$fields   = Core_Rsvps::sanitize_custom_field_values( $data['fields'] ?? array(), $event_id );
 
 		if ( is_wp_error( $fields ) ) {
@@ -110,11 +129,15 @@ class Rsvps {
 			'event_id'    => $event_id,
 			'instance_ts' => absint( $data['instance_ts'] ?? 0 ),
 			'name'        => sanitize_text_field( $data['name'] ?? '' ),
-			'email'       => sanitize_email( $data['email'] ?? '' ),
+			'email'       => sanitize_email( is_scalar( $data['email'] ?? '' ) ? (string) ( $data['email'] ?? '' ) : '' ),
 			'status'      => sanitize_key( $data['status'] ?? 'going' ),
 			'guests'      => absint( $data['guests'] ?? 0 ),
 			'fields'      => $fields,
 		);
+
+		if ( '' === $payload['email'] && ! empty( $data['email'] ) ) {
+			return new WP_Error( 'eventkoi_rsvp_invalid_email', __( 'Please enter a valid email address.', 'eventkoi-lite' ), array( 'status' => 400 ) );
+		}
 
 		if ( isset( $data['guest_details'] ) && is_array( $data['guest_details'] ) ) {
 			$payload['guest_details'] = $data['guest_details'];
@@ -218,10 +241,7 @@ class Rsvps {
 			}
 		}
 
-		if ( ! $instance_ts ) {
-			return new WP_Error( 'eventkoi_rsvp_missing_instance', __( 'Missing event instance.', 'eventkoi-lite' ), array( 'status' => 400 ) );
-		}
-
+		// A draft without a date yet has no RSVPs: get_list() returns an empty list.
 		$items = Core_Rsvps::get_list( $event_id, $instance_ts );
 
 		$items = self::group_guest_rows( (array) $items );
@@ -551,7 +571,7 @@ class Rsvps {
 				nocache_headers();
 				header( 'Content-Type: text/csv; charset=utf-8' );
 				header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-				echo $csv;
+				echo $csv; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV file download, not HTML.
 				return true;
 			},
 			10,
@@ -625,7 +645,9 @@ class Rsvps {
 				return new WP_Error( 'eventkoi_rsvp_missing_instance', __( 'Missing event instance.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 			}
 
-			$instance_ts = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+			if ( ! $instance_ts ) {
+				$instance_ts = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+			}
 
 			// Selected-date events (including single-package) keep their dates in
 			// event_days, not start_timestamp, so fall back to the first day. This
@@ -1280,5 +1302,32 @@ class Rsvps {
 		}
 
 		return sanitize_key( $default_type );
+	}
+
+	/**
+	 * Build a rate-limit WP_Error with a Retry-After header.
+	 *
+	 * @param int $retry_after Seconds until the client may retry.
+	 * @return WP_Error
+	 */
+	private static function rate_limit_error( int $retry_after ): WP_Error {
+		$error = new WP_Error(
+			'eventkoi_rate_limit',
+			__( 'Too many requests. Please try again later.', 'eventkoi-lite' ),
+			array( 'status' => 429 )
+		);
+
+		// WordPress REST API picks up headers from the rest_post_dispatch filter.
+		add_filter(
+			'rest_post_dispatch',
+			static function ( $response ) use ( $retry_after ) {
+				if ( $response instanceof \WP_REST_Response && 429 === $response->get_status() ) {
+					$response->header( 'Retry-After', (string) $retry_after );
+				}
+				return $response;
+			}
+		);
+
+		return $error;
 	}
 }

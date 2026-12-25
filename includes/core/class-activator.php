@@ -453,7 +453,7 @@ class Activator {
 	private static function ensure_archive_columns( $orders_table, $ticket_orders_table ) {
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names from the WordPress prefix.
 		$has_is_archived = $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$orders_table}` LIKE %s", 'is_archived' ) );
 		if ( ! $has_is_archived ) {
 			$wpdb->query( "ALTER TABLE `{$orders_table}` ADD COLUMN `is_archived` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0, ADD INDEX `is_archived_idx` (`is_archived`)" );
@@ -493,6 +493,52 @@ class Activator {
 
 		update_option( 'eventkoi_db_version', $current );
 	}
+	/**
+	 * One-time repair of the overall start and end of events on listed days.
+	 * They used to be stored one save late, or not at all.
+	 *
+	 * Runs on init, because reading an event needs WordPress to be fully loaded.
+	 * Works through the events in groups, and moves on to the next group even if
+	 * this one fails, so one broken event can never stop a site from loading.
+	 *
+	 * @return void
+	 */
+	public static function repair_overall_event_dates() {
+		$state = get_option( 'eventkoi_overall_dates_repaired' );
+		if ( '1' === $state ) {
+			return;
+		}
+
+		global $wpdb;
+		$group = 200;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time read of every event, whatever other plugins hide.
+		$event_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts}
+				  WHERE post_type = 'eventkoi_event'
+				    AND post_status IN ( 'publish', 'draft', 'pending', 'future', 'private' )
+				    AND ID > %d
+				  ORDER BY ID ASC
+				  LIMIT %d",
+				is_array( $state ) ? absint( $state['last'] ?? 0 ) : 0,
+				$group
+			)
+		);
+
+		update_option( 'eventkoi_overall_dates_repaired', count( $event_ids ) < $group ? '1' : array( 'last' => (int) end( $event_ids ) ) );
+
+		foreach ( $event_ids as $event_id ) {
+			// One event with broken stored dates must not stop the others.
+			try {
+				Event::repair_overall_dates( (int) $event_id );
+			} catch ( \Throwable $e ) {
+				continue;
+			}
+		}
+	}
+
+
 
 	/**
 	 * One-shot migration to repair RSVPs orphaned by past date edits (PROD-449).
@@ -518,6 +564,7 @@ class Activator {
 			return;
 		}
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names from the WordPress prefix.
 		$event_ids = $wpdb->get_col(
 			"SELECT DISTINCT r.event_id
 			   FROM {$rsvps_table} r
@@ -535,6 +582,11 @@ class Activator {
 
 			$date_type = get_post_meta( $event_id, 'date_type', true );
 			if ( 'recurring' === $date_type ) {
+				continue;
+			}
+
+			// Each listed day keeps its own RSVPs.
+			if ( 'selected' === get_post_meta( $event_id, 'standard_type', true ) ) {
 				continue;
 			}
 
@@ -581,6 +633,7 @@ class Activator {
 					$current_ts
 				)
 			);
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$migrated = (int) $wpdb->rows_affected;
 			$dropped  = max( 0, $stale_count - $migrated );
 

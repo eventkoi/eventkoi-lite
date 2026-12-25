@@ -17,6 +17,12 @@ import { useEventPopover } from "@/components/calendar/useEventPopover";
 import publicApi from "@/lib/public-api";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
+// The picker's "local" as a real timezone.
+const zoneName = (timezone) =>
+  timezone === "local"
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+    : timezone || window.eventkoi_params?.timezone || "UTC";
+
 /**
  * Main EventKoi Calendar component.
  *
@@ -135,10 +141,7 @@ export function Calendar(props) {
     }
     // Same zone as the picker label and the nav stepping: the display
     // timezone (site by default, visitor-local with auto-detect or ?tz=).
-    const zone =
-      timezone === "local"
-        ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
-        : timezone || window.eventkoi_params?.timezone || "UTC";
+    const zone = zoneName(timezone);
     const dt = DateTime.fromJSDate(listMonthDate).setZone(zone);
     return {
       dateStart: dt.startOf("month").toISODate(),
@@ -196,14 +199,35 @@ export function Calendar(props) {
   // Toolbar date changes double as the list's month selector: a prev/next or
   // month-picker click, in the list or in the grid, scopes the list to that
   // month from then on. Today returns it to the upcoming events it opens with.
-  const handleToolbarDate = (next, { today = false } = {}) => {
-    setListNavigated(!today);
+  // Opening this week from the list keeps the month, so the list stays as it was.
+  const handleToolbarDate = (
+    next,
+    { today = false, sameMonth = false } = {}
+  ) => {
+    if (!sameMonth) {
+      setListNavigated(!today);
+    }
     // Seed the mirrored date in the same batch, so the first render after a
     // click already queries the new month instead of the previous one.
     if (next instanceof Date) {
       setListMonthDate(next);
     }
     setCurrentDate?.(next);
+  };
+
+  // The open month is kept as a moment in time. Midnight on 1 January in one
+  // timezone is still December in another, so carry the calendar day over.
+  const changeTimezone = (next) => {
+    if (activeDisplay === "list" && currentDate instanceof Date) {
+      const sameDay = DateTime.fromJSDate(currentDate)
+        .setZone(zoneName(timezone))
+        .setZone(zoneName(next), { keepLocalTime: true });
+      if (sameDay.isValid) {
+        setListMonthDate(sameDay.toJSDate());
+        setCurrentDate?.(sameDay.toJSDate());
+      }
+    }
+    setTimezone(next);
   };
 
   const {
@@ -292,22 +316,6 @@ export function Calendar(props) {
 
   return (
     <div className="relative">
-      {activeDisplay === "calendar" && showTimezone && (
-        <div className="flex justify-start md:justify-end py-4 text-sm text-foreground">
-          {isEmpty ? (
-            <Skeleton className="h-5 w-40 rounded-md" />
-          ) : (
-            <TimezonePicker
-              timezone={timezone}
-              setTimezone={setTimezone}
-              timeFormat={timeFormat}
-              setTimeFormat={setTimeFormat}
-            />
-          )}
-        </div>
-      )}
-
-
       <CalendarToolbar
         calendar={calendar}
         calendarApi={calendarApi}
@@ -316,20 +324,25 @@ export function Calendar(props) {
         view={view}
         setView={setView}
         display={activeDisplay}
+        listNavigated={listNavigated}
         setDisplay={setActiveDisplay}
         visibleViews={visibleViews}
         // A search in list view is answered by the list request itself
         // (searchResults stays empty there), so the toolbar reads allEvents;
-        // in grid view a typed term switches to the global results.
+        // in grid view a typed term switches to the global results. The list
+        // has no rows yet while its first request is on its way.
         events={
           activeDisplay === "list"
-            ? allEvents
+            ? allEvents || []
             : isGlobalSearch
             ? searchResults
             : events
         }
         globalSearch={isGlobalSearch}
-        searching={isGlobalSearch && activeDisplay !== "list" && searchPending}
+        searching={
+          isGlobalSearch &&
+          (activeDisplay === "list" ? !allEvents : searchPending)
+        }
         timezone={timezone}
         timeFormat={timeFormat}
         search={search}
@@ -338,12 +351,28 @@ export function Calendar(props) {
         feedWebcal={feedWebcal}
       />
 
+      {/* The timezone sits on the line under the toolbar in every view. The
+          list draws its own line. */}
+      {activeDisplay === "calendar" && showTimezone && (
+        <div className="eventkoi-calendar-meta flex items-center justify-end gap-3 pt-4 text-sm text-foreground">
+          {isEmpty ? (
+            <Skeleton className="h-5 w-40 rounded-md" />
+          ) : (
+            <TimezonePicker
+              timezone={timezone}
+              setTimezone={changeTimezone}
+              timeFormat={timeFormat}
+              setTimeFormat={setTimeFormat}
+            />
+          )}
+        </div>
+      )}
 
       {activeDisplay === "list" ? (
         <CalendarListMode
           events={allEvents}
           timezone={timezone}
-          setTimezone={setTimezone}
+          setTimezone={changeTimezone}
           timeFormat={timeFormat}
           setTimeFormat={setTimeFormat}
           showImage={showImage}
@@ -380,6 +409,7 @@ export function Calendar(props) {
           setCurrentDate={setCurrentDate}
           lastRangeRef={lastRangeRef}
           loadEventsForView={loadEventsForView}
+          loading={loading}
           selectedEvent={selectedEvent}
           setSelectedEvent={setSelectedEvent}
           anchorPos={anchorPos}

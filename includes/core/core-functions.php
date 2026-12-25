@@ -944,6 +944,11 @@ function eventkoi_php_timezone( $timezone ) {
 		return 'UTC';
 	}
 
+	// "+0530" is five and a half hours, not a number of hours.
+	if ( preg_match( '/^(?:UTC)?([+-])(\d{2})(\d{2})$/i', $timezone, $matches ) ) {
+		return '0000' === $matches[2] . $matches[3] ? 'UTC' : $matches[1] . $matches[2] . ':' . $matches[3];
+	}
+
 	if ( preg_match( '/^[+-]?\d+(?:\.\d+)?$/', $timezone ) ) {
 		$offset  = (float) $timezone;
 		$abs     = abs( $offset );

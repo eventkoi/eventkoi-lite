@@ -451,7 +451,7 @@ class Events {
 				WHERE event_id IN ({$placeholders}) AND parent_id = 0
 				GROUP BY event_id";
 			$prepared     = call_user_func_array( array( $wpdb, 'prepare' ), array_merge( array( $sql ), $event_ids ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk lookup for event list metrics.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Bulk lookup for event list metrics; prepared above.
 			$rows         = $wpdb->get_results( $prepared );
 
 			if ( ! empty( $rows ) ) {
@@ -658,6 +658,27 @@ class Events {
 	}
 
 	/**
+	 * Take an event out of Trash with the status it had before.
+	 *
+	 * @param int $id Event ID.
+	 * @return void
+	 */
+	public static function untrash( $id ) {
+		$previous_status = get_post_meta( $id, '_wp_trash_meta_status', true );
+
+		wp_untrash_post( $id );
+
+		if ( in_array( $previous_status, array( 'publish', 'draft', 'future' ), true ) ) {
+			wp_update_post(
+				array(
+					'ID'          => (int) $id,
+					'post_status' => $previous_status,
+				)
+			);
+		}
+	}
+
+	/**
 	 * Restore events.
 	 *
 	 * @param array $ids An array of events IDs to restore.
@@ -666,10 +687,7 @@ class Events {
 		$ids = self::only_event_ids( $ids );
 
 		foreach ( $ids as $id ) {
-			delete_post_meta( $id, 'start_date' );
-			delete_post_meta( $id, 'end_date' );
-
-			wp_untrash_post( $id );
+			self::untrash( $id );
 		}
 
 		$result = array(
@@ -776,6 +794,7 @@ class Events {
 	 * @return array Duplication results.
 	 */
 	public static function duplicate_events( $ids = array() ) {
+		$ids     = self::only_event_ids( $ids );
 		$results = array();
 
 		foreach ( $ids as $id ) {

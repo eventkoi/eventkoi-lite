@@ -16,9 +16,13 @@ import {
 } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCommandState } from "cmdk";
-import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTimezoneLabel, safeNormalizeTimeZone } from "@/lib/date-utils";
-import { groupTimezones } from "@/lib/utils";
+import {
+  filterTimezone,
+  groupTimezones,
+  timezoneKeywords,
+} from "@/lib/utils";
+import { Check, Globe } from "lucide-react";
 import { useState } from "react";
 
 
@@ -37,7 +41,6 @@ export function TimezonePicker({
 }) {
   const [open, setOpen] = useState(false);
   const tzGroups = groupTimezones();
-  const isMobile = useIsMobile();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -58,6 +61,10 @@ export function TimezonePicker({
           data-label={formatTimezoneLabel(timezone, timeFormat)}
           className="eventkoi-calendar-timezone inline-flex bg-transparent border-none cursor-pointer w-auto h-auto p-0 font-normal text-foreground"
         >
+          <Globe
+            className="eventkoi-calendar-timezone-icon h-4 w-4 shrink-0 me-1.5 text-muted-foreground"
+            aria-hidden="true"
+          />
           <span className="sr-only">
             {formatTimezoneLabel(timezone, timeFormat)}
           </span>
@@ -65,29 +72,29 @@ export function TimezonePicker({
       </PopoverTrigger>
 
       <PopoverContent
-        align={isMobile ? "start" : "end"}
-        className="!z-[2147483647] p-0 w-[280px] !border border-border border-solid border-[1px] !bg-white !opacity-100"
+        align="end"
+        className="ek-menu !z-[2147483647] p-0 w-[280px] overflow-hidden"
         aria-label={__("Select a timezone", "eventkoi-lite")}
       >
-        <Command>
+        <Command filter={filterTimezone}>
           {/* Tabs ABOVE the search input */}
           <div className="">
             <Tabs
               value={timeFormat}
               onValueChange={setTimeFormat}
               aria-label={__("Time format selection", "eventkoi-lite")}
-              className="w-full bg-muted"
+              className="ek-menu-tabs w-full border-0 border-b border-solid border-border"
             >
-              <TabsList className="flex bg-muted px-2 gap-2 shadow-none rounded-none">
+              <TabsList className="flex h-10 w-full gap-0 p-0 shadow-none rounded-none border-none bg-transparent">
                 <TabsTrigger aria-controls={undefined}
                   value="12"
-                  className="rounded-sm bg-muted text-foreground hover:text-foreground flex-1 data-[state=active]:hover:text-primary-foreground data-[state=active]:font-semibold shadow-none border-none cursor-pointer"
+                  className="h-full flex-1 rounded-none border-none bg-transparent text-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary data-[state=active]:hover:text-primary-foreground data-[state=active]:font-semibold data-[state=active]:shadow-none shadow-none cursor-pointer"
                 >
                   {__("12hr (AM/PM)", "eventkoi-lite")}
                 </TabsTrigger>
                 <TabsTrigger aria-controls={undefined}
                   value="24"
-                  className="rounded-sm bg-muted text-foreground hover:text-foreground flex-1 data-[state=active]:hover:text-primary-foreground data-[state=active]:font-semibold shadow-none border-none cursor-pointer"
+                  className="h-full flex-1 rounded-none border-none bg-transparent text-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary data-[state=active]:hover:text-primary-foreground data-[state=active]:font-semibold data-[state=active]:shadow-none shadow-none cursor-pointer"
                 >
                   {__("24hr", "eventkoi-lite")}
                 </TabsTrigger>
@@ -102,7 +109,7 @@ export function TimezonePicker({
             id="timezone-listbox"
             role="listbox"
             aria-label={__("Select a timezone", "eventkoi-lite")}
-            className="max-h-[300px] overflow-y-auto border-t border-border border-t-[1px] border-solid border-b-0 border-l-0 border-r-0"
+            className="overflow-y-auto border-0"
           >
             <CommandEmpty>{__("No timezone found.", "eventkoi-lite")}</CommandEmpty>
 
@@ -118,6 +125,7 @@ export function TimezonePicker({
                   {tzList.map((tz) => (
                     <CommandItem
                       key={tz.value}
+                      keywords={timezoneKeywords(tz)}
                       role="option"
                       aria-selected={timezone === tz.value}
                       onSelect={() => {
@@ -132,9 +140,12 @@ export function TimezonePicker({
 
                         setOpen(false);
                       }}
-                      className="cursor-pointer aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none rounded-sm"
+                      className="ek-menu-item cursor-pointer justify-between gap-2 aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none rounded-sm"
                     >
-                      {tz.label}
+                      <span className="min-w-0 break-words">{tz.label}</span>
+                      {timezone === tz.value && (
+                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      )}
                     </CommandItem>
                   ))}
                 </CommandGroup>

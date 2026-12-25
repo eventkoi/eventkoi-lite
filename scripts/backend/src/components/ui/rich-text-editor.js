@@ -75,7 +75,7 @@ function cleanPastedHtml(html = "") {
 
   // Drop empty blocks (Google Docs pads with <p>&nbsp;</p>).
   body.querySelectorAll("p, li").forEach((el) => {
-    const text = el.textContent.replace(/ /g, " ").trim();
+    const text = el.textContent.replace(/\u00a0/g, " ").trim();
     if (!text && !el.querySelector("img, br, iframe")) el.remove();
   });
 
@@ -477,7 +477,7 @@ export function RichTextEditor({
         if (hasBlockEditorButton) {
           ed.addButton("blockEditor", {
             text: __("Edit in block editor", "eventkoi-lite"),
-            tooltip: __("Build this description with blocks in the WordPress editor", "eventkoi-lite"),
+            tooltip: __("Edit in block editor", "eventkoi-lite"),
             onclick: () => onEditInBlocksRef.current?.(),
           });
         }

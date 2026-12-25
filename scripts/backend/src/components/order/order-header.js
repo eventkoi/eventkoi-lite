@@ -15,7 +15,7 @@ import { BaseToast, showStaticToast, showToastError } from "@/lib/toast";
 import { __, sprintf } from "@wordpress/i18n";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 export function OrderHeader({ loading, setLoading, order, setOrder }) {
@@ -31,11 +31,22 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
   const isArchived = order?.is_archived === true;
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
 
+  const [isResending, setIsResending] = useState(false);
+  const resendingRef = useRef(false);
+
   const handleResendReceipt = async () => {
+    // The state arrives one render late for a double click.
+    if (resendingRef.current) {
+      return;
+    }
+
     if (!order?.id) {
       showToastError(__("Cannot resend confirmation for this order.", "eventkoi-lite"));
       return;
     }
+
+    resendingRef.current = true;
+    setIsResending(true);
 
     const toastId = `resend-receipt-${order.id}`;
 
@@ -81,6 +92,9 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
         id: toastId,
         duration: 4000,
       });
+    } finally {
+      resendingRef.current = false;
+      setIsResending(false);
     }
   };
 
@@ -160,7 +174,7 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
                 <DropdownMenuItem
                   className="sm:hidden"
                   onClick={handleResendReceipt}
-                  disabled={!order?.id || loading}
+                  disabled={!order?.id || loading || isResending}
                 >
                   {__("Resend receipt", "eventkoi-lite")}
                 </DropdownMenuItem>
@@ -185,7 +199,7 @@ export function OrderHeader({ loading, setLoading, order, setOrder }) {
               variant="link"
               className="hidden sm:inline-flex font-normal text-foreground"
               onClick={handleResendReceipt}
-              disabled={!order?.id || loading}
+              disabled={!order?.id || loading || isResending}
             >
               {__("Resend receipt", "eventkoi-lite")}
             </Button>

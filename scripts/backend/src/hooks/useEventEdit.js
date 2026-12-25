@@ -14,6 +14,9 @@ export function useEventEdit() {
   const [event, setEvent] = useState(null);
   const [settings, setSettings] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  // Goes up whenever the open event is what the server has.
+  const [savedVersion, setSavedVersion] = useState(0);
+  const markSaved = () => setSavedVersion((version) => version + 1);
   const [loadFailed, setLoadFailed] = useState(false);
 
   const eventId = parseInt(id, 10) || 0;
@@ -64,6 +67,7 @@ export function useEventEdit() {
       };
 
       setEvent(safeEvent);
+      markSaved();
     } catch (error) {
       if (isMissingError(error)) {
         setNotFound(true);
@@ -104,6 +108,7 @@ export function useEventEdit() {
       };
 
       setEvent(safeEvent);
+      markSaved();
       showEventToast(response);
     } finally {
       setLoading(false);
@@ -136,6 +141,8 @@ export function useEventEdit() {
   }, [location, id, navigate]);
 
   return {
+    savedVersion,
+    markSaved,
     loading,
     setLoading,
     event,

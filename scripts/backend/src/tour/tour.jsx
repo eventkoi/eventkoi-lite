@@ -23,6 +23,7 @@ import {
   goToStep,
   subscribeTour,
   tourContext,
+  openDemoEvent,
 } from "@/tour/store";
 
 const GAP = 14; // Space between the anchor and the arrow tip.
@@ -46,7 +47,8 @@ function viewport() {
 function isShown(el) {
   if (!el) return false;
   const rect = el.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
+  // WordPress parks the links of a folded menu far above the page.
+  return rect.width > 0 && rect.height > 0 && rect.bottom + window.scrollY > 0;
 }
 
 function findAnchor(selector) {
@@ -271,16 +273,33 @@ function StepPopover({ step, def, demoId, onClose, onBack, onNext }) {
   const popRef = useRef(null);
   const selector = def.anchor ? def.anchor(demoId) : null;
   const position = usePlacement(selector, def.placement, !!def.highlight, popRef);
+  const isLive =
+    def.published && document.querySelector(`${selector}[data-ek-published]`);
+  const lost = !!def.recover && !!position && !position.arrow;
+  const [missing, setMissing] = useState(false);
+
+  // The list needs a moment to load before its row can count as missing.
+  useEffect(() => {
+    if (!lost) {
+      setMissing(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setMissing(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [lost]);
+
+  let shown = isLive ? { ...def, ...def.published } : def;
+  if (missing) shown = { ...shown, nextClicks: true };
 
   return (
     <Popover
       ref={popRef}
       step={step}
-      def={def}
+      def={shown}
       position={position}
       onClose={onClose}
       onBack={onBack}
-      onNext={onNext}
+      onNext={missing ? openDemoEvent : onNext}
     />
   );
 }

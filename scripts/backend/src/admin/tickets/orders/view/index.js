@@ -14,6 +14,7 @@ import { useOrder } from "@/hooks/useOrder";
 import { formatWPtime } from "@/lib/date-utils";
 import { callLocalApi } from "@/lib/remote";
 import { normalizeOrder } from "@/lib/orders";
+import { showToastError } from "@/lib/toast";
 import { __, sprintf } from "@wordpress/i18n";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
@@ -43,29 +44,24 @@ export function OrderView() {
         },
       });
 
-      const orders = await callLocalApi("tickets/all-orders");
-      const match = Array.isArray(orders)
-        ? orders.find((o) => o.id === order.id || o.order_id === order.id)
-        : null;
-      if (match) {
-        setOrder(normalizeOrder(match));
-      }
+      const refreshed = await callLocalApi(
+        `tickets/orders/get?id=${encodeURIComponent(order.id)}`
+      );
+      setOrder(normalizeOrder(refreshed));
       setNewNote("");
     } catch (err) {
       console.error("Failed to submit note:", err);
+      showToastError(__("Failed to add note.", "eventkoi-lite"));
     } finally {
       setSubmittingNote(false);
     }
   }
 
   async function refreshOrder() {
-    const orders = await callLocalApi("tickets/all-orders");
-    const match = Array.isArray(orders)
-      ? orders.find((o) => o.id === order.id || o.order_id === order.id)
-      : null;
-    if (match) {
-      setOrder(normalizeOrder(match));
-    }
+    const refreshed = await callLocalApi(
+      `tickets/orders/get?id=${encodeURIComponent(order.id)}`
+    );
+    setOrder(normalizeOrder(refreshed));
   }
 
   if (loading) {

@@ -4,7 +4,7 @@ import { useSettings } from "@/hooks/SettingsContext";
 import { wpToLuxonFormat } from "@/lib/date-utils";
 import { isValid } from "date-fns";
 import { DateTime } from "luxon";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toLocaleTag } from "@/lib/locale-tag";
 
 /**
@@ -39,7 +39,9 @@ export function TimeInput({
   disabled,
   wpTz = "UTC",
   commitOnValidChange = false,
+  label,
 }) {
+  const listId = useId();
   const { settings } = useSettings();
   const params = typeof eventkoi_params !== "undefined" ? eventkoi_params : {};
   const formatParams = { ...params, ...(settings || {}) };
@@ -231,11 +233,17 @@ export function TimeInput({
   };
 
   const handleBlur = () => {
+    setShowDropdown(false);
+
     const parsed = parseTime(inputValue);
     if (parsed && isValid(parsed)) {
       setDate(parsed);
       setInputValue(formatTime(parsed));
+      return;
     }
+
+    // Not a time: show the one that is still set.
+    setInputValue(date && isValid(date) ? formatTime(date) : "");
   };
 
   const handleFocus = () => {
@@ -313,7 +321,16 @@ export function TimeInput({
         type="text"
         value={inputValue}
         placeholder={__("Set time", "eventkoi-lite")}
-        aria-label={__("Time", "eventkoi-lite")}
+        aria-label={label || __("Time", "eventkoi-lite")}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showDropdown && !disabled}
+        aria-controls={showDropdown && !disabled ? listId : undefined}
+        aria-activedescendant={
+          showDropdown && highlightedIndex !== -1
+            ? `${listId}-${highlightedIndex}`
+            : undefined
+        }
         onChange={handleChange}
         onBlur={handleBlur}
         onFocus={handleFocus}
@@ -341,11 +358,22 @@ export function TimeInput({
       />
 
       {showDropdown && !disabled && (
-        <div className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover text-sm shadow-md">
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={label || __("Time", "eventkoi-lite")}
+          className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover text-sm shadow-md"
+          // Keep the focus in the box, so leaving it is what closes the list.
+          onMouseDown={(e) => e.preventDefault()}
+        >
           {TIME_OPTIONS.map((option, index) => (
             <button
               key={option.key}
               type="button"
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === highlightedIndex}
+              tabIndex={-1}
               onClick={() => handleSelect(option)}
               ref={(el) => (optionRefs.current[index] = el)}
               className={cn(

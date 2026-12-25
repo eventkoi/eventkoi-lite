@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { rememberList } from "@/lib/list-address";
 import { __ } from "@wordpress/i18n";
 import { createRoot } from "react-dom/client";
 import {
@@ -16,7 +17,6 @@ import { Home } from "@/admin/home";
 import { Events } from "@/admin/events";
 import { EventEdit } from "@/admin/events/edit";
 import { EventEditInstances } from "@/admin/events/edit/instances";
-import { EditInstance } from "@/admin/events/edit/instances/edit-instance";
 import { EventEditMain } from "@/admin/events/edit/main";
 import { EventEditRsvp } from "@/admin/events/edit/rsvp";
 import { EventEditPriceFrom } from "@/admin/events/edit/price-from";
@@ -27,7 +27,6 @@ import { EventsOverview } from "@/admin/events/overview";
 
 import { Calendars } from "@/admin/calendars";
 import { CalendarEdit } from "@/admin/calendars/edit";
-import { CalendarEditDetails } from "@/admin/calendars/edit/details";
 import { CalendarEditEmbed } from "@/admin/calendars/edit/embed";
 import { CalendarEditMain } from "@/admin/calendars/edit/main";
 import { CalendarsOverview } from "@/admin/calendars/overview";
@@ -112,6 +111,9 @@ function getRouteTitle(pathname) {
 function AdminLayout() {
   const location = useLocation();
   useRouteFocus(location.pathname);
+  useEffect(() => {
+    rememberList(location.pathname, location.search);
+  }, [location.pathname, location.search]);
   const { width } = useWindowDimensions();
   const ticketsEnabled = !!window?.eventkoi_params?.tickets_feature_enabled;
 
@@ -205,7 +207,11 @@ function AdminLayout() {
               />
             </>
           )}
-          <Route path="instances/edit/:timestamp" element={<EditInstance />} />
+          {/* Single dates are part of Pro: an old address opens the list. */}
+          <Route
+            path="instances/edit/:timestamp"
+            element={<Navigate to="../instances" replace />}
+          />
         </Route>
 
         <Route path="calendars" element={<Calendars />}>
@@ -214,7 +220,7 @@ function AdminLayout() {
         </Route>
         <Route path="calendars/:id" element={<CalendarEdit />}>
           <Route path="main" element={<CalendarEditMain />} />
-          <Route path="details" element={<CalendarEditDetails />} />
+          <Route path="details" element={<Navigate to="../main" replace />} />
           <Route path="embed" element={<CalendarEditEmbed />} />
         </Route>
 

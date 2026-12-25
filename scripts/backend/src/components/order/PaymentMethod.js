@@ -101,16 +101,16 @@ export function PaymentMethod({ order }) {
   };
 
   return (
-    <div className="rounded-xl border bg-white p-6">
-      <h2 className="text-base font-medium mb-4">
+    <div className="rounded-2xl border bg-white shadow-sm p-6">
+      <h2 className="text-xl tracking-tight font-medium mb-4">
         {__("Payment method", "eventkoi-lite")}
       </h2>
       <div className="space-y-2 text-sm">
-        <div className="grid grid-cols-[auto_1fr] gap-2">
-          <span className="text-muted-foreground w-32">
-            {__("Payment ID", "eventkoi-lite")}
-          </span>
-          {order.stripe_payment_intent_id && (
+        {order.stripe_payment_intent_id ? (
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <span className="text-muted-foreground w-32">
+              {__("Payment ID", "eventkoi-lite")}
+            </span>
             <a
               href={`https://dashboard.stripe.com/${
                 order.is_test ? "test/" : ""
@@ -123,8 +123,8 @@ export function PaymentMethod({ order }) {
               <span className="truncate">{order.stripe_payment_intent_id}</span>
               <SquareArrowOutUpRight aria-hidden="true" className="w-4 h-4 flex-shrink-0" />
             <NewTabNote /></a>
-          )}
-        </div>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <span className="text-muted-foreground w-32">

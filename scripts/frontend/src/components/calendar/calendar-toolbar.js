@@ -1,3 +1,9 @@
+import {
+  getCalendarZone,
+  isSameCalendarMonth,
+  toCalendarDate,
+} from "@/lib/calendar-zone";
+import { DateTime } from "luxon";
 import { ToolbarDesktop } from "@/components/calendar/toolbar-desktop";
 import { ToolbarMobile } from "@/components/calendar/toolbar-mobile";
 import { __, sprintf } from "@wordpress/i18n";
@@ -5,8 +11,11 @@ import { useEffect, useRef, useState } from "react";
 import { toLocaleTag } from "@/lib/locale-tag";
 
 const MAX_RESULTS = 10;
+// Below this width the calendar gets the stacked phone toolbar.
+const PHONE_TOOLBAR_MAX = 600;
 
 export function CalendarToolbar({
+  listNavigated = true,
   calendar,
   calendarApi,
   currentDate,
@@ -29,6 +38,28 @@ export function CalendarToolbar({
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const inputRef = useRef(null);
+  const wrapRef = useRef(null);
+  const [isPhoneWidth, setIsPhoneWidth] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < PHONE_TOOLBAR_MAX
+  );
+
+  useEffect(() => {
+    const node = wrapRef.current;
+    if (!node || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width || 0;
+      if (width > 0) {
+        setIsPhoneWidth(width < PHONE_TOOLBAR_MAX);
+      }
+    });
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
 
   // In global-search mode `events` is already the backend's matched set (across
   // all dates), so use it as-is. Otherwise filter the visible month's events.
@@ -65,6 +96,7 @@ export function CalendarToolbar({
     {
       month: "long",
       year: "numeric",
+      timeZone: getCalendarZone(calendarApi, timezone),
     }
   ).format(searchScopeDate);
   const searchScope = isMonthScopedSearch
@@ -80,10 +112,12 @@ export function CalendarToolbar({
     }
 
     const base = calendarApi.getDate?.() || searchScopeDate;
-    const target = new Date(base);
-
-    target.setDate(1);
-    target.setMonth(target.getMonth() + direction);
+    const target = DateTime.fromJSDate(base, {
+      zone: getCalendarZone(calendarApi, timezone),
+    })
+      .startOf("month")
+      .plus({ months: direction })
+      .toJSDate();
     calendarApi.gotoDate(target);
     setCurrentDate(target);
     setPage(0);
@@ -92,6 +126,16 @@ export function CalendarToolbar({
   useEffect(() => setPage(0), [search, searchScope]);
 
   const isTodayInRange = (() => {
+    // The list opens on what is coming up, which is where Today leads.
+    // A calendar set to open on another month still shows that month's name.
+    if (display === "list") {
+      const zone = getCalendarZone(calendarApi, timezone);
+      const shown = toCalendarDate(currentDate, zone);
+      return (
+        !listNavigated &&
+        (!shown || isSameCalendarMonth(shown, new Date(), zone))
+      );
+    }
     if (!calendarApi) return false;
     const start = calendarApi.view?.currentStart;
     const end = calendarApi.view?.currentEnd;
@@ -135,10 +179,11 @@ export function CalendarToolbar({
     feedWebcal,
   };
 
+  // One toolbar, laid out for the room the calendar itself has (a narrow
+  // column on a desktop page gets the phone layout, a wide tablet does not).
   return (
-    <>
-      <ToolbarMobile {...props} />
-      <ToolbarDesktop {...props} />
-    </>
+    <div ref={wrapRef} className="eventkoi-calendar-toolbar-wrap w-full min-w-0">
+      {isPhoneWidth ? <ToolbarMobile {...props} /> : <ToolbarDesktop {...props} />}
+    </div>
   );
 }

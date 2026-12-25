@@ -217,6 +217,10 @@ class Settings {
 			$new_api_key = 'eventkoi_' . strtolower( preg_replace( '/[^a-z0-9]/i', '', wp_generate_password( 20, false, false ) ) );
 			update_option( 'eventkoi_api_key', $new_api_key );
 
+			// Requests are checked against the key in the settings.
+			$settings['api_key'] = $new_api_key;
+			$settings_api::set( $settings );
+
 			return rest_ensure_response(
 				array(
 					'success' => true,

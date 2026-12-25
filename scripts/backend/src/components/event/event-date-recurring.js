@@ -3,6 +3,7 @@ import { createInterpolateElement } from "@wordpress/element";
 import { EventDateTBCSetting } from "@/components/event/event-date-tbc-setting";
 import { EventDateTimezoneSetting } from "@/components/event/event-date-timezone-setting";
 import { ShortcodeBox } from "@/components/ShortcodeBox";
+import { getEndAfterStartChange } from "@/lib/event-range";
 import { TimeInput } from "@/components/time-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -98,37 +99,6 @@ function getJsWeekdayFromLuxon(dt) {
   // Luxon weekday is Mon=1..Sun=7; JS weekday is Sun=0..Sat=6.
   return dt.weekday % 7;
 }
-
-const getEndAfterStartChange = (previousStart, previousEnd, newStart) => {
-  const fallback = newStart.plus({ hours: 1 });
-
-  if (
-    !previousStart?.isValid ||
-    !previousEnd?.isValid ||
-    previousEnd <= previousStart
-  ) {
-    return fallback;
-  }
-
-  const duration = previousEnd.diff(previousStart);
-  const durationMinutes = duration.as("minutes");
-  const isGeneratedNineToFiveRange =
-    previousStart.hasSame(previousEnd, "day") &&
-    previousStart.hour === 9 &&
-    previousStart.minute === 0 &&
-    previousEnd.hour === 17 &&
-    previousEnd.minute === 0;
-
-  if (
-    !Number.isFinite(durationMinutes) ||
-    durationMinutes <= 0 ||
-    isGeneratedNineToFiveRange
-  ) {
-    return fallback;
-  }
-
-  return newStart.plus(duration);
-};
 
 function getRecurringSummary(rule, wpTz) {
   const freqPlural = {
@@ -503,6 +473,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
           <div key={ruleKey} className="border rounded-md p-4 space-y-6">
             <div className="flex flex-wrap items-center gap-2 md:gap-4">
               <FloatingDatePicker
+                label={__("Start date", "eventkoi-lite")}
                 value={start}
                 wpTz={wpTz}
                 onChange={(pickedDate) => {
@@ -554,6 +525,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
               {!rule.all_day && (
                 <>
                   <TimeInput
+                    label={__("Start time", "eventkoi-lite")}
                     date={start}
                     wpTz={wpTz}
                     commitOnValidChange
@@ -597,6 +569,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
                   <RangeArrow className="w-6 h-6 text-muted-foreground" />
 
                   <TimeInput
+                    label={__("End time", "eventkoi-lite")}
                     date={end}
                     wpTz={wpTz}
                     setDate={(jsDate) => {
@@ -928,6 +901,7 @@ export const EventDateRecurring = memo(function EventDateRecurring({
 
               {rule.ends === "on" && (
                 <FloatingDatePicker
+                  label={__("End date", "eventkoi-lite")}
                   value={endsOn}
                   wpTz={wpTz}
                   onChange={(dt) => {

@@ -3,6 +3,7 @@ import { CalendarTabs } from "@/components/calendar/calendar-tabs";
 import { LoadError } from "@/components/empty-state/LoadError";
 import { NotFound } from "@/components/empty-state/NotFound";
 import { isMissingError } from "@/lib/is-missing-error";
+import { useEditorGuard } from "@/components/unsaved-changes";
 import { Wrapper } from "@/components/wrapper";
 import { useSettings } from "@/hooks/SettingsContext";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,9 @@ export function CalendarEdit() {
   const [calendar, setCalendar] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Goes up whenever the open calendar is what the server has.
+  const [savedVersion, setSavedVersion] = useState(0);
+  const markSaved = () => setSavedVersion((version) => version + 1);
 
   // Panels that keep their own unsaved state (the plugin fields embed) save
   // before the calendar does, so one Save covers everything.
@@ -46,6 +50,12 @@ export function CalendarEdit() {
   const parent = location.pathname?.split("/");
   const view = parent[3];
   const calendarId = parseInt(id) || 0;
+
+  const { dialog: leaveDialog } = useEditorGuard(calendar, {
+    version: savedVersion,
+    enabled: !!calendar && !notFound,
+    staysOn: (url) => url.hash.startsWith(`#/calendars/${id}/`),
+  });
 
   const showToast = (response) => {
     if (!response.message) return;
@@ -76,6 +86,7 @@ export function CalendarEdit() {
         method: "get",
       });
       setCalendar(response);
+      markSaved();
     } catch (error) {
       if (isMissingError(error)) {
         setNotFound(true);
@@ -150,6 +161,7 @@ export function CalendarEdit() {
         calendar={calendar}
         setCalendar={setCalendar}
         runBeforeSave={runBeforeSave}
+        markSaved={markSaved}
       />
       <Wrapper>
         <div
@@ -169,6 +181,7 @@ export function CalendarEdit() {
         </div>
         <div className="h-10" />
       </Wrapper>
+      {leaveDialog}
     </>
   );
 }

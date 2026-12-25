@@ -115,6 +115,7 @@ export const STEPS = {
       __("The tour will continue on the next page.", "eventkoi-lite"),
     ],
     counter: [2, 2],
+    recover: true,
   },
   4: {
     on: isDemoEditor,
@@ -135,6 +136,11 @@ export const STEPS = {
     click: true,
     title: __("Click “Publish”", "eventkoi-lite"),
     body: __("Publish your event when you’re ready.", "eventkoi-lite"),
+    // The button says Save once the event is live.
+    published: {
+      title: __("Click “Save”", "eventkoi-lite"),
+      body: __("Your event is live. Save it to continue.", "eventkoi-lite"),
+    },
     counter: [2, 3],
     back: 4,
   },
@@ -164,8 +170,8 @@ export const STEPS = {
     on: isCalendarsList,
     anchor: () => '[data-ek-tour="calendars-heading"]',
     placement: "right",
-    title: __("Welcome to your Calendar", "eventkoi-lite"),
-    body: __("Access and manage your calendar here.", "eventkoi-lite"),
+    title: __("Welcome to your calendars", "eventkoi-lite"),
+    body: __("Access and manage your calendars here.", "eventkoi-lite"),
     counter: [1, 2],
     back: 8,
     next: 10,

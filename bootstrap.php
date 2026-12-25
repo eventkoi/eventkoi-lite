@@ -28,6 +28,7 @@ function eventkoi() {
 }
 
 add_action( 'plugins_loaded', array( __NAMESPACE__ . '\\Core\\Activator', 'maybe_upgrade' ), 5 );
+add_action( 'init', array( __NAMESPACE__ . '\\Core\\Activator', 'repair_overall_event_dates' ), 99 );
 
 // Initialize the plugin on every page load.
 eventkoi();

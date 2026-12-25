@@ -39,6 +39,51 @@ import { toLocaleTag } from "@/lib/locale-tag";
 import { localizeMeridiem } from "@/lib/meridiem";
 import { revealCheckoutNotice } from "./reveal-checkout-notice";
 
+/**
+ * Message a buyer can act on. Errors we raise and errors the server explains
+ * are shown as they are, browser and server jargon is not.
+ */
+
+// The places held by this tab's last checkout. A buyer who comes back without
+// paying sends it along, so their own hold does not count against them.
+const holdKey = (eventId) => `eventkoi_hold_${eventId}`;
+
+const readHold = (eventId) => {
+  try {
+    return window.sessionStorage.getItem(holdKey(eventId)) || "";
+  } catch (e) {
+    return "";
+  }
+};
+
+const saveHold = (eventId, holdId) => {
+  try {
+    if (holdId) window.sessionStorage.setItem(holdKey(eventId), holdId);
+  } catch (e) {
+    // Storage is blocked: the hold simply runs out on its own.
+  }
+};
+
+const getCheckoutErrorMessage = (err) => {
+  if (err instanceof TypeError) {
+    return __(
+      "We could not connect. Check your internet connection and try again.",
+      "eventkoi-lite",
+    );
+  }
+
+  const serverMessage = String(err?.response?.message || "").trim();
+  if (serverMessage && !serverMessage.includes("<")) {
+    return serverMessage;
+  }
+
+  if (err?.message && !err.status && !(err instanceof SyntaxError)) {
+    return err.message;
+  }
+
+  return __("Something went wrong. Please try again.", "eventkoi-lite");
+};
+
 function getSiteTimezone() {
   const params = typeof eventkoi_params !== "undefined" ? window.eventkoi_params : {};
   const normalized = normalizeTimeZone(
@@ -246,7 +291,31 @@ function getRenderedDateScopes(mountEl) {
   return scopes;
 }
 
-function getRenderedEventDatetimeText(mountEl = null, instanceTs = 0) {
+// A page can list several events, so only take the dates that belong to this
+// one. A repeating event sells one date, which comes with its tickets.
+function isOwnDate(node, event) {
+  const days =
+    event?.date_type === "recurring"
+      ? [event.active_instance]
+      : [event, ...(Array.isArray(event?.event_days) ? event.event_days : [])];
+  const own = days
+    .map((day) => [
+      getDateStartSeconds(day?.start_date),
+      getDateStartSeconds(day?.end_date),
+    ])
+    .filter(([start]) => start);
+  if (!own.length) return true;
+
+  const start = getDateStartSeconds(node.getAttribute("data-start"));
+  const end = getDateStartSeconds(node.getAttribute("data-end"));
+
+  return own.some(
+    ([ownStart, ownEnd]) =>
+      ownStart === start && (!end || !ownEnd || ownEnd === end),
+  );
+}
+
+function getRenderedEventDatetimeText(mountEl = null, instanceTs = 0, event = {}) {
   if (typeof document === "undefined") return "";
 
   const seen = new Set();
@@ -263,6 +332,8 @@ function getRenderedEventDatetimeText(mountEl = null, instanceTs = 0) {
       if (instanceTs && getDateStartSeconds(startDate) !== Number(instanceTs)) {
         continue;
       }
+
+      if (!instanceTs && !isOwnDate(node, event)) continue;
 
       // Keep checkout summary aligned with the event details display, but drop
       // the recurring-rule summary. The shopper needs the concrete date(s).
@@ -483,6 +554,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   const [data, setData] = useState(null);
   const stepOneCheckoutButtonRef = useRef(null);
   const firstNameInputRef = useRef(null);
+  const checkoutFormRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -526,6 +598,8 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     if (instanceTs) {
       params.set("instance_ts", String(instanceTs));
     }
+    const previousHold = readHold(eventId);
+    if (previousHold) params.set("previous_hold", previousHold);
 
     const fetchTickets = async () => {
       try {
@@ -764,10 +838,13 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   const footerEventLocation = formatEventLocationLine(eventMeta);
   const renderedEventDate = eventMeta?.is_package
     ? ""
-    : getRenderedEventDatetimeText(mountEl, instanceTs);
+    : getRenderedEventDatetimeText(mountEl, instanceTs, eventMeta);
   const footerEventDate =
     renderedEventDate ||
-    formatEventDateLine(eventMeta, instanceTs);
+    formatEventDateLine(
+      eventMeta,
+      instanceTs || Number(eventMeta?.active_instance?.instance_ts) || 0,
+    );
 
   const selectedTicketItems = useMemo(
     () =>
@@ -915,7 +992,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     return null;
   }
 
-  const prices = displayTickets
+  // Ended ticket types can still be listed, but no longer say what is on offer.
+  const offeredTickets = displayTickets.filter(
+    (ticket) => !getTicketLimits(ticket).saleEnded,
+  );
+
+  const prices = (offeredTickets.length ? offeredTickets : displayTickets)
     .map((ticket) => Number(ticket.price))
     .filter((price) => Number.isFinite(price) && price >= 0);
 
@@ -1034,12 +1116,12 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   // of per-ticket remaining counts; unlimited (null) when either source is
   // unlimited and the other is absent.
   const eventPageRemaining = (() => {
-    if (!showRemainingTickets || !displayTickets.length) return null;
+    if (!showRemainingTickets || !offeredTickets.length) return null;
     const candidates = [];
     if (eventTicketsRemaining !== null) candidates.push(eventTicketsRemaining);
     let perTicketSum = 0;
     let allFinite = true;
-    for (const ticket of displayTickets) {
+    for (const ticket of offeredTickets) {
       const raw = ticket?.remaining;
       if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) {
         allFinite = false;
@@ -1138,26 +1220,33 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
   const isFirstNameInvalid = checkoutAttempted && firstNameValue === "";
   const isLastNameInvalid = checkoutAttempted && lastNameValue === "";
   const isEmailInvalid =
-    (checkoutAttempted || emailTouched) &&
-    emailValue !== "" &&
+    (checkoutAttempted || (emailTouched && emailValue !== "")) &&
     !hasValidBillingEmail;
   const hasRequiredCheckoutFields = checkoutCustomFields.every(
     (field) =>
       !field.required ||
       String(checkoutFieldValues[field.key] || "").trim() !== ""
   );
-  const hasRequiredBillingFields =
-    firstNameValue !== "" &&
-    lastNameValue !== "" &&
-    hasValidBillingEmail &&
-    hasRequiredCheckoutFields &&
-    hasValidAttendees &&
-    (!eventTermsRequired || termsAccepted) &&
-    allRequiredAgreementsAccepted;
+
+  // Bring the first field that still needs attention into view.
+  const showFirstProblem = () => {
+    window.requestAnimationFrame(() => {
+      const problem = checkoutFormRef.current?.querySelector(
+        '[aria-invalid="true"]'
+      );
+      const target = problem?.matches("fieldset")
+        ? problem.querySelector("input")
+        : problem;
+
+      target?.focus({ preventScroll: true });
+      problem?.scrollIntoView({ block: "center" });
+    });
+  };
 
   const startHostedCheckout = async () => {
     if (!canContinueCheckout || isCheckoutLoading) return;
     setCheckoutAttempted(true);
+    showFirstProblem();
 
     const email = emailValue;
     if (firstNameValue === "" || lastNameValue === "" || email === "") {
@@ -1166,6 +1255,10 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
     }
     if (!hasValidBillingEmail) {
       setCheckoutError(__("Please enter a valid email address.", "eventkoi-lite"));
+      return;
+    }
+    if (!hasRequiredCheckoutFields) {
+      setCheckoutError(__("Please complete all required fields.", "eventkoi-lite"));
       return;
     }
     if (missingAttendeeNames) {
@@ -1194,15 +1287,11 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       return;
     }
     if (eventTermsRequired && !termsAccepted) {
-      setCheckoutError(
-        __("Please agree to the terms & conditions to continue.", "eventkoi-lite")
-      );
+      setCheckoutError("");
       return;
     }
     if (!allRequiredAgreementsAccepted) {
-      setCheckoutError(
-        __("Please agree to all required terms to continue.", "eventkoi-lite")
-      );
+      setCheckoutError("");
       return;
     }
 
@@ -1224,6 +1313,8 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       if (instanceTs) {
         params.set("instance_ts", String(instanceTs));
       }
+      const previousHold = readHold(eventId);
+      if (previousHold) params.set("previous_hold", previousHold);
       const latest = await publicApi({
         path: resolvePublicRestUrl(
           `/events/${eventId}/tickets/public?${params.toString()}`,
@@ -1285,6 +1376,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           event_title: checkoutEventTitle,
           event_instance_title: checkoutEventInstanceTitle,
           checkout_attempt_id: checkoutAttemptId,
+          previous_hold: previousHold,
           return_url: returnUrl.toString(),
           checkout_note: checkoutNote,
           wp_user_id: Number(window.eventkoi_params?.rsvp_user?.id) || 0,
@@ -1326,7 +1418,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
       const hostedUrl =
         payload?.hosted_url || payload?.checkout_url || payload?.url;
       if (!hostedUrl) {
-        throw new Error(__("Checkout URL is missing.", "eventkoi-lite"));
+        throw new Error(getCheckoutErrorMessage());
       }
       if (payload?.free_order) {
         try {
@@ -1338,19 +1430,21 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
           // Fall through to the plain return URL.
         }
       }
+      saveHold(eventId, payload?.hold_id);
       window.location.href = hostedUrl;
     } catch (err) {
-      setCheckoutError(
-        err?.response?.message ||
-          err?.message ||
-          __("Unable to set up checkout.", "eventkoi-lite"),
-      );
+      setCheckoutError(getCheckoutErrorMessage(err));
       setIsCheckoutLoading(false);
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(checkoutErrorId)
+          ?.scrollIntoView({ block: "nearest" });
+      });
     }
   };
 
   return (
-    <div className="eventkoi-tickets__widget w-full max-w-[450px] rounded-[10px] border p-6" style={{ backgroundColor: '#f3f3f3', borderColor: '#dcdcdc' }}>
+    <div className="eventkoi-tickets__widget w-full rounded-[10px] border p-6" style={{ backgroundColor: '#f3f3f3', borderColor: '#dcdcdc' }}>
       <div className="flex flex-col gap-6">
         {checkoutSuccessValue && checkoutSuccessValue !== "pending" ? (
           <div
@@ -1443,7 +1537,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
         ) : saleStartLabel && saleEndLabel ? (
           <div className="eventkoi-tickets__sale-window text-base text-muted-foreground">
             {sprintf(
-              __("Ticket sales starts on %1$s and ends on %2$s.", "eventkoi-lite"),
+              __("Ticket sales start on %1$s and end on %2$s.", "eventkoi-lite"),
               saleStartLabel,
               saleEndLabel,
             )}
@@ -1527,7 +1621,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
             </DialogHeader>
             {dialogStep === "tickets" ? (
               <>
-                <div className="flex-none p-5 pb-8 sm:p-6 sm:pb-10">
+                <div className="flex-none p-5 pb-4 pe-12 sm:p-6 sm:pb-4 sm:pe-12">
                   <div className="text-2xl font-semibold leading-none text-foreground">
                     {__("Buy tickets", "eventkoi-lite")}
                   </div>
@@ -1591,7 +1685,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   <div className="mt-2 text-xs font-semibold text-muted-foreground">
                                     {sprintf(
                                       __(
-                                        "Ticket sales starts on %1$s and ends on %2$s.",
+                                        "Ticket sales start on %1$s and end on %2$s.",
                                         "eventkoi-lite",
                                       ),
                                       ticketSaleStart,
@@ -1601,7 +1695,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                 ) : saleNotStarted && ticketSaleStart ? (
                                   <div className="mt-2 text-xs font-semibold text-muted-foreground">
                                     {sprintf(
-                                      __("Ticket sales starts on %s.", "eventkoi-lite"),
+                                      __("Ticket sales start on %s.", "eventkoi-lite"),
                                       ticketSaleStart,
                                     )}
                                   </div>
@@ -1619,7 +1713,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   <div className="mt-2 text-xs font-semibold text-muted-foreground">
                                     {sprintf(
                                       __(
-                                        "Ticket sales started on %1$s and ends on %2$s.",
+                                        "Ticket sales started on %1$s and end on %2$s.",
                                         "eventkoi-lite",
                                       ),
                                       ticketSaleStart,
@@ -1646,7 +1740,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-input bg-background text-foreground disabled:opacity-50"
+                                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 inline-flex h-8 w-8 items-center justify-center rounded-sm border border-input bg-background text-foreground disabled:opacity-50"
                                   onClick={() => decrementQty(ticket)}
                                   disabled={unavailable || qty <= 0}
                                   aria-label={sprintf(
@@ -1665,7 +1759,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                   onChange={(e) =>
                                     setQtyFromInput(ticket, e.target.value)
                                   }
-                                  className="h-8 w-[44px] rounded-sm border border-input bg-background px-1 text-center text-sm font-medium tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50"
+                                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-8 w-[44px] rounded-sm border border-input bg-background px-1 text-center text-base sm:text-sm font-medium tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50"
                                   aria-label={sprintf(
                                     __("Quantity for %s", "eventkoi-lite"),
                                     ticket.name || __("ticket", "eventkoi-lite"),
@@ -1674,7 +1768,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                 />
                                 <button
                                   type="button"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-foreground bg-foreground text-background disabled:opacity-50"
+                                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 inline-flex h-8 w-8 items-center justify-center rounded-sm border border-foreground bg-foreground text-background disabled:opacity-50"
                                   onClick={() => incrementQty(ticket)}
                                   disabled={
                                     unavailable ||
@@ -1764,7 +1858,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-5">
                         <button
                           type="button"
-                          className="shrink-0 text-sm leading-[20px] text-foreground border-0 border-b border-transparent hover:border-foreground transition-none"
+                          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0 text-sm leading-[20px] text-foreground border-0 border-b border-transparent hover:border-foreground transition-none"
                           onClick={() => {
                             const cleared = {};
                             displayTickets.forEach((ticket) => {
@@ -1810,7 +1904,15 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                 </div>
               </>
             ) : (
-              <DialogBody className="p-5 pt-10 pb-8 sm:p-6 sm:pt-10 sm:pb-10">
+              <form
+                ref={checkoutFormRef}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  startHostedCheckout();
+                }}
+                noValidate
+              >
                 <DialogHeader className="sr-only">
                   <DialogTitle>
                     {__("Checkout", "eventkoi-lite")}
@@ -1820,22 +1922,19 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                   </DialogDescription>
                 </DialogHeader>
 
-                <div className="grid grid-cols-1 gap-12 md:grid-cols-[1fr_320px]">
-                  <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      startHostedCheckout();
-                    }}
-                    noValidate
+                <div className="flex-none px-5 pt-6 pb-4 pe-12 sm:px-6 sm:pe-12">
+                  <h3
+                    id={stepTwoHeadingId}
+                    className="text-lg font-medium text-foreground"
                   >
-                    <h3
-                      id={stepTwoHeadingId}
-                      className="text-lg font-medium text-foreground"
-                    >
-                      {__("Billing information", "eventkoi-lite")}
-                    </h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    {__("Billing information", "eventkoi-lite")}
+                  </h3>
+                </div>
+
+                <DialogBody className="px-5 pb-6 sm:px-6">
+                  <div className="grid min-w-0 gap-8 md:grid-cols-[1fr_320px]">
+                    <div className="min-w-0 space-y-4">
+                      <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <label
                           htmlFor={firstNameId}
@@ -1861,7 +1960,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               first_name: event.target.value,
                             }))
                           }
-                          className={`h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                          className={`h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                             isFirstNameInvalid
                               ? "border-destructive focus-visible:ring-destructive"
                               : "border-input focus-visible:ring-ring"
@@ -1900,7 +1999,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               last_name: event.target.value,
                             }))
                           }
-                          className={`h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                          className={`h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                             isLastNameInvalid
                               ? "border-destructive focus-visible:ring-destructive"
                               : "border-input focus-visible:ring-ring"
@@ -1944,7 +2043,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                           }))
                         }
                         onBlur={() => setEmailTouched(true)}
-                        className={`h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                        className={`h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                           isEmailInvalid
                             ? "border-destructive focus-visible:ring-destructive"
                             : "border-input focus-visible:ring-ring"
@@ -2021,7 +2120,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               [seat.key]: { ...(prev[seat.key] || {}), [field]: value },
                             }));
                           const inputClass = (invalid) =>
-                            `h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 disabled:bg-muted/40 disabled:text-muted-foreground ${
+                            `h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 disabled:bg-muted/40 disabled:text-muted-foreground ${
                               invalid
                                 ? "border-destructive focus-visible:ring-destructive"
                                 : "border-input focus-visible:ring-ring"
@@ -2045,7 +2144,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                 {index === 0 ? (
                                   <label
                                     htmlFor={`${idPrefix}-attendee-self`}
-                                    className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer"
+                                    className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-center gap-2 text-xs text-muted-foreground cursor-pointer"
                                   >
                                     <input
                                       id={`${idPrefix}-attendee-self`}
@@ -2084,6 +2183,11 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                     }
                                     className={inputClass(nameInvalid)}
                                   />
+                                  {nameInvalid ? (
+                                    <p className="text-xs text-destructive">
+                                      {__("Please enter a name for each ticket.", "eventkoi-lite")}
+                                    </p>
+                                  ) : null}
                                 </div>
                                 <div className="space-y-1.5">
                                   <label
@@ -2108,6 +2212,11 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                                     }
                                     className={inputClass(emailInvalid)}
                                   />
+                                  {emailInvalid ? (
+                                    <p className="text-xs text-destructive">
+                                      {__("Please enter a valid email address.", "eventkoi-lite")}
+                                    </p>
+                                  ) : null}
                                 </div>
                               </div>
                             </div>
@@ -2116,7 +2225,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
 
                         <label
                           htmlFor={`${idPrefix}-attendee-emails`}
-                          className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground cursor-pointer"
+                          className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground cursor-pointer"
                         >
                           <input
                             id={`${idPrefix}-attendee-emails`}
@@ -2149,7 +2258,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         checkoutAttempted &&
                         field.required &&
                         String(value).trim() === "";
-                      const inputClass = `h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 ${
+                      const inputClass = `h-10 w-full rounded-md border bg-background px-3 text-base sm:text-sm text-foreground outline-none focus-visible:ring-2 ${
                         isFieldInvalid
                           ? "border-destructive focus-visible:ring-destructive"
                           : "border-input focus-visible:ring-ring"
@@ -2167,6 +2276,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               type="checkbox"
                               checked={!!value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               onChange={(event) =>
                                 setValue(event.target.checked ? "1" : "")
                               }
@@ -2190,6 +2300,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               id={fieldId}
                               value={value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               placeholder={field.placeholder || undefined}
                               onChange={(event) => setValue(event.target.value)}
                               className={`${inputClass} h-auto min-h-[80px] py-2`}
@@ -2199,6 +2310,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               id={fieldId}
                               value={value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               onChange={(event) => setValue(event.target.value)}
                               className={inputClass}
                             >
@@ -2218,6 +2330,7 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                               type={field.type === "text" ? "text" : field.type}
                               value={value}
                               required={field.required}
+                              aria-invalid={isFieldInvalid ? "true" : "false"}
                               placeholder={field.placeholder || undefined}
                               onChange={(event) => setValue(event.target.value)}
                               className={inputClass}
@@ -2246,119 +2359,9 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         {checkoutError}
                       </div>
                     ) : null}
-
-                    {eventTermsConditions || eventAgreements.length > 0 ? (
-                      <div className="space-y-2.5">
-                        {eventTermsConditions ? (
-                          <>
-                            <div
-                              className="eventkoi-ticket-terms min-h-[6rem] max-h-[70vh] resize-y overflow-y-auto rounded-md border border-border bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground [&_a]:underline"
-                              style={{ height: "12rem" }}
-                              dangerouslySetInnerHTML={{
-                                __html: eventTermsConditions,
-                              }}
-                            />
-                            {eventTermsRequired ? (
-                              <label
-                                htmlFor={`${idPrefix}-terms-accept`}
-                                className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
-                              >
-                                <input
-                                  id={`${idPrefix}-terms-accept`}
-                                  type="checkbox"
-                                  checked={termsAccepted}
-                                  onChange={(event) => {
-                                    setTermsAccepted(event.target.checked);
-                                    if (event.target.checked) setCheckoutError("");
-                                  }}
-                                  className="mt-0.5 size-4 shrink-0 rounded border-input"
-                                />
-                                <span>
-                                  {__(
-                                    "I have read and agree to the terms & conditions.",
-                                    "eventkoi-lite"
-                                  )}
-                                </span>
-                              </label>
-                            ) : null}
-                          </>
-                        ) : null}
-                        {eventAgreements.map((agreement) => (
-                          <label
-                            key={agreement.id}
-                            htmlFor={`${idPrefix}-agreement-${agreement.id}`}
-                            className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
-                          >
-                            <input
-                              id={`${idPrefix}-agreement-${agreement.id}`}
-                              type="checkbox"
-                              checked={!!agreementsAccepted[agreement.id]}
-                              onChange={(event) => {
-                                setAgreementsAccepted((prev) => ({
-                                  ...prev,
-                                  [agreement.id]: event.target.checked,
-                                }));
-                                if (event.target.checked) setCheckoutError("");
-                              }}
-                              className="mt-0.5 size-4 shrink-0 rounded border-input"
-                            />
-                            <span
-                              className="min-w-0 flex-1 [&_a]:underline"
-                              dangerouslySetInnerHTML={{ __html: agreement.text }}
-                            />
-                            {agreement.required !== false ? (
-                              <span aria-hidden="true" className="text-destructive">
-                                *
-                              </span>
-                            ) : null}
-                          </label>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    <div className="flex items-center gap-10 pt-2">
-                      <Button
-                        type="submit"
-                        aria-busy={isCheckoutLoading ? "true" : "false"}
-                        aria-describedby={
-                          checkoutError ? checkoutErrorId : undefined
-                        }
-                        disabled={
-                          !canContinueCheckout ||
-                          !hasRequiredBillingFields ||
-                          isCheckoutLoading
-                        }
-                        className="min-w-[190px]"
-                      >
-                        {isCheckoutLoading ? (
-                          <span
-                            className="inline-flex items-center gap-2"
-                            role="status"
-                            aria-live="polite"
-                          >
-                            <Loader2 className="size-4 animate-spin" />
-                            {__("Setting up payment", "eventkoi-lite")}
-                          </span>
-                        ) : (
-                          __("Checkout", "eventkoi-lite")
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="link"
-                        className="h-auto p-0 text-muted-foreground hover:text-foreground"
-                        disabled={isCheckoutLoading}
-                        onClick={() => {
-                          setCheckoutError("");
-                          setDialogStep("tickets");
-                        }}
-                      >
-                        {__("Back", "eventkoi-lite")}
-                      </Button>
                     </div>
-                  </form>
 
-                  <div className="rounded-xl border border-border bg-muted/50 px-6 py-6">
+                  <div className="min-w-0 rounded-xl border border-border bg-muted/50 px-5 py-6 sm:px-6">
                     <div className="text-lg font-medium text-foreground">
                       {__("Order summary", "eventkoi-lite")}
                     </div>
@@ -2408,9 +2411,141 @@ function TicketsWidget({ eventId, instanceTs, mountEl }) {
                         </span>
                       </div>
                     </div>
+
+                    {eventTermsConditions || eventAgreements.length > 0 ? (
+                      <div className="mt-6 space-y-2.5 border-t border-border pt-6">
+                        {eventTermsConditions ? (
+                          <>
+                            <div
+                              className="eventkoi-ticket-terms min-h-[6rem] max-h-[70vh] resize-y overflow-y-auto rounded-md border border-border bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground [&_a]:underline"
+                              style={{ height: "12rem" }}
+                              dangerouslySetInnerHTML={{
+                                __html: eventTermsConditions,
+                              }}
+                            />
+                            {eventTermsRequired ? (
+                              <div className="space-y-1.5">
+                              <label
+                                htmlFor={`${idPrefix}-terms-accept`}
+                                className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
+                              >
+                                <input
+                                  id={`${idPrefix}-terms-accept`}
+                                  type="checkbox"
+                                  checked={termsAccepted}
+                                  aria-invalid={checkoutAttempted && !termsAccepted ? "true" : "false"}
+                                  onChange={(event) => {
+                                    setTermsAccepted(event.target.checked);
+                                    if (event.target.checked) setCheckoutError("");
+                                  }}
+                                  className="mt-0.5 size-4 shrink-0 rounded border-input"
+                                />
+                                <span>
+                                  {__(
+                                    "I have read and agree to the terms & conditions.",
+                                    "eventkoi-lite"
+                                  )}
+                                </span>
+                              </label>
+                              {checkoutAttempted && !termsAccepted ? (
+                                <p role="alert" className="m-0 text-xs text-destructive">
+                                  {__("Please agree to the terms & conditions to continue.", "eventkoi-lite")}
+                                </p>
+                              ) : null}
+                              </div>
+                            ) : null}
+                          </>
+                        ) : null}
+                        {eventAgreements.map((agreement) => (
+                          <label
+                            key={agreement.id}
+                            htmlFor={`${idPrefix}-agreement-${agreement.id}`}
+                            className="isolate relative before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:content-[''] flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
+                          >
+                            <input
+                              id={`${idPrefix}-agreement-${agreement.id}`}
+                              type="checkbox"
+                              checked={!!agreementsAccepted[agreement.id]}
+                              aria-invalid={
+                                checkoutAttempted &&
+                                agreement.required !== false &&
+                                !agreementsAccepted[agreement.id]
+                                  ? "true"
+                                  : "false"
+                              }
+                              onChange={(event) => {
+                                setAgreementsAccepted((prev) => ({
+                                  ...prev,
+                                  [agreement.id]: event.target.checked,
+                                }));
+                                if (event.target.checked) setCheckoutError("");
+                              }}
+                              className="mt-0.5 size-4 shrink-0 rounded border-input"
+                            />
+                            <span
+                              className="min-w-0 flex-1 [&_a]:underline"
+                              dangerouslySetInnerHTML={{ __html: agreement.text }}
+                            />
+                            {agreement.required !== false ? (
+                              <span aria-hidden="true" className="text-destructive">
+                                *
+                              </span>
+                            ) : null}
+                          </label>
+                        ))}
+                        {checkoutAttempted && !allRequiredAgreementsAccepted ? (
+                          <p role="alert" className="m-0 text-xs text-destructive">
+                            {__("Please agree to all required terms to continue.", "eventkoi-lite")}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-              </DialogBody>
+                </DialogBody>
+
+                <div className="flex-none border-t border-border bg-background px-5 py-4 sm:px-6">
+                  <div className="flex items-center justify-between gap-4 sm:justify-start sm:gap-10">
+                    <Button
+                      type="submit"
+                      aria-busy={isCheckoutLoading ? "true" : "false"}
+                      aria-describedby={
+                        checkoutError ? checkoutErrorId : undefined
+                      }
+                      disabled={
+                        !canContinueCheckout ||
+                        isCheckoutLoading
+                      }
+                      className="min-w-[160px]"
+                    >
+                      {isCheckoutLoading ? (
+                        <span
+                          className="inline-flex items-center gap-2"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <Loader2 className="size-4 animate-spin" />
+                          {__("Setting up payment", "eventkoi-lite")}
+                        </span>
+                      ) : (
+                        __("Checkout", "eventkoi-lite")
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="isolate relative h-auto p-0 text-muted-foreground hover:text-foreground before:absolute before:-inset-3 before:-z-10 before:content-['']"
+                      disabled={isCheckoutLoading}
+                      onClick={() => {
+                        setCheckoutError("");
+                        setDialogStep("tickets");
+                      }}
+                    >
+                      {__("Back", "eventkoi-lite")}
+                    </Button>
+                  </div>
+                </div>
+              </form>
             )}
           </DialogContent>
         </Dialog>

@@ -7,7 +7,9 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 
 const labelVariants = cva(
-  "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+  // 20px lines keep wrapped labels readable; the margin keeps one-line labels
+  // exactly as tall as before.
+  "text-sm font-medium leading-5 -my-[3px] peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 )
 
 const Label = React.forwardRef(({ className, ...props }, ref) => (

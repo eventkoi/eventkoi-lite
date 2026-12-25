@@ -7,25 +7,8 @@
  * @var object $settings The module settings.
  * @var string $id The module ID.
  */
-$data_types = array(
-	'event_title',
-	'event_details',
-	'event_excerpt',
-	'event_timezone',
-	'event_gmap',
-	'event_image',
-	'event_image_url',
-	'event_calendar_url',
-	'event_calendar',
-	'event_calendar_link',
-	'event_location',
-	'event_datetime_with_summary',
-	'event_datetime',
-	'event_date',
-	'event_time',
-	'event_date_type',
-	'event_rulesummary',
-);
+// The same list the Style tab is built from, so every field shown there counts.
+$data_types = array_keys( eventkoi_get_event_data_options() );
 
 foreach ( $data_types as $type ) {
 	$typography_setting = "{$type}_typography";

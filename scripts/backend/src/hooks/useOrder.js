@@ -1,4 +1,5 @@
 import { callLocalApi } from "@/lib/remote";
+import { isMissingError } from "@/lib/is-missing-error";
 import { normalizeOrder } from "@/lib/orders";
 import { useEffect, useState } from "react";
 
@@ -12,19 +13,11 @@ export function useOrder(id) {
       setLoading(true);
       setError(null);
       try {
-        const orders = await callLocalApi("tickets/all-orders");
-        const match = Array.isArray(orders)
-          ? orders.find((o) => o.id === id || o.order_id === id)
-          : null;
-        if (match) {
-          setOrder(normalizeOrder(match));
-        } else {
-          setError("missing");
-          setOrder(null);
-        }
+        const response = await callLocalApi(`tickets/orders/get?id=${encodeURIComponent(id)}`);
+        setOrder(normalizeOrder(response));
       } catch (err) {
         console.error("Failed to fetch order:", err);
-        setError("failed");
+        setError(isMissingError(err) ? "missing" : "failed");
         setOrder(null);
       } finally {
         setLoading(false);

@@ -37,6 +37,18 @@ export function formatCurrency(amount, currency = "usd") {
   }
 }
 
+/**
+ * Add the currency code to a formatted amount, unless the amount shows it already.
+ *
+ * @param {string} formatted Formatted amount, e.g. "$10" or "SGD 10".
+ * @param {string} currency ISO currency code (e.g., "USD").
+ * @return {string} Amount with the code shown once.
+ */
+export function withCurrencyCode(formatted, currency) {
+  const code = String(currency || "USD").toUpperCase();
+  return formatted.includes(code) ? formatted : `${formatted} ${code}`;
+}
+
 export function getCountryName(code) {
   try {
     return new Intl.DisplayNames(["en"], { type: "region" }).of(code);
@@ -80,6 +92,64 @@ export function getAllTimezones() {
     }));
   }
   return [];
+}
+
+// Current names of cities that browsers still list under an old one.
+const TIMEZONE_OTHER_NAMES = {
+  "Asia/Calcutta": ["Kolkata", "Mumbai", "Delhi", "India"],
+  "Asia/Katmandu": ["Kathmandu", "Nepal"],
+  "Asia/Rangoon": ["Yangon", "Myanmar"],
+  "Asia/Saigon": ["Ho Chi Minh", "Vietnam"],
+  "Europe/Kiev": ["Kyiv", "Ukraine"],
+};
+
+/**
+ * Words that find a timezone in the picker, besides its label.
+ *
+ * @param {Object} tz Timezone option.
+ * @return {string[]} Search words.
+ */
+export function timezoneKeywords(tz) {
+  return [
+    tz.value,
+    ...(TIMEZONE_OTHER_NAMES[tz.value] || []),
+  ];
+}
+
+/**
+ * Match a timezone search by plain text, ignoring accents, "_" and "/".
+ *
+ * @param {string} value Label in the list.
+ * @param {string} search What was typed.
+ * @param {string[]} keywords Other words from timezoneKeywords().
+ * @return {number} 0 hides the row, higher comes first.
+ */
+export function filterTimezone(value, search, keywords = []) {
+  const plain = (text) =>
+    text
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[\s_/]+/g, " ")
+      .trim()
+      .toLowerCase();
+  const wanted = plain(search);
+  const label = plain(value);
+
+  if (label.startsWith(wanted)) {
+    return 1;
+  }
+  if (label.includes(wanted)) {
+    return 0.9;
+  }
+
+  const words = keywords.map(plain);
+  if (words.includes(wanted)) {
+    return 0.95;
+  }
+  if (words.some((word) => word.startsWith(wanted))) {
+    return 0.8;
+  }
+  return words.some((word) => word.includes(wanted)) ? 0.7 : 0;
 }
 
 // Combined list: common zones first, then the rest
@@ -204,4 +274,27 @@ export function lowerLabel(text) {
         : word.toLowerCase()
     )
     .join(" ");
+}
+
+export function isDeepEqual(a, b) {
+  if (a === b) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (typeof a !== "object") return false;
+
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false;
+    }
+    return a.every((item, index) => isDeepEqual(item, b[index]));
+  }
+
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+
+  return aKeys.every(
+    (key) =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      isDeepEqual(a[key], b[key])
+  );
 }

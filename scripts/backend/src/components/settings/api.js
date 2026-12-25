@@ -1,4 +1,5 @@
 import { Box } from "@/components/box";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Heading } from "@/components/heading";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { useState } from "react";
 export function SettingsAPI() {
   const [isSaving, setIsSaving] = useState(false);
   const [newKey, setNewKey] = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const refreshKey = async () => {
     try {
@@ -84,7 +86,7 @@ export function SettingsAPI() {
           <div className="inline-flex">
             <Button
               variant="default"
-              onClick={refreshKey}
+              onClick={() => setConfirmOpen(true)}
               disabled={isSaving}
               className="w-48 font-medium"
             >
@@ -93,6 +95,21 @@ export function SettingsAPI() {
           </div>
         </Panel>
       </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        icon="reset"
+        title={__("Regenerate the API key?", "eventkoi-lite")}
+        description={__(
+          "The current key stops working right away. Anything outside this site that uses it needs the new key.",
+          "eventkoi-lite"
+        )}
+        confirmLabel={__("Regenerate key", "eventkoi-lite")}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          refreshKey();
+        }}
+      />
     </Box>
   );
 }

@@ -438,7 +438,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
       );
       break;
 
-    case "location":
+    case "location": {
       const loc = getPrimaryLocation(event);
       const isVirtual = loc.type === "virtual" || loc.type === "online";
       const virtualUrl = getLocationVirtualUrl(loc);
@@ -482,6 +482,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
         </TagName>
       );
       break;
+    }
 
     case "image":
       content = (

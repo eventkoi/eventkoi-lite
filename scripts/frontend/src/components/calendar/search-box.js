@@ -6,7 +6,12 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
+import {
+  normalizeTimeZone,
+  resolveWpTimeFormat,
+  toWpDate,
+  wpToLuxonFormat,
+} from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { Loader2, Search } from "lucide-react";
@@ -106,8 +111,7 @@ function formatSearchDate(event, timezone, timeFormat) {
   const locale = toLocaleTag(params.locale);
   const dateFormat = wpToLuxonFormat(params.date_format || "F j, Y");
   const timePreference = timeFormat || params.time_format || "12";
-  const wpTimeFormat =
-    params.time_format_string || (timePreference === "24" ? "H:i" : "g:i a");
+  const wpTimeFormat = resolveWpTimeFormat(timePreference, params);
   const luxonTimeFormat = wpToLuxonFormat(wpTimeFormat);
 
   const formatTime = (dt) => {
@@ -262,7 +266,11 @@ export function SearchBox({
       }
     };
     const onPointerDown = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      const box = containerRef.current;
+
+      // The toolbar renders one search box per layout and hides the others.
+      // Only the visible one may decide what counts as a click outside.
+      if (box?.getClientRects().length && !box.contains(event.target)) {
         close();
       }
     };
@@ -281,9 +289,8 @@ export function SearchBox({
   return (
     <div
       ref={containerRef}
-      className="eventkoi-calendar-search relative w-full min-w-0 lg:w-[350px] lg:max-w-full"
+      className="eventkoi-calendar-search relative w-full min-w-0"
       aria-busy={isLoading || searching}
-      aria-live="polite"
     >
       {/* Hidden accessible label */}
       <label htmlFor="event-search" className="sr-only">
@@ -317,6 +324,13 @@ export function SearchBox({
         }}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
+            // First close the results only, and stay in the box.
+            if (open && search) {
+              e.preventDefault();
+              e.stopPropagation();
+              setOpen(false);
+              return;
+            }
             setOpen(false);
             setSearchOpen?.(false);
             e.currentTarget.blur();
@@ -344,7 +358,10 @@ export function SearchBox({
             openEventInNewTab(activeEvent);
           }
         }}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setOpen(true);
+        }}
         className="eventkoi-calendar-search-input ps-9 h-10 w-full min-w-0 shadow-none border border-solid border-border box-border rounded disabled:bg-background"
         autoComplete="off"
         // Only disable while the calendar is still loading. Never disable for an
@@ -437,8 +454,6 @@ export function SearchBox({
                       {formatted.visible}
                     </span>
                     <span className="font-medium">{event.title}</span>
-                    {/* Hidden full date for screen readers */}
-                    <span className="sr-only">{formatted.screenReader}</span>
                     <span className="sr-only">
                       {__("Opens in a new tab", "eventkoi-lite")}
                     </span>

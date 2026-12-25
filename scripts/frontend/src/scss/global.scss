@@ -1,3 +1,10 @@
+// It fills its container, but at no specificity: a theme that gives the
+// blocks of its content area a width (Blocksy does, for its side spacing)
+// keeps it.
+:where(.eventkoi-front) {
+  width: 100%;
+}
+
 .eventkoi-front {
   // Theme-proof responsive show/hide for the calendar toolbar + list
   // pagination. Some themes (e.g. Beaver Builder) ship
@@ -9,6 +16,31 @@
   }
   .ek-mobile-only {
     display: flex !important;
+  }
+
+  // The calendar toolbar draws one layout at a time, chosen from the width
+  // the calendar itself has. Same theme-proofing as above.
+  .ek-toolbar {
+    display: flex !important;
+  }
+
+  // On the phone layout the month takes the spare room in its row and the
+  // view switch runs the full width.
+  .ek-toolbar-phone {
+    .ek-toolbar-when > :nth-child(2) {
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: space-between;
+    }
+
+    .eventkoi-calendar-views {
+      display: flex;
+      width: 100%;
+    }
+
+    .eventkoi-calendar-view {
+      flex: 1 1 0%;
+    }
   }
 
   @media (min-width: 1024px) {
@@ -53,6 +85,22 @@
       gap: 20px;
       p {
         margin: 0;
+        padding-bottom: 0;
+      }
+      // Date and location keep their distance in themes without block spacing.
+      + .wp-block-columns.is-not-stacked-on-mobile {
+        margin-top: 30px;
+      }
+    }
+    // In a narrow page the details follow the buttons.
+    @media (max-width: 781px) {
+      .ek-compact-top + .ek-compact-body {
+        margin-top: 30px;
+      }
+    }
+    @container (max-width: 781px) {
+      .ek-compact-top + .ek-compact-body {
+        margin-top: 30px;
       }
     }
     .wp-block-group__inner-container .wp-block-columns:last-child {
@@ -179,14 +227,14 @@
 /* Thin, unobtrusive scrollbar for the scrollable body of sheet-style modals. */
 .ek-modal-scroll {
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--foreground) / 0.25) transparent;
+  scrollbar-color: hsl(var(--eventkoi-foreground) / 0.25) transparent;
 }
 .ek-modal-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .ek-modal-scroll::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--foreground) / 0.25);
+  background-color: hsl(var(--eventkoi-foreground) / 0.25);
   border-radius: 9999px;
 }
 .ek-modal-scroll::-webkit-scrollbar-track {
@@ -238,6 +286,8 @@ main.eventkoi-main:not(.wp-site-blocks > main) {
 .eventkoi-front.eventkoi-classic-page {
   margin-top: 0 !important;
   padding-top: 40px;
+  margin-bottom: 0 !important;
+  padding-bottom: 40px;
 }
 
 // The scoped preflight zeroes input borders, which left a locked event's
@@ -409,6 +459,7 @@ main.eventkoi-main:not(.wp-site-blocks > main) {
 .eventkoi-calendar-timezone::before {
   content: attr(data-label);
   text-decoration: underline;
+  order: 1;
 }
 
 // Divi gives the body a line height in em, so children inherit it as a fixed
@@ -514,4 +565,40 @@ main.eventkoi-main > .eventkoi-front > .wp-block-group__inner-container > * {
 // Back and forward arrows point the other way in right-to-left languages.
 [dir="rtl"] .eventkoi-front :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
   transform: scaleX(-1);
+}
+
+// One look for every dropdown the calendar toolbar opens (month, week,
+// Subscribe, filters, timezone). They render outside the calendar element, so
+// these rules are not nested under it.
+.ek-menu {
+  border: 1px solid hsl(var(--eventkoi-border)) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  opacity: 1 !important;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.06) !important;
+  color: hsl(var(--eventkoi-foreground));
+  font-size: 14px;
+}
+
+.ek-menu .ek-menu-item {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+// The RSVP and ticket boxes stay compact where there is room beside them, and
+// fill the column in a one-column layout, like the details box and map.
+.eventkoi-rsvp__widget,
+.eventkoi-tickets__widget {
+  max-width: 450px;
+}
+
+@media (max-width: 781px) {
+  .eventkoi-front .eventkoi-rsvp__widget,
+  .eventkoi-front .eventkoi-tickets__widget {
+    max-width: none;
+  }
 }

@@ -11,6 +11,10 @@ export function CalendarName({ calendar, setCalendar }) {
 
   const updateCalendarName = (e) => {
     var value = e.currentTarget.textContent.trim();
+    // Browsers leave a line break behind, which would hide the hint.
+    if (!value) {
+      e.currentTarget.textContent = "";
+    }
     setCalendar((prevState) => ({
       ...prevState,
       name: value,
@@ -68,7 +72,7 @@ export function CalendarName({ calendar, setCalendar }) {
       <div
         ref={focusRef}
         id="calendar-name"
-        className="inline-flex rounded-md items-center px-3 py-2 cursor-text font-medium text-lg border border-input bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="inline-block min-w-[220px] max-w-full rounded-md px-3 py-2 cursor-text font-medium text-lg border border-input bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         contentEditable
         spellCheck={false}
         placeholder={__("Enter calendar name", "eventkoi-lite")}
@@ -90,7 +94,7 @@ export function CalendarName({ calendar, setCalendar }) {
       </div>
       {error && (
         <p className="w-full text-xs text-[#d13d3d]">
-          {__("Calendar name cannot be blank", "eventkoi-lite")}
+          {__("Please enter a calendar name.", "eventkoi-lite")}
         </p>
       )}
     </Panel>

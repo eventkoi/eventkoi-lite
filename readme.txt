@@ -5,7 +5,7 @@ Tags: event calendar, event management, event tickets, event registration, rsvp
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.7.2
+Stable tag: 1.5.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -230,6 +230,17 @@ This service is provided by EventKoi: [Privacy Policy](https://eventkoi.com/docs
 
 The latest releases are listed here. See changelog.txt in the plugin folder for older versions.
 
+= 1.5.7.3 – Stability, checkout and phone fixes – 2026-12-25 =
+* Improvement: Tidier calendar toolbar, and easier to use on phones and tablets.
+* Improvement: Clearer ticket checkout, and seats stay held while a payment is on its way.
+* Improvement: You are asked before unsaved changes are lost.
+* Fix: Sites on WordPress 6.7 no longer show an error.
+* Fix: Bookings stay on the right day when event dates change.
+* Fix: Refunds, ticket limits and the last places are counted correctly.
+* Fix: Imported events and calendar files show the right dates and times.
+* Fix: Security and stability improvements.
+* Note: Custom CSS that changes the --primary colour should now use --eventkoi-primary.
+
 = 1.5.7.2 – Clearer RSVP settings – 2026-12-22 =
 * Improvement: RSVP settings are split into clearer sections, with guest options in their own Guests section.
 
@@ -272,27 +283,7 @@ The latest releases are listed here. See changelog.txt in the plugin folder for 
 = 1.5.5.5 – Maintenance – 2026-12-14 =
 * Maintenance: Version alignment with EventKoi Pro. No changes to EventKoi Lite in this release.
 
-= 1.5.5.4 – Event editor typing fix and security updates – 2026-12-14 =
-* Improvement: Tested with WordPress 7.2.
-* Fix: A title typed right after opening Add event is no longer cut off or cleared.
-* Fix: Typing in the event editor no longer stops when fields from other plugins load.
-* Fix: Security updates for bundled libraries.
-
-= 1.5.5.3 – Event address, checkout and page builder fixes – 2026-12-13 =
-* Improvement: Page builders can show or hide a section depending on whether an event has an image.
-* Fix: A draft with the same address as a published event no longer takes the published event offline.
-* Fix: The event slug field keeps a hyphen typed at the end.
-* Fix: Buyers returning from checkout on a phone see their order confirmation.
-* Fix: Only people who can edit an event can change its image.
-* Fix: The Divi builder shows a real event while you edit an event template.
-* Fix: Event lists inside Divi pages no longer show stray bullets.
-
-= 1.5.5.2 – Security, RSVP and language fixes – 2026-12-08 =
-* Fix: Security hardening for event bulk actions and the settings screen.
-* Fix: RSVP and ticket limits always hold, including on dates that were moved or changed.
-* Fix: Calendars and the admin load on sites set to German (formal) and other language variants.
-
 == Upgrade Notice ==
 
-= 1.5.7.2 =
-RSVP settings are split into clearer sections, with guest options in their own Guests section.
+= 1.5.7.3 =
+Fixes an error on sites running WordPress 6.7, plus ticket refund, booking date and phone fixes.

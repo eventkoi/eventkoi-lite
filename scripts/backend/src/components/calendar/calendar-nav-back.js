@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Heading } from "@/components/heading";
 import { Button } from "@/components/ui/button";
 
+import { listAddress } from "@/lib/list-address";
 import { __ } from "@wordpress/i18n";
 import { ChevronLeft } from "lucide-react";
 
@@ -17,7 +18,7 @@ export function CalendarNavBack({ calendar, setCalendar }) {
         asChild
       >
         <Link
-          to="/calendars"
+          to={listAddress("/calendars")}
           aria-label={__("Back to all calendars", "eventkoi-lite")}
           className="min-h-[32px] min-w-[32px] justify-start sm:min-h-0 sm:min-w-0 text-foreground sm:text-muted-foreground"
         >

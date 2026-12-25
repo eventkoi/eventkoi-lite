@@ -42,7 +42,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { buildTimeline, formatTimezoneLabel } from "@/lib/date-utils";
-import { resolvePublicRestUrl } from "@/lib/public-api";
+import publicFetch from "@/lib/public-fetch";
 import { cn } from "@/lib/utils";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -96,14 +96,7 @@ function CheckinWidget({ mountEl }) {
 
     try {
       const params = new URLSearchParams({ eventkoi_rsvp: value });
-      const res = await fetch(
-        resolvePublicRestUrl(`/rsvp/checkin?${params.toString()}`),
-        {
-          headers: {
-            "X-WP-Nonce": window.eventkoi_params?.nonce || "",
-          },
-        },
-      );
+      const res = await publicFetch(`/rsvp/checkin?${params.toString()}`);
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json?.message || "Unable to find RSVP.");
@@ -270,11 +263,10 @@ function CheckinWidget({ mountEl }) {
         : 0;
 
     try {
-      const res = await fetch(resolvePublicRestUrl("/rsvp"), {
+      const res = await publicFetch("/rsvp", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-WP-Nonce": window.eventkoi_params?.nonce || "",
         },
         body: JSON.stringify({
           event_id: eventId,

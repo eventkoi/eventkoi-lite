@@ -42,7 +42,7 @@ export function GettingStarted() {
           target="_self"
         >
           <BinocularsIcon className="w-5 h-5 mr-4" />
-          <span>{__("Begin plugin tour", "eventkoi-lite")}</span>
+          <span>{__("Start plugin tour", "eventkoi-lite")}</span>
         </BigLink>
     </Box>
   );

@@ -23,12 +23,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Install {
 
+	/**
+	 * Fields of an event saved before EventKoi had its own post type.
+	 *
+	 * Other plugins store events as "event" too, often with a start_date, so only
+	 * names that are EventKoi's own count. Every old version saved "tbc".
+	 */
 	private const META_KEYS = array(
-		'start_date',
-		'end_date',
-		'date_type',
+		'tbc',
 		'event_days',
 		'recurrence_rules',
+		'timezone_display',
 	);
 
 	/**

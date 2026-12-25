@@ -161,6 +161,11 @@
   .fc-daygrid-day-events .fc-daygrid-event-harness {
     margin-top: 2px;
   }
+  // Themes that underline links in page content leave the grid alone.
+  a.fc-event,
+  .fc-col-header-cell-cushion {
+    text-decoration: none !important;
+  }
   .fc-daygrid-day-number {
     text-decoration: none !important;
     display: inline-flex;
@@ -252,18 +257,19 @@
       margin: 3px 2px 0 0;
     }
     // Drops "pm" to a second line where the whole time does not fit. There is
-    // no room for the title next to it, screen readers still get it.
-    .fc-daygrid-dot-event .fc-event-time {
+    // no room for the title next to it, screen readers still get it. Only in
+    // the day cells: the "+N" pop-up has room for both.
+    .fc-daygrid-day-events .fc-daygrid-dot-event .fc-event-time {
       max-width: calc(100% - var(--fc-daygrid-event-dot-width) - 2px);
       margin-right: 0;
       line-height: 1.2;
       text-align: left;
       white-space: normal;
     }
-    .fc-daygrid-dot-event .fc-event-time wbr {
+    .fc-daygrid-day-events .fc-daygrid-dot-event .fc-event-time wbr {
       display: inline;
     }
-    .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
+    .fc-daygrid-day-events .fc-daygrid-dot-event .fc-event-time ~ .fc-event-title {
       flex: 0 0 0;
       width: 0;
     }
@@ -272,11 +278,6 @@
       padding-right: 3px;
       .fc-event-main {
         padding-left: 0;
-      }
-      .fc-event-main,
-      .fc-event-title,
-      .fc-event-title-container {
-        text-overflow: clip;
       }
     }
   }
@@ -762,20 +763,82 @@
   [data-event-popover],
   .eventkoi-calendar-toolbar :is(button, input),
   .eventkoi-calendar-filter {
-    color: hsl(var(--foreground));
+    color: hsl(var(--eventkoi-foreground));
   }
 
   .eventkoi-calendar-timezone {
-    --foreground: 0 0% 92%;
+    --eventkoi-foreground: 0 0% 92%;
   }
 
   .eventkoi-calendar-list,
   .eventkoi-calendar-count {
-    --muted-foreground: 0 0% 76%;
+    --eventkoi-muted-foreground: 0 0% 76%;
   }
 }
 
 // The toolbar's buttons stood right on the calendar.
 .eventkoi-calendar-grid {
   margin-top: 12px;
+}
+
+// Grey placeholder events in Month and Week while the real ones are on the way,
+// like the ones List shows. Drawn over the cells, so nothing moves.
+@mixin ek-placeholder-event {
+  content: "";
+  display: block;
+  position: absolute;
+  inset-inline: 6px;
+  border-radius: 4px;
+  background: #e4e4e7;
+  pointer-events: none;
+  animation: ek-calendar-placeholder 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.ek-is-loading {
+  .fc-dayGridMonth-view tr:nth-child(odd) .fc-daygrid-day:nth-child(3n + 1),
+  .fc-dayGridMonth-view tr:nth-child(odd) .fc-daygrid-day:nth-child(6),
+  .fc-dayGridMonth-view tr:nth-child(even) .fc-daygrid-day:nth-child(3n + 2),
+  .fc-dayGridMonth-view tr:nth-child(even) .fc-daygrid-day:nth-child(4) {
+    &:not(:has(.fc-event)) .fc-daygrid-day-frame::after {
+      @include ek-placeholder-event;
+      top: 44px;
+      height: 20px;
+    }
+  }
+
+  // Some days hold two.
+  .fc-dayGridMonth-view tr:nth-child(odd) .fc-daygrid-day:nth-child(4),
+  .fc-dayGridMonth-view tr:nth-child(even) .fc-daygrid-day:nth-child(2) {
+    .fc-daygrid-day-frame::after {
+      box-shadow: 0 26px 0 #e4e4e7;
+    }
+  }
+
+  .fc-timegrid-body .fc-day:not(:has(.fc-event)) {
+    .fc-timegrid-col-frame::after {
+      @include ek-placeholder-event;
+      top: 42%;
+      height: 72px;
+    }
+
+    &:nth-child(3n) .fc-timegrid-col-frame::after {
+      top: 50%;
+      height: 48px;
+    }
+
+    &:nth-child(4n + 1) .fc-timegrid-col-frame::after {
+      top: 46%;
+      height: 96px;
+    }
+  }
+}
+
+@keyframes ek-calendar-placeholder {
+  50% {
+    opacity: 0.45;
+  }
 }

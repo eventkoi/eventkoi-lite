@@ -1,9 +1,12 @@
 "use client";
 
+import { endsBeforeStart } from "@/lib/event-date-errors";
+import { switchStandardType } from "@/lib/event-date-type";
 import { __ } from "@wordpress/i18n";
 import { ContinuousEventDates } from "@/components/event/continuous-event-dates";
 import { StandardTypeSelector } from "@/components/event/standard-type-selector";
 import { ShortcodeBox } from "@/components/ShortcodeBox";
+import { getEndAfterStartChange, getEndFromTime } from "@/lib/event-range";
 import { TimeInput } from "@/components/time-input";
 import { Button } from "@/components/ui/button";
 import { FloatingDatePicker } from "@/components/ui/FloatingDatePicker";
@@ -17,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Plus, Trash2 } from "lucide-react";
 import { DateTime } from "luxon";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RangeArrow } from "@/components/range-arrow";
 
 const getValidTimezone = (timezone, fallback = "UTC") => {
@@ -116,37 +119,6 @@ const clearAllDayFields = (day) => {
   delete day.all_day_end_exclusive_date;
 };
 
-const getEndAfterStartChange = (previousStart, previousEnd, newStart) => {
-  const fallback = newStart.plus({ hours: 1 });
-
-  if (
-    !previousStart?.isValid ||
-    !previousEnd?.isValid ||
-    previousEnd <= previousStart
-  ) {
-    return fallback;
-  }
-
-  const duration = previousEnd.diff(previousStart);
-  const durationMinutes = duration.as("minutes");
-  const isGeneratedNineToFiveRange =
-    previousStart.hasSame(previousEnd, "day") &&
-    previousStart.hour === 9 &&
-    previousStart.minute === 0 &&
-    previousEnd.hour === 17 &&
-    previousEnd.minute === 0;
-
-  if (
-    !Number.isFinite(durationMinutes) ||
-    durationMinutes <= 0 ||
-    isGeneratedNineToFiveRange
-  ) {
-    return fallback;
-  }
-
-  return newStart.plus(duration);
-};
-
 const getDayStartDate = (day, event, wpTz) => {
   if (!day?.start_date) {
     return undefined;
@@ -184,11 +156,19 @@ export function EventDateMultiple({ showAttributes }) {
   const days = event.event_days?.length
     ? event.event_days
     : [{ start_date: null, end_date: null, all_day: false }];
+
+  // One id per row for as long as the row is open. An id made from the dates
+  // changed while a time was being typed, and the box lost what came after it.
+  const rowIds = useRef([]);
+  const nextRowId = useRef(0);
+  while (rowIds.current.length < days.length) {
+    rowIds.current.push(nextRowId.current++);
+  }
+  rowIds.current.length = days.length;
+
   const tbc = event?.tbc ?? false;
   const wpTz =
     event?.timezone || window.eventkoi_params?.timezone_string || "UTC";
-
-  const [errors, setErrors] = useState({});
 
   const getPreviousEndDate = (index) => {
     if (index === 0) return null;
@@ -219,7 +199,6 @@ export function EventDateMultiple({ showAttributes }) {
   const updateDay = (index, key, value) => {
     const updatedDays = [...days];
     const day = { ...updatedDays[index] };
-    const newErrors = { ...errors };
     const previousEnd = getPreviousEndDate(index);
 
     // Parse current values in WP time for comparison/manipulation
@@ -251,7 +230,7 @@ export function EventDateMultiple({ showAttributes }) {
             Object.assign(day, allDayFieldsFromBounds(bounds));
           }
         } else {
-          let newStart = DateTime.fromObject(
+          const newStart = DateTime.fromObject(
             {
               year: currentStart.year,
               month: currentStart.month,
@@ -263,18 +242,36 @@ export function EventDateMultiple({ showAttributes }) {
             },
             { zone: wpTz }
           );
+          const endLooksLikeAllDayBoundary =
+            (currentEnd.hour === 0 &&
+              currentEnd.minute === 0 &&
+              currentEnd.second === 0) ||
+            currentEnd.hour >= 23;
           let newEnd = DateTime.fromObject(
             {
               year: currentEnd.year,
               month: currentEnd.month,
               day: currentEnd.day,
-              hour: currentEnd.hour >= 23 ? 17 : currentEnd.hour,
-              minute: currentEnd.hour >= 23 ? 0 : currentEnd.minute,
+              hour: endLooksLikeAllDayBoundary ? 17 : currentEnd.hour,
+              minute: endLooksLikeAllDayBoundary ? 0 : currentEnd.minute,
               second: 0,
               millisecond: 0,
             },
             { zone: wpTz }
           );
+
+          if (newEnd <= newStart) {
+            newEnd = newStart.set({
+              hour: 17,
+              minute: 0,
+              second: 0,
+              millisecond: 0,
+            });
+          }
+
+          if (newEnd <= newStart) {
+            newEnd = newStart.plus({ hours: 1 });
+          }
 
           day.start_date = newStart
             .setZone("utc")
@@ -303,29 +300,22 @@ export function EventDateMultiple({ showAttributes }) {
         const newEnd = DateTime.fromISO(day.start_date).plus({ hours: 8 });
         day.end_date = newEnd.toUTC().toISO({ suppressMilliseconds: true });
       }
-
-      delete newErrors[index];
     }
 
     if (key === "end_date") {
+      // An end before the start stays visible, marked in red, until fixed.
       const wallTime = DateTime.fromISO(value, { zone: wpTz });
 
-      if (currentStart && wallTime < currentStart) {
-        newErrors[index] = __("End must be after start.", "eventkoi-lite");
-      } else {
-        day.end_date = wallTime
-          .setZone("utc")
-          .toISO({ suppressMilliseconds: true });
+      day.end_date = wallTime
+        .setZone("utc")
+        .toISO({ suppressMilliseconds: true });
 
-        // Only sync top-level end_date for continuous
-        if (event.standard_type === "continuous" && index === days.length - 1) {
-          setEvent((prev) => ({
-            ...prev,
-            end_date: day.end_date,
-          }));
-        }
-
-        delete newErrors[index];
+      // Only sync top-level end_date for continuous
+      if (event.standard_type === "continuous" && index === days.length - 1) {
+        setEvent((prev) => ({
+          ...prev,
+          end_date: day.end_date,
+        }));
       }
     }
 
@@ -335,8 +325,6 @@ export function EventDateMultiple({ showAttributes }) {
       ...prev,
       event_days: updatedDays,
     }));
-
-    setErrors(newErrors);
   };
 
   const addDay = () => {
@@ -353,10 +341,6 @@ export function EventDateMultiple({ showAttributes }) {
     end.setHours(17, 0, 0, 0);
 
     const newDay = {
-      // Stable React-key identifier (stripped server-side before persist).
-      // Was key={index} before — input focus + per-row state attached to
-      // the wrong row after middle-row delete.
-      _uid: `day_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       start_date: null,
       end_date: null,
       all_day: false,
@@ -372,53 +356,30 @@ export function EventDateMultiple({ showAttributes }) {
     if (days.length <= 1) return;
     const updatedDays = [...days];
     updatedDays.splice(index, 1);
+    rowIds.current.splice(index, 1);
     setEvent((prev) => ({
       ...prev,
       event_days: updatedDays,
     }));
   };
 
-  const standardType = event.standard_type || "continuous";
+  // What was entered under each date type, so switching back restores it.
+  const enteredDates = useRef({});
+
+  // Events from early versions can hold a type that no longer exists.
+  const standardType =
+    event.standard_type === "selected" ? "selected" : "continuous";
 
   return (
     <div className="flex flex-col gap-6">
       {/* Event Type Selector */}
       <StandardTypeSelector
         value={standardType}
-        onChange={(value) => {
-          setEvent((prev) => {
-            if (value === "continuous") {
-              return {
-                ...prev,
-                standard_type: "continuous",
-                start_date: null,
-                end_date: null,
-                event_days: [],
-              };
-            }
-
-            if (value === "selected") {
-              // Always start with an empty event_day
-              const days = [
-                {
-                  start_date: null,
-                  end_date: null,
-                  all_day: false,
-                },
-              ];
-
-              return {
-                ...prev,
-                standard_type: "selected",
-                start_date: null, // clear continuous span
-                end_date: null,
-                event_days: days,
-              };
-            }
-
-            return prev;
-          });
-        }}
+        onChange={(value) =>
+          setEvent(
+            switchStandardType(event, value, enteredDates.current, wpTz)
+          )
+        }
       />
 
       {standardType === "selected" && (
@@ -429,16 +390,15 @@ export function EventDateMultiple({ showAttributes }) {
               : wpTz;
             const startDate = getDayStartDate(day, event, wpTz);
             const endDate = getDayEndDate(day, event, wpTz);
-            const rowKey = day._uid
-              || (day.start_date ? `srv_${day.start_date}_${day.end_date || ""}` : `idx_${index}`);
 
             return (
               <div
-                key={rowKey}
+                key={rowIds.current[index]}
                 className="flex flex-wrap items-center gap-2 md:gap-4 group"
               >
                 {/* Date Picker: updates both start and end date parts, preserves time */}
                 <FloatingDatePicker
+                  label={__("Date", "eventkoi-lite")}
                   value={startDate}
                   wpTz={dayTz}
                   onChange={(pickedDate) => {
@@ -500,6 +460,7 @@ export function EventDateMultiple({ showAttributes }) {
                 {!day.all_day && (
                   <>
                     <TimeInput
+                      label={__("Start time", "eventkoi-lite")}
                       date={startDate}
                       wpTz={wpTz}
                       commitOnValidChange
@@ -539,8 +500,9 @@ export function EventDateMultiple({ showAttributes }) {
                       disabled={tbc}
                     />
                     <RangeArrow className="w-6 h-6 text-muted-foreground" />
-                    {/* End Time Input: only updates time of end_date, but always keeps the date SAME as startDate */}
+                    {/* End Time Input: the start's day, or the day after for an end past midnight */}
                     <TimeInput
+                      label={__("End time", "eventkoi-lite")}
                       date={endDate}
                       wpTz={wpTz}
                       setDate={(utcDate) => {
@@ -551,15 +513,14 @@ export function EventDateMultiple({ showAttributes }) {
                           zone: "utc",
                         }).setZone(wpTz);
 
-                        // Overlay hours/minutes on the same day as startDate in WP tz
-                        const dtWall = DateTime.fromJSDate(startDate, {
-                          zone: wpTz,
-                        }).set({
-                          hour: parsedUtc.hour,
-                          minute: parsedUtc.minute,
-                          second: 0,
-                          millisecond: 0,
-                        });
+                        const dtWall = getEndFromTime(
+                          DateTime.fromJSDate(startDate, { zone: wpTz }),
+                          endDate
+                            ? DateTime.fromJSDate(endDate, { zone: wpTz })
+                            : null,
+                          parsedUtc.hour,
+                          parsedUtc.minute
+                        );
 
                         updateDay(
                           index,
@@ -588,13 +549,19 @@ export function EventDateMultiple({ showAttributes }) {
                       size="icon"
                       variant="ghost"
                       onClick={() => deleteDay(index)}
-                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200"
                       disabled={days.length <= 1}
+                      aria-label={__("Delete date", "eventkoi-lite")}
                     >
                       <Trash2 aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   )}
                 </div>
+                {!day.all_day && endsBeforeStart(startDate, endDate) ? (
+                  <p className="w-full text-sm font-medium text-destructive">
+                    {__("End must be after start.", "eventkoi-lite")}
+                  </p>
+                ) : null}
               </div>
             );
           })}

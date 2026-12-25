@@ -212,6 +212,19 @@ class Rsvps {
 			return new \WP_Error( 'eventkoi_rsvp_missing_instance', __( 'Missing event instance.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
+		$standard_type       = Event::get_standard_type();
+		$standard_event_wide = ( 'standard' === $date_type && 'selected' !== $standard_type );
+
+		// Single and continuous events have one RSVP list, kept on the event's
+		// own start, so any other date sent along means that one. An RSVP stored
+		// on an older date can still be changed by its owner.
+		if ( $standard_event_wide && $instance_ts ) {
+			$event_start = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+			if ( $event_start && $event_start !== $instance_ts && ! self::owned_rsvp_on( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ), $user_id, $email ) ) {
+				$instance_ts = $event_start;
+			}
+		}
+
 		if ( ! $instance_ts ) {
 			$instance_ts = absint( get_post_meta( $event_id, 'start_timestamp', true ) );
 
@@ -225,9 +238,6 @@ class Rsvps {
 				}
 			}
 		}
-
-		$standard_type       = Event::get_standard_type();
-		$standard_event_wide = ( 'standard' === $date_type && 'selected' !== $standard_type );
 
 		// Events on selected dates count capacity per date, so the date must be
 		// one of the event's own. A time a second off is read as that date.
@@ -330,25 +340,46 @@ class Rsvps {
 		$request_user_id = $user_id;
 
 		$auto_account = Event::get_rsvp_auto_account();
-		if ( ! $user_id && 'going' === $status && $auto_account ) {
+		if ( ! $user_id && 'going' === $status && $auto_account && ! self::will_be_refused( $event_id, $instance_ts, $email, $guests, $standard_event_wide, $args ) ) {
 			$user_id = self::get_or_create_user( $email, $name );
 			if ( is_wp_error( $user_id ) ) {
 				return $user_id;
 			}
 		}
 
-		$existing_query = DB::table( 'eventkoi_rsvps' )
-			->where( 'event_id', $event_id )
-			->where( 'instance_ts', $instance_ts )
-			->where( 'parent_id', 0 );
+		// One RSVP at a time per event, so two people cannot both take the last
+		// place. The others wait here until this one is saved.
+		global $wpdb;
+		$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
+		$wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE", $event_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Row lock.
 
-		if ( $user_id ) {
-			$existing_query->where( 'user_id', $user_id );
+		$by_code = Event::get_rsvp_allow_edit()
+			? self::rsvp_by_code( $event_id, $instance_ts, (string) ( $args['checkin_token'] ?? '' ) )
+			: null;
+		if ( $by_code ) {
+			$existing = $by_code;
+			if ( self::has_other_rsvp( $existing, 'email', $email ) ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
+				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'There is already an RSVP for this email. To change it, use the link in your confirmation email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
+			}
+			// Someone with an RSVP of their own does not take over the one they are changing.
+			if ( $request_user_id && self::has_other_rsvp( $existing, 'user_id', $request_user_id ) ) {
+				$user_id = absint( $existing->user_id ?? 0 );
+			}
 		} else {
-			$existing_query->where( 'email', $email );
-		}
+			$existing_query = DB::table( 'eventkoi_rsvps' )
+				->where( 'event_id', $event_id )
+				->where( 'instance_ts', $instance_ts )
+				->where( 'parent_id', 0 );
 
-		$existing = $existing_query->get();
+			if ( $user_id ) {
+				$existing_query->where( 'user_id', $user_id );
+			} else {
+				$existing_query->where( 'email', $email );
+			}
+
+			$existing = $existing_query->get();
+		}
 
 		if ( $user_id && empty( $existing ) ) {
 			$existing = DB::table( 'eventkoi_rsvps' )
@@ -368,6 +399,7 @@ class Rsvps {
 			&& ! self::request_owns_rsvp( $existing, (string) ( $args['checkin_token'] ?? '' ), $request_user_id )
 		) {
 			if ( 'going' === ( $existing->status ?? '' ) ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'There is already an RSVP for this email. To change it, use the link in your confirmation email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
 			}
 
@@ -390,6 +422,7 @@ class Rsvps {
 					$used -= 1 + absint( $existing->guests ?? 0 );
 				}
 				if ( ( $used + $needed ) > $capacity ) {
+					$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 					return new \WP_Error( 'eventkoi_rsvp_full', __( 'RSVP capacity reached.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 				}
 			}
@@ -400,6 +433,7 @@ class Rsvps {
 		if ( ! empty( $existing ) ) {
 			$allow_edit = Event::get_rsvp_allow_edit();
 			if ( ! $allow_edit ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'RSVP already exists.', 'eventkoi-lite' ), array( 'status' => 409 ) );
 			}
 
@@ -430,21 +464,28 @@ class Rsvps {
 				$updated_token = self::generate_checkin_token();
 			}
 
-			DB::table( 'eventkoi_rsvps' )
-				->where( 'id', $existing->id )
-				->update(
-					array(
-						'user_id'       => $user_id ? $user_id : $existing->user_id,
-						'name'          => $name,
-						'email'         => $email ? $email : $existing->email,
-						'status'        => $status,
-						'guests'        => $guests,
-						'meta'          => $meta_json,
-						'checkin_token' => $updated_token,
-						'checkin_status' => $existing->checkin_status ?? 'none',
-						'updated'       => $now,
-					)
-				);
+			try {
+				DB::table( 'eventkoi_rsvps' )
+					->where( 'id', $existing->id )
+					->update(
+						array(
+							'user_id'       => $user_id ? $user_id : $existing->user_id,
+							'name'          => $name,
+							'email'         => $email ? $email : $existing->email,
+							'status'        => $status,
+							'guests'        => $guests,
+							'meta'          => $meta_json,
+							'checkin_token' => $updated_token,
+							'checkin_status' => $existing->checkin_status ?? 'none',
+							'updated'       => $now,
+						)
+					);
+			} catch ( \Exception $e ) {
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
+				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'RSVP already exists for this email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
+			}
+
+			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 
 			self::bump_events_cache_version();
 
@@ -472,6 +513,10 @@ class Rsvps {
 			) {
 				self::send_rsvp_email( $new_email, $name, $event_id, $instance_ts, $updated_token, $guests, $party );
 			}
+			// Changing to Going is new to the owner, who only heard of those who came as Going.
+			if ( 'going' === $status && 'going' !== ( $existing->status ?? '' ) ) {
+				self::send_admin_rsvp_notification( $name, $new_email, $event_id, $instance_ts, $guests, $updated_token );
+			}
 			if ( 'going' === $status && $email_each ) {
 				self::send_guest_emails( $name, $new_email, $event_id, $instance_ts, $party, $already_sent );
 			}
@@ -485,32 +530,40 @@ class Rsvps {
 
 		$checkin_token = self::generate_checkin_token();
 
-		$inserted = DB::table( 'eventkoi_rsvps' )->insert(
-			array(
-				'event_id'      => $event_id,
-				'parent_id'     => 0,
-				'instance_ts'   => $instance_ts,
-				'user_id'       => $user_id ? $user_id : null,
-				'name'          => $name,
-				'email'         => $email,
-				'status'        => $status,
-				'guests'        => $guests,
-				'meta'          => $meta_json,
-				'checkin_token' => $checkin_token,
-				'checked_in'    => null,
-				'checked_in_count' => null,
-				'checkin_status' => 'none',
-				'created'       => $now,
-				'updated'       => $now,
-			)
-		);
+		try {
+			$inserted = DB::table( 'eventkoi_rsvps' )->insert(
+				array(
+					'event_id'      => $event_id,
+					'parent_id'     => 0,
+					'instance_ts'   => $instance_ts,
+					'user_id'       => $user_id ? $user_id : null,
+					'name'          => $name,
+					'email'         => $email,
+					'status'        => $status,
+					'guests'        => $guests,
+					'meta'          => $meta_json,
+					'checkin_token' => $checkin_token,
+					'checked_in'    => null,
+					'checked_in_count' => null,
+					'checkin_status' => 'none',
+					'created'       => $now,
+					'updated'       => $now,
+				)
+			);
+		} catch ( \Exception $e ) {
+			$inserted = false;
+		}
 
 		if ( ! $inserted ) {
+			$duplicate = false !== strpos( (string) $wpdb->last_error, 'Duplicate entry' );
+			$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
+			if ( $duplicate ) {
+				return new \WP_Error( 'eventkoi_rsvp_exists', __( 'RSVP already exists for this email.', 'eventkoi-lite' ), array( 'status' => 409 ) );
+			}
 			return new \WP_Error( 'eventkoi_rsvp_create_failed', __( 'Failed to create RSVP.', 'eventkoi-lite' ), array( 'status' => 500 ) );
 		}
 
 		// The query builder reports affected rows, not the new id.
-		global $wpdb;
 		$id = absint( $wpdb->insert_id );
 		if ( ! $id ) {
 			$created = DB::table( 'eventkoi_rsvps' )
@@ -521,6 +574,8 @@ class Rsvps {
 				->get();
 			$id      = ! empty( $created->id ) ? absint( $created->id ) : 0;
 		}
+
+		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control.
 
 		self::bump_events_cache_version();
 
@@ -539,6 +594,52 @@ class Rsvps {
 			'checkin_token' => $checkin_token,
 			'created'       => true,
 		);
+	}
+
+	/**
+	 * Whether a new RSVP is about to be turned away, so no account is made for it.
+	 *
+	 * The real checks run afterwards with the rows locked. Anything this cannot
+	 * tell for sure is left to them.
+	 *
+	 * @param int    $event_id    Event ID.
+	 * @param int    $instance_ts Instance timestamp.
+	 * @param string $email       Attendee email.
+	 * @param int    $guests      Number of guests.
+	 * @param bool   $event_wide  Whether every date shares one capacity.
+	 * @param array  $args        RSVP arguments.
+	 * @return bool
+	 */
+	private static function will_be_refused( $event_id, $instance_ts, $email, $guests, $event_wide, $args ) {
+		// Someone changing the RSVP they already hold.
+		if ( ! empty( $args['checkin_token'] ) ) {
+			return false;
+		}
+
+		$query = DB::table( 'eventkoi_rsvps' )
+			->where( 'event_id', $event_id )
+			->where( 'email', $email )
+			->where( 'parent_id', 0 );
+		if ( ! $event_wide ) {
+			$query->where( 'instance_ts', $instance_ts );
+		}
+		$existing = $query->get();
+
+		if ( ! empty( $existing ) ) {
+			return ! Event::get_rsvp_allow_edit()
+				|| ( ! empty( $args['require_owner'] ) && 'going' === ( $existing->status ?? '' ) );
+		}
+
+		$capacity = absint( Event::get_rsvp_capacity() );
+		if ( ! $capacity ) {
+			return false;
+		}
+
+		$used = $event_wide
+			? absint( self::get_summary_for_event( $event_id )['used'] ?? 0 )
+			: self::count_used_capacity( $event_id, $instance_ts );
+
+		return ( $used + 1 + $guests ) > $capacity;
 	}
 
 	/**
@@ -608,6 +709,48 @@ class Rsvps {
 		}
 
 		return null;
+	}
+
+	/**
+	 * The RSVP a check-in code belongs to, when the code was sent to change it.
+	 *
+	 * The address cannot find it: the address may be what is being changed.
+	 *
+	 * @param int    $event_id    Event ID.
+	 * @param int    $instance_ts Date of the RSVP.
+	 * @param string $token       Check-in code sent with the request.
+	 * @return object|null
+	 */
+	private static function rsvp_by_code( $event_id, $instance_ts, $token ) {
+		if ( '' === $token ) {
+			return null;
+		}
+
+		return DB::table( 'eventkoi_rsvps' )
+			->where( 'event_id', absint( $event_id ) )
+			->where( 'instance_ts', absint( $instance_ts ) )
+			->where( 'checkin_token', $token )
+			->where( 'parent_id', 0 )
+			->get();
+	}
+
+	/**
+	 * Whether someone else's RSVP to the same event already has this value.
+	 *
+	 * @param object $rsvp     RSVP being changed.
+	 * @param string $column   Column to compare: `email` or `user_id`.
+	 * @param mixed  $value    Value to look for.
+	 * @return bool
+	 */
+	private static function has_other_rsvp( $rsvp, $column, $value ) {
+		$query = DB::table( 'eventkoi_rsvps' )
+			->where( 'event_id', absint( $rsvp->event_id ) )
+			->where( 'instance_ts', absint( $rsvp->instance_ts ) )
+			->where( 'parent_id', 0 )
+			->where( 'id', absint( $rsvp->id ), '!=' )
+			->where( $column, $value );
+
+		return ! empty( $query->get() );
 	}
 
 	/**
@@ -1487,7 +1630,7 @@ class Rsvps {
 						$ids
 					)
 				);
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 				$updated = $wpdb->query( $sql );
 			}
 
@@ -1741,7 +1884,7 @@ class Rsvps {
 					)
 				);
 
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 				$wpdb->query( $sql );
 				$deleted = (int) $wpdb->rows_affected;
 			}
@@ -1829,6 +1972,7 @@ class Rsvps {
 		}
 
 		$title   = self::get_event_title( $event_id, $instance_ts );
+		/* translators: %s: Event title. */
 		$subject = sprintf( __( 'Your RSVP for %s', 'eventkoi-lite' ), $title );
 
 		$event_url = self::get_event_url( $event_id, $instance_ts );
@@ -1870,11 +2014,7 @@ class Rsvps {
 
 			$event_datetime = $is_all_day
 				? eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp, true, array( 'timezone' => $site_timezone ) )
-				: (
-					$event_end_timestamp
-						? eventkoi_date( 'datetime', $event_timestamp ) . ' — ' . eventkoi_date( 'datetime', $event_end_timestamp )
-						: eventkoi_date( 'datetime', $event_timestamp )
-				);
+				: eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp > $event_timestamp ? $event_end_timestamp : null );
 		}
 		$guest_count = absint( $guests );
 		$guest_names = array();
@@ -1927,6 +2067,7 @@ class Rsvps {
 
 		$schedule_label = $event_datetime
 			? ( $event_timezone
+				/* translators: %s: Event timezone label. */
 				? sprintf( __( 'Schedule (%s):', 'eventkoi-lite' ), $event_timezone )
 				: __( 'Schedule:', 'eventkoi-lite' )
 			)
@@ -2350,11 +2491,7 @@ class Rsvps {
 		if ( $event_timestamp ) {
 			$event_datetime = $is_all_day
 				? eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp, true, array( 'timezone' => wp_timezone() ) )
-				: (
-					$event_end_timestamp && $event_end_timestamp > $event_timestamp
-						? eventkoi_date( 'datetime', $event_timestamp ) . ' — ' . eventkoi_date( 'datetime', $event_end_timestamp )
-						: eventkoi_date( 'datetime', $event_timestamp )
-				);
+				: eventkoi_format_datetime_range( $event_timestamp, $event_end_timestamp > $event_timestamp ? $event_end_timestamp : null );
 		}
 
 		$guest_line = $guests > 0

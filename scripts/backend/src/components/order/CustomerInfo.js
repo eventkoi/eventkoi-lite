@@ -16,9 +16,9 @@ export function CustomerInfo({ order, onUpdated }) {
   ).trim();
 
   return (
-    <div className="rounded-xl border bg-white p-6">
+    <div className="rounded-2xl border bg-white shadow-sm p-6">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h2 className="text-base font-medium m-0">
+        <h2 className="text-xl tracking-tight font-medium m-0">
           {__("Customer", "eventkoi-lite")}
         </h2>
         {onUpdated && !order?.is_archived && (

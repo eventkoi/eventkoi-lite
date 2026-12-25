@@ -22,6 +22,7 @@ export function CalendarNavBar({
   calendar,
   setCalendar,
   runBeforeSave,
+  markSaved,
 }) {
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState(false);
@@ -54,6 +55,7 @@ export function CalendarNavBar({
         setSaving(false);
         if (!response.error) {
           setCalendar(response);
+          markSaved?.();
           showToast(response);
 
           if (response.update_endpoint) {
@@ -66,8 +68,11 @@ export function CalendarNavBar({
           showToastError(response.error);
         }
       })
-      .catch((error) => {
+      .catch(() => {
         setSaving(false);
+        showToastError(
+          __("Could not save the calendar. Please try again.", "eventkoi-lite")
+        );
       });
   };
 
@@ -106,7 +111,7 @@ export function CalendarNavBar({
           <DropdownMenuContent className="w-56 z-[510000]" align="end">
             <DropdownMenuItem
               disabled
-              className="opacity-60"
+              className="data-[disabled]:opacity-100 text-muted-foreground"
             >
               {__("Create duplicate calendar", "eventkoi-lite")}
               <ProBadge />

@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { useSettings } from "@/hooks/SettingsContext";
 import { toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
+import { getMenuPadding } from "@/lib/menu-padding";
 import { cn } from "@/lib/utils";
 import { __ } from "@wordpress/i18n";
 import { DateTime } from "luxon";
-import { useRef, useState, useId } from "react";
+import { useLayoutEffect, useRef, useState, useId } from "react";
 import { useClickAway } from "react-use";
 import { toLocaleTag } from "@/lib/locale-tag";
 
@@ -19,11 +20,53 @@ export function FloatingDatePicker({
   disabled = false,
   defaultMonth,
   labelId,
+  label,
 }) {
   const buttonId = useId();
   const [open, setOpen] = useState(false);
   const { settings } = useSettings();
   const ref = useRef(null);
+  const buttonRef = useRef(null);
+  const panelRef = useRef(null);
+  const [above, setAbove] = useState(false);
+  const [shift, setShift] = useState(0);
+
+  // Opens upward when the calendar does not fit below the button and moves
+  // sideways at the screen edge, like the other menus. When it fits neither
+  // above nor below, the page scrolls to show it.
+  useLayoutEffect(() => {
+    if (!open || !panelRef.current || !buttonRef.current) {
+      setAbove(false);
+      setShift(0);
+      return;
+    }
+    const height = panelRef.current.offsetHeight + 8;
+    const button = buttonRef.current.getBoundingClientRect();
+    const pad = getMenuPadding();
+    const panel = panelRef.current.getBoundingClientRect();
+    const pastRight = panel.right - (window.innerWidth - pad.right);
+    const pastLeft = pad.left - panel.left;
+    if (pastRight > 0) {
+      setShift(-pastRight);
+    } else if (pastLeft > 0) {
+      setShift(pastLeft);
+    }
+    const header = document
+      .querySelector("header.sticky")
+      ?.getBoundingClientRect();
+    const top = Math.max(pad.top, header ? header.bottom + 8 : 0);
+    if (button.bottom + height <= window.innerHeight - pad.bottom) return;
+    if (button.top - height >= top) {
+      setAbove(true);
+    } else {
+      panelRef.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [open]);
+
+  const closeAndReturn = () => {
+    setOpen(false);
+    buttonRef.current?.focus({ preventScroll: true });
+  };
 
   useClickAway(ref, () => {
     if (open) setOpen(false);
@@ -66,11 +109,30 @@ export function FloatingDatePicker({
     : null;
 
   return (
-    <div className="relative" ref={ref}>
+    <div
+      className="relative"
+      ref={ref}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          closeAndReturn();
+        }
+      }}
+      onBlur={(event) => {
+        // Moving on with Tab closes it. A month change re-renders its own
+        // arrows, which reports no new target and is not leaving.
+        if (event.relatedTarget && !ref.current?.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
       <Button
         type="button"
         variant="outline"
         id={buttonId}
+        ref={buttonRef}
+        aria-haspopup="dialog"
+        aria-expanded={open && !disabled}
         aria-labelledby={labelId ? `${labelId} ${buttonId}` : undefined}
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
@@ -82,6 +144,9 @@ export function FloatingDatePicker({
           className
         )}
       >
+        {label && !labelId ? (
+          <span className="sr-only">{`${label}: `}</span>
+        ) : null}
         {value
           ? // Localized formatted value using Luxon locale
             toWpDate(
@@ -92,12 +157,21 @@ export function FloatingDatePicker({
       </Button>
 
       {open && !disabled && (
-        <div className="absolute z-50 mt-2 rounded-md border bg-background shadow-md">
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-label={label || __("Choose a date", "eventkoi-lite")}
+          className={cn(
+            "absolute z-50 rounded-md border bg-background shadow-md scroll-mb-3",
+            above ? "bottom-full mb-2" : "mt-2"
+          )}
+          style={shift ? { transform: `translateX(${shift}px)` } : undefined}
+        >
           <CalendarPicker
             value={pickerValue}
             fallbackMonth={fallbackMonth}
             onChange={(date) => {
-              setOpen(false);
+              closeAndReturn();
 
               if (!date) {
                 // react-day-picker single mode fires onSelect(undefined)

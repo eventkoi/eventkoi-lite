@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { resolvePublicRestUrl } from "@/lib/public-api";
+import publicFetch from "@/lib/public-fetch";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
 function getInstanceTsFromDom(el) {
@@ -84,6 +84,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const [formError, setFormError] = useState(null);
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const [isRemoved, setIsRemoved] = useState(false);
   const [hasRsvp, setHasRsvp] = useState(false);
   const [checkinToken, setCheckinToken] = useState(null);
@@ -104,14 +105,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
       params.set("eventkoi_rsvp", rsvpToken);
     }
     try {
-      const res = await fetch(
-        resolvePublicRestUrl(`/rsvp/summary?${params.toString()}`),
-        {
-        headers: {
-          "X-WP-Nonce": window.eventkoi_params?.nonce || "",
-        },
-        }
-      );
+      const res = await publicFetch(`/rsvp/summary?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.message || "Unable to load RSVP data.");
@@ -193,7 +187,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
   const capacity = summary?.capacity || 0;
   const showCount = summary?.show_count !== false;
   const showRemaining = summary?.show_remaining !== false;
-  const showRemainingStat = showRemaining;
+  const showRemainingStat = showRemaining && capacity > 0;
   const showStats = showCount || showRemainingStat;
   const isEnabled = summary?.rsvp_enabled !== false;
   const eventTitle = decodeEntities(summary?.event_title || "");
@@ -309,6 +303,15 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
     setFormError(null);
     setMessage(null);
 
+    // Browsers accept "a@b", the site does not.
+    if (!isValidEmail(String(email || "").trim())) {
+      setEmailInvalid(true);
+      setFormError(__("Please enter a valid email address.", "eventkoi-lite"));
+      setSubmitting(false);
+      document.getElementById("eventkoi-rsvp-email")?.focus();
+      return;
+    }
+
     if (guestValidationError) {
       setFormError(guestValidationError);
       setSubmitting(false);
@@ -336,11 +339,10 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
           : {}),
       };
 
-      const res = await fetch(resolvePublicRestUrl("/rsvp"), {
+      const res = await publicFetch("/rsvp", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-WP-Nonce": window.eventkoi_params?.nonce || "",
         },
         body: JSON.stringify(payload),
       });
@@ -438,14 +440,14 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
     document.body?.classList?.contains("single-eventkoi_event");
 
   return (
-    <div className="eventkoi-rsvp__widget flex max-w-[450px] flex-col gap-6">
+    <div className="eventkoi-rsvp__widget flex flex-col gap-6">
       {!isEventPage && eventTitle ? (
         <div className="text-2xl font-semibold text-foreground -mb-2">
           {eventTitle}
         </div>
       ) : null}
       {showStats && (
-        <div className="rounded-2xl border border-input bg-card px-4 py-3 shadow-sm">
+        <div className="rounded-[10px] border border-border bg-card px-4 py-3">
           <div
             className={cn(
               "grid gap-4 text-center",
@@ -466,7 +468,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
               <div
                 className={cn(
                   "flex flex-col gap-1",
-                  showCount && "border-s border-input ps-4"
+                  showCount && "border-s border-border ps-4"
                 )}
               >
                 <div className="text-4xl font-semibold text-foreground tabular-nums">
@@ -583,7 +585,15 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
                 id="eventkoi-rsvp-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailInvalid) {
+                    setEmailInvalid(false);
+                    setFormError(null);
+                  }
+                }}
+                aria-invalid={emailInvalid || undefined}
+                className={emailInvalid ? "border-destructive focus-visible:ring-destructive" : undefined}
                 autoComplete="email"
                 required
               />
@@ -631,7 +641,7 @@ function RsvpWidget({ eventId, instanceTs, mountEl }) {
                       value={value}
                       required={field.required}
                       onChange={(e) => setValue(e.target.value)}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       <option value="">
                         {field.placeholder || __("Select...", "eventkoi-lite")}

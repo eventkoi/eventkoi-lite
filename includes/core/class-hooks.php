@@ -459,6 +459,11 @@ class Hooks {
 	 * @return string
 	 */
 	public static function filter_mail_from_name( $from_name ) {
+		// Another plugin's own sender name stays; only WordPress's default changes.
+		if ( '' !== (string) $from_name && 'WordPress' !== $from_name ) {
+			return $from_name;
+		}
+
 		$site_name = get_bloginfo( 'name' );
 		return $site_name ? $site_name : $from_name;
 	}
@@ -509,11 +514,11 @@ class Hooks {
 					$format = eventkoi_get_field_date_format( $field );
 
 					$results[ $key ]->formatted[ $field ] = esc_html(
-						gmdate( $format, $value )
+						wp_date( $format, absint( $value ), wp_timezone() )
 					);
 
 					$results[ $key ]->formatted[ $field . '_gmt' ] = esc_html(
-						gmdate( $format, $value, new \DateTimeZone( 'UTC' ) )
+						gmdate( $format, absint( $value ) )
 					);
 				}
 
@@ -632,6 +637,12 @@ class Hooks {
 	 */
 	public static function clear_event_query_cache() {
 		global $wpdb;
+
+		// Pro keeps a table of upcoming dates that Lite does not update. On a site
+		// that has run Pro, ask it to rebuild that table when it is back.
+		if ( false !== get_option( 'eventkoi_upcoming_index_rules' ) ) {
+			update_option( 'eventkoi_upcoming_index_needs_prev_backfill', 'yes' );
+		}
 
 		// Remove transients that match our prefix.
 		$wpdb->query(

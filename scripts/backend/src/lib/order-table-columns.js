@@ -1,3 +1,4 @@
+import { selectRowLabel } from "@/lib/select-row-label";
 import { SortButton } from "@/components/sort-button";
 import { RefundStatusIcon } from "@/components/icons/refund-status-icon";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -66,7 +67,17 @@ export const multiColumnSearch = (row, columnId, filterValue) => {
     .includes(String(filterValue || "").toLowerCase());
 };
 
+const multiColumnSearchWithEvent = (row, columnId, filterValue) =>
+  multiColumnSearch(row, columnId, filterValue) ||
+  Object.values(row.original.event_names || {})
+    .join(" ")
+    .toLowerCase()
+    .includes(String(filterValue || "").toLowerCase());
+
 export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
+  const searchFilter = includeEventColumn
+    ? multiColumnSearchWithEvent
+    : multiColumnSearch;
   const columns = [
     {
       id: "select",
@@ -87,7 +98,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label={__("Select row", "eventkoi-lite")}
+            aria-label={selectRowLabel(getOrderId(row.original))}
           />
         </div>
       ),
@@ -131,7 +142,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           </div>
         );
       },
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
   ];
@@ -168,7 +179,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           </div>
         );
       },
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     });
   }
@@ -182,7 +193,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           {row.original.ticket_holder_name || row.original.customer_name || ""}
         </div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -198,7 +209,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           </div>
         );
       },
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -214,7 +225,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           )}
         </div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -223,7 +234,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
       cell: ({ row }) => (
         <div className={cn("text-foreground")}>{row.original.quantity || 0}</div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     },
     {
@@ -234,7 +245,7 @@ export const createOrderColumns = ({ includeEventColumn = false } = {}) => {
           {formatWPtime(row.original.created_at)}
         </div>
       ),
-      filterFn: multiColumnSearch,
+      filterFn: searchFilter,
       sortingFn: "alphanumeric",
     }
   );

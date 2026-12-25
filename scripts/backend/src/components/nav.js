@@ -69,7 +69,7 @@ export function Nav({ isEvent = false, isCalendar = false }) {
         </div>
 
         {/* Desktop right links */}
-        <div className="hidden md:flex ml-auto items-center gap-2">
+        <div className="hidden md:flex ml-auto items-center lg:gap-2 whitespace-nowrap">
           <a
             href="https://eventkoi.com/docs/"
             target="_blank"
@@ -96,7 +96,11 @@ export function Nav({ isEvent = false, isCalendar = false }) {
       {/* Mobile menu content */}
       {open && (
         <div id="eventkoi-mobile-menu" className="md:hidden mt-4 space-y-4">
-          <Navbar tabs={mainTabs} ariaLabel={__("Main navigation", "eventkoi-lite")} />
+          <Navbar
+            tabs={mainTabs}
+            ariaLabel={__("Main navigation", "eventkoi-lite")}
+            onNavigate={() => setOpen(false)}
+          />
           <div className="flex flex-col gap-2 pt-4 border-t">
             <a
               href="https://eventkoi.com/docs/"

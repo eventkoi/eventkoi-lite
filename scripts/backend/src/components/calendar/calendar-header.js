@@ -10,6 +10,7 @@ export function CalendarHeader({
   calendar,
   setCalendar,
   runBeforeSave,
+  markSaved,
 }) {
   return (
     <header role="none"
@@ -28,6 +29,7 @@ export function CalendarHeader({
           calendar={calendar}
           setCalendar={setCalendar}
           runBeforeSave={runBeforeSave}
+          markSaved={markSaved}
         />
       </div>
     </header>

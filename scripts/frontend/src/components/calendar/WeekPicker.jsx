@@ -1,6 +1,11 @@
-import { endOfWeek, setMonth, startOfWeek } from "date-fns";
+import { endOfWeek, getDaysInMonth, startOfWeek } from "date-fns";
 import { useEffect, useState } from "react";
 import { Calendar } from "../ui/calendar";
+import {
+  fromPickerDate,
+  getCalendarZone,
+  toPickerDate,
+} from "@/lib/calendar-zone";
 import { toLocaleTag } from "@/lib/locale-tag";
 
 const dayLabels = {
@@ -37,22 +42,24 @@ const weekPickerFormatters = {
 
 export function WeekPicker({ calendarApi, currentDate, setCurrentDate }) {
   const { startday } = window.eventkoi_params;
-  const weekStartsOn = getWeekStartDayByName(dayLabels, startday);
+  // This calendar's own first day, which can differ from the site's.
+  const weekStartsOn =
+    calendarApi?.getOption?.("firstDay") ??
+    getWeekStartDayByName(dayLabels, startday);
+  const zone = getCalendarZone(calendarApi);
 
-  const [selectedDate, setSelectedDate] = useState(
-    currentDate ? new Date(currentDate) : new Date()
+  const [selectedDate, setSelectedDate] = useState(() =>
+    toPickerDate(currentDate || new Date(), zone)
   );
-  const [displayMonth, setDisplayMonth] = useState(
-    currentDate ? new Date(currentDate) : new Date()
-  );
+  const [displayMonth, setDisplayMonth] = useState(selectedDate);
 
   useEffect(() => {
     if (currentDate) {
-      const parsed = new Date(currentDate);
+      const parsed = toPickerDate(currentDate, zone);
       setSelectedDate(parsed);
       setDisplayMonth(parsed);
     }
-  }, [currentDate]);
+  }, [currentDate, zone]);
 
   const weekStart = startOfWeek(selectedDate, { weekStartsOn });
   const weekEnd = endOfWeek(selectedDate, { weekStartsOn });
@@ -65,27 +72,33 @@ export function WeekPicker({ calendarApi, currentDate, setCurrentDate }) {
     setSelectedDate(date);
     setDisplayMonth(date);
 
+    const target = fromPickerDate(date, zone);
     if (calendarApi) {
-      calendarApi.gotoDate(date);
+      calendarApi.gotoDate(target);
     }
     if (setCurrentDate) {
-      setCurrentDate(date);
+      setCurrentDate(target);
     }
   };
 
   const handleMonthChange = (newMonth) => {
     // Keep same day number if possible
-    const newSelected = setMonth(selectedDate, newMonth.getMonth());
+    const newSelected = new Date(
+      newMonth.getFullYear(),
+      newMonth.getMonth(),
+      Math.min(selectedDate.getDate(), getDaysInMonth(newMonth))
+    );
 
     // Update both month & selected date
     setDisplayMonth(newMonth);
     setSelectedDate(newSelected);
 
+    const target = fromPickerDate(newSelected, zone);
     if (calendarApi) {
-      calendarApi.gotoDate(newSelected);
+      calendarApi.gotoDate(target);
     }
     if (setCurrentDate) {
-      setCurrentDate(newSelected);
+      setCurrentDate(target);
     }
   };
 

@@ -37,6 +37,7 @@ class Template {
 
 		add_action( 'wp_head', array( __CLASS__, 'maybe_output_canonical_tag' ) );
 		add_action( 'wp_head', array( __CLASS__, 'maybe_output_robots_tag' ), 1 );
+		add_action( 'get_header', array( __CLASS__, 'watch_theme_header' ), PHP_INT_MAX );
 		add_action( 'wp_head', array( __CLASS__, 'maybe_output_viewport_meta' ), 0 );
 
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_block_trashed_instance' ) );
@@ -142,7 +143,8 @@ class Template {
 
 		$requested_path   = (string) wp_parse_url( (string) $requested_url, PHP_URL_PATH );
 		$has_page_segment = (bool) preg_match( '#/page/\d+/?$#', $requested_path );
-		$has_paged_query  = isset( $_GET['paged'] ) || isset( $_GET['page'] );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect guard based on URL query vars.
+		$has_paged_query = isset( $_GET['paged'] ) || isset( $_GET['page'] );
 
 		if ( $has_page_segment || $has_paged_query ) {
 			return false;
@@ -162,7 +164,7 @@ class Template {
 			'content'     => self::get_default_event_template(),
 		);
 
-		register_block_template( eventkoi_plugin_name() . '//single-eventkoi_event', apply_filters( 'eventkoi_event_template_args', $args ) );
+		self::register_template( 'single-eventkoi_event', apply_filters( 'eventkoi_event_template_args', $args ) );
 
 		// Event series template (for recurring events).
 		$series_args = array(
@@ -171,10 +173,47 @@ class Template {
 			'content'     => self::get_event_series_template(),
 		);
 
-		register_block_template(
-			eventkoi_plugin_name() . '//single-eventkoi_event-series',
-			apply_filters( 'eventkoi_event_series_template_args', $series_args )
+		self::register_template( 'single-eventkoi_event-series', apply_filters( 'eventkoi_event_series_template_args', $series_args ) );
+	}
+
+	/**
+	 * Register one of the plugin's block templates.
+	 *
+	 * WordPress 6.7 and 6.7.1 refuse template names with an underscore, which
+	 * our post type has. There the template is registered under an accepted
+	 * name first, then stored under its real one, as 6.7.2 and newer do.
+	 *
+	 * @param string $slug Template slug.
+	 * @param array  $args Template arguments.
+	 */
+	private static function register_template( $slug, $args ) {
+		$name = eventkoi_plugin_name() . '//' . $slug;
+
+		if ( version_compare( get_bloginfo( 'version' ), '6.7.2', '>=' ) ) {
+			register_block_template( $name, $args );
+			return;
+		}
+
+		$accepted = str_replace( '_', '-', $name );
+		$template = register_block_template( $accepted, $args );
+
+		if ( is_wp_error( $template ) ) {
+			return;
+		}
+
+		unregister_block_template( $accepted );
+
+		$template->slug = $slug;
+		$template->id   = get_stylesheet() . '//' . $slug;
+
+		$store = \Closure::bind(
+			static function ( $registry ) use ( $name, $template ) {
+				$registry->registered_templates[ $name ] = $template;
+			},
+			null,
+			\WP_Block_Templates_Registry::class
 		);
+		$store( \WP_Block_Templates_Registry::get_instance() );
 	}
 
 	/**
@@ -538,11 +577,42 @@ class Template {
 	}
 
 	/**
-	 * Output viewport meta tag for responsive layouts.
+	 * Output buffer level of the theme's header while it is being read, 0 when not.
+	 *
+	 * @var int
+	 */
+	private static $header_buffer = 0;
+
+	/**
+	 * Read what the theme prints between get_header() and wp_head().
+	 *
+	 * @return void
+	 */
+	public static function watch_theme_header() {
+		if ( ! self::$header_buffer && ! did_action( 'wp_head' ) && ob_start() ) {
+			self::$header_buffer = ob_get_level();
+		}
+	}
+
+	/**
+	 * Output viewport meta tag for responsive layouts, unless the theme or
+	 * WordPress has its own: ours would come later and replace its settings.
 	 *
 	 * @return void
 	 */
 	public static function maybe_output_viewport_meta() {
+		$header = '';
+		if ( self::$header_buffer && ob_get_level() === self::$header_buffer ) {
+			$header = (string) ob_get_flush();
+		}
+		self::$header_buffer = 0;
+
+		if (
+			preg_match( '/<meta\b[^>]*\bname=["\']?viewport\b/i', $header )
+			|| false !== has_action( 'wp_head', '_block_template_viewport_meta_tag' )
+		) {
+			return;
+		}
 		?>
 		<meta name="viewport" content="<?php echo esc_attr( 'width=device-width, initial-scale=1' ); ?>"/>
 		<?php
@@ -1343,6 +1413,9 @@ class Template {
 			return self::restore_protected_builder_placeholders( $content, $shortcode_placeholders );
 		}
 
+		$kept_names = array();
+		$content    = Bindings::protect_names_in_markup( $content, $kept_names );
+
 		// Beaver URL fields may auto-prefix token values as http://event_image_url.
 		// Normalize those protocol-prefixed placeholders first to avoid invalid URLs
 		// like "http://https://...".
@@ -1398,6 +1471,7 @@ class Template {
 			$content
 		);
 
+		$content = strtr( $content, $kept_names );
 		$content = self::restore_protected_builder_placeholders( $content, $class_attribute_placeholders );
 
 		return self::restore_protected_builder_placeholders( $content, $shortcode_placeholders );

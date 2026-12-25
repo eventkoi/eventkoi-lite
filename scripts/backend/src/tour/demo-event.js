@@ -18,6 +18,31 @@ async function fetchEventById(eventId) {
   }
 }
 
+/**
+ * Whether the demo event can still be opened.
+ *
+ * @param {number} eventId Demo event ID.
+ * @return {Promise<boolean>} False when it was deleted or is in the Trash.
+ */
+export async function demoEventExists(eventId) {
+  const event = eventId ? await fetchEventById(eventId) : null;
+  return !!event?.id && event.wp_status !== "trash";
+}
+
+// The demo event, unless someone changed it or it has bookings: then it is
+// their event now, and the tour makes a new one.
+async function fetchReusableDemoEventId() {
+  try {
+    const response = await apiRequest({
+      path: `${eventkoi_params.api}/onboarding/demo-event`,
+      method: "GET",
+    });
+    return Number(response?.event_id) || 0;
+  } catch (error) {
+    return 0;
+  }
+}
+
 async function persistDemoEventId(eventId) {
   if (!eventId) return;
 
@@ -31,7 +56,7 @@ async function persistDemoEventId(eventId) {
 }
 
 /**
- * Create the demo event, or reset the existing one to a fresh draft.
+ * Create the demo event, or reset an unchanged one to a fresh draft.
  *
  * @return {Promise<number>} The demo event ID.
  */
@@ -127,7 +152,7 @@ export async function ensureDemoEvent() {
       "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3988.774915409844!2d103.81382031158998!3d1.3103791616937597!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31da1a1ed7caf6ed%3A0x27edef434c3270e4!2sSingapore%20Botanic%20Gardens%20Bandstand!5e0!3m2!1sen!2ssg!4v1761213367640!5m2!1sen!2ssg",
   };
 
-  const existingId = Number(window?.eventkoi_params?.demo_event_id) || 0;
+  const existingId = await fetchReusableDemoEventId();
   const existing = existingId ? await fetchEventById(existingId) : null;
 
   if (existing?.wp_status === "trash") {

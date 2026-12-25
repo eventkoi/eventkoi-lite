@@ -271,9 +271,9 @@ export function SettingsImport() {
   const tecDone = tecResult?.imported > 0;
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 grid-cols-1 gap-8">
       <Box>
-        <div className="grid w-full">
+        <div className="grid w-full grid-cols-1">
           <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Import events", "eventkoi-lite")}</Heading>
             <p className="text-sm text-muted-foreground">
@@ -376,7 +376,7 @@ function IntegrationCard({
           {icon}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">{name}</p>
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">{name}</p>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
             {description}
           </p>
@@ -581,7 +581,7 @@ function ICSImportCard({
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">
             {__("ICS / iCal File", "eventkoi-lite")}
           </p>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -590,7 +590,7 @@ function ICSImportCard({
         </div>
       </div>
 
-      <div className="px-5 py-3 mt-auto border-t bg-muted/20 flex items-center justify-between gap-3" style={{ minHeight: 61 }}>
+      <div className="px-5 py-3 mt-auto border-t bg-muted/20 flex flex-wrap items-center justify-between gap-x-3 gap-y-1" style={{ minHeight: 61 }}>
         {!importing && !done && (
           <>
             <p className="text-xs text-muted-foreground">
@@ -617,15 +617,20 @@ function ICSImportCard({
                 result?.imported || 0,
               )}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onViewEvents}
-              className="h-8 gap-1.5 text-xs"
-            >
-              {__("View events", "eventkoi-lite")}
-              <ArrowRight aria-hidden="true" className="h-3 w-3" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onViewEvents}
+                className="h-8 gap-1.5 text-xs"
+              >
+                {__("View events", "eventkoi-lite")}
+                <ArrowRight aria-hidden="true" className="h-3 w-3" />
+              </Button>
+              <Button size="sm" variant="outline" className="h-8 text-xs px-3.5 flex-shrink-0" onClick={onUpload}>
+                {__("Upload", "eventkoi-lite")}
+              </Button>
+            </div>
           </>
         )}
       </div>
@@ -643,7 +648,7 @@ function URLImportCard({ onOpen }) {
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">
             {__("Import from URL", "eventkoi-lite")}
           </p>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">

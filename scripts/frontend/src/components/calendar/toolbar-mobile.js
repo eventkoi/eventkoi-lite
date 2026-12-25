@@ -1,14 +1,11 @@
-import { __ } from "@wordpress/i18n";
 import { CalendarHeaderPopover } from "@/components/calendar/CalendarHeaderPopover";
 import { NavControls } from "@/components/calendar/nav-controls";
 import { SearchBox } from "@/components/calendar/search-box";
 import { SubscribeButton } from "@/components/calendar/subscribe-button";
 import { TodayButton } from "@/components/calendar/today-button";
 import { ViewToggle } from "@/components/calendar/view-toggle";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { WeekPopover } from "./WeekPopover";
 
 export function ToolbarMobile(props) {
@@ -43,7 +40,6 @@ export function ToolbarMobile(props) {
     feedWebcal,
   } = props;
 
-  const [searchOpen, setSearchOpen] = useState(false);
   const inputRef = useRef(null);
   const isWeek =
     display !== "list" && (view === "timeGridWeek" || view === "week");
@@ -55,45 +51,55 @@ export function ToolbarMobile(props) {
 
   if (isEmpty) {
     return (
-      <div className="eventkoi-calendar-toolbar ek-mobile-only flex-col w-full gap-4">
-        {/* Row 1 skeletons */}
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-10 w-20 rounded-md" /> {/* Today */}
-          <Skeleton className="h-10 w-28 rounded-md" /> {/* ViewToggle */}
+      <div className="eventkoi-calendar-toolbar ek-toolbar ek-toolbar-phone flex-col w-full gap-3">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-10 w-20 rounded-md" /> {/* NavControls */}
+          <Skeleton className="h-10 flex-1 rounded-md" /> {/* Month */}
+          <Skeleton className="h-10 w-16 rounded-md" /> {/* Today */}
         </div>
-
-        {/* Row 2 skeletons */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-10 w-20 rounded-md" /> {/* NavControls */}
-            <Skeleton className="h-10 w-32 rounded-md" />{" "}
-            {/* CalendarHeaderPopover */}
-          </div>
-          <Skeleton className="h-10 w-10 rounded-md" /> {/* Search button */}
-        </div>
+        <Skeleton className="h-10 w-full rounded-md" /> {/* ViewToggle */}
+        <Skeleton className="h-10 w-full rounded-md" /> {/* Search */}
       </div>
     );
   }
 
   return (
-    <div className="eventkoi-calendar-toolbar ek-mobile-only flex-col w-full gap-4">
-      {/* Row 1: Today + toggle. Wraps so Subscribe + the three-option view
-          toggle never overflow narrow phones. */}
-      <div className="flex flex-wrap justify-between items-center gap-2">
+    <div className="eventkoi-calendar-toolbar ek-toolbar ek-toolbar-phone flex-col w-full gap-3">
+      {/* Row 1: arrows, month, Today. The month takes the spare room. */}
+      <div className="ek-toolbar-when flex items-center gap-2 min-w-0">
+        <NavControls
+          calendarApi={calendarApi}
+          currentDate={currentDate}
+          setCurrentDate={setCurrentDate}
+          timezone={timezone}
+        />
+        {isWeek ? (
+          <WeekPopover
+            calendarApi={calendarApi}
+            currentDate={currentDate}
+            setCurrentDate={setCurrentDate}
+          />
+        ) : (
+          <CalendarHeaderPopover
+            calendarApi={calendarApi}
+            currentDate={currentDate}
+            setCurrentDate={setCurrentDate}
+            timezone={timezone}
+          />
+        )}
         <TodayButton
           calendarApi={calendarApi}
           setCurrentDate={setCurrentDate}
           isTodayInRange={isTodayInRange}
         />
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <SubscribeButton feedUrl={feedUrl} feedWebcal={feedWebcal} />
-          <ViewToggle calendarApi={calendarApi} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
-        </div>
       </div>
 
-      {/* Row 2 */}
-      {searchOpen ? (
-        <div className="w-full">
+      {/* Row 2: the view switch, full width. */}
+      <ViewToggle calendarApi={calendarApi} currentDate={currentDate} setCurrentDate={setCurrentDate} timezone={timezone} view={view} setView={setView} display={display} setDisplay={setDisplay} visibleViews={visibleViews} />
+
+      {/* Row 3: search, always open, with Subscribe as an icon beside it. */}
+      <div className="flex items-center gap-2 w-full min-w-0">
+        <div className="min-w-0 flex-1">
           <SearchBox
             inputRef={inputRef}
             search={search}
@@ -112,49 +118,10 @@ export function ToolbarMobile(props) {
             searching={searching}
             onSearchScopePrev={onSearchScopePrev}
             onSearchScopeNext={onSearchScopeNext}
-            setSearchOpen={setSearchOpen}
           />
         </div>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* The week's label is the long one, it may shorten on a narrow phone. */}
-          <div className={`flex items-center gap-2${isWeek ? " min-w-0" : ""}`}>
-            <NavControls
-              calendarApi={calendarApi}
-              currentDate={currentDate}
-              setCurrentDate={setCurrentDate}
-              timezone={timezone}
-            />
-            {isWeek ? (
-              <WeekPopover
-                calendarApi={calendarApi}
-                currentDate={currentDate}
-                setCurrentDate={setCurrentDate}
-              />
-            ) : (
-              <CalendarHeaderPopover
-                calendarApi={calendarApi}
-                currentDate={currentDate}
-                setCurrentDate={setCurrentDate}
-                timezone={timezone}
-              />
-            )}
-          </div>
-
-          <Button
-            variant="outline"
-            size="icon"
-            className="eventkoi-calendar-search-button rounded shadow-sm border border-solid border-border cursor-pointer"
-            onClick={() => {
-              setSearchOpen(true);
-              setTimeout(() => inputRef.current?.focus(), 50);
-            }}
-          >
-            <Search className="w-4 h-4" aria-hidden="true" />
-            <span className="sr-only">{__("Search events", "eventkoi-lite")}</span>
-          </Button>
-        </div>
-      )}
+        <SubscribeButton feedUrl={feedUrl} feedWebcal={feedWebcal} compact />
+      </div>
     </div>
   );
 }

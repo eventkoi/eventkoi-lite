@@ -173,7 +173,7 @@ export function MultiSelect({
       </PopoverAnchor>
       <PopoverContent
         align="start"
-        className="w-[--radix-popover-trigger-width] max-h-[--radix-popover-content-available-height] p-0"
+        className="w-[--radix-popover-trigger-width] min-w-[min(280px,calc(100vw-24px))] max-h-[--radix-popover-content-available-height] p-0"
       >
         <Command>
           <CommandInput

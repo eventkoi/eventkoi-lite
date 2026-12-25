@@ -124,6 +124,8 @@ class Blocks {
 			return '';
 		}
 
+		$text_event_id = is_array( $event ) ? absint( $event['id'] ?? 0 ) : $event_id;
+
 		$value = self::get_event_field_value(
 			$field,
 			$event,
@@ -158,9 +160,11 @@ class Blocks {
 		// Prefer saved markup so block supports classes/styles carry over.
 		if ( ! empty( $block_content ) ) {
 			// Replace the first inner HTML segment with the dynamic value.
-			$rendered = preg_replace(
+			$rendered = preg_replace_callback(
 				'#>(.*?)</#s',
-				'>' . wp_kses_post( $value ) . '</',
+				static function () use ( $value ) {
+					return '>' . wp_kses_post( $value ) . '</';
+				},
 				$block_content,
 				1
 			);
@@ -174,7 +178,7 @@ class Blocks {
 				$rendered
 			);
 
-			return self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $rendered ), $seed_content );
+			return self::run_shortcodes_in_event_text( self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $rendered ), $seed_content ), $text_event_id );
 		}
 
 		$normalized_classes = array_unique(
@@ -211,7 +215,7 @@ class Blocks {
 			wp_kses_post( $value )
 		);
 
-		return self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $output ), $seed_content );
+		return self::run_shortcodes_in_event_text( self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $output ), $seed_content ), $text_event_id );
 	}
 
 	/**
@@ -621,13 +625,16 @@ JS;
 		) {
 			$output = self::maybe_render_bound_paragraph( $block, $event );
 			if ( null !== $output ) {
-				return $output;
+				return false !== strpos( $output, '[eventkoi' ) ? do_shortcode( $output ) : $output;
 			}
 		}
 
 		// Replace other text bindings.
-		$bindings     = new \EventKoi\Core\Bindings();
-		$allowed_keys = array_keys( $bindings->get_allowed_keys() );
+		$allowed_keys = array_keys( \EventKoi\Core\Bindings::get_allowed_keys() );
+
+		if ( self::shows_visitor_text( $block ) ) {
+			$block_content = self::keep_shortcodes_as_text( $block_content );
+		}
 
 		$has_eventkoi_shortcode = has_shortcode( $block_content, 'eventkoi' )
 			|| has_shortcode( $block_content, 'eventkoi_rsvp' )
@@ -635,7 +642,7 @@ JS;
 			|| has_shortcode( $block_content, 'eventkoi_checkin' )
 			|| has_shortcode( $block_content, 'eventkoi_calendar' );
 
-		if ( $has_eventkoi_shortcode ) {
+		if ( $has_eventkoi_shortcode && self::block_holds_shortcode( $block ) ) {
 			$block_content = do_shortcode( $block_content );
 		}
 
@@ -661,7 +668,10 @@ JS;
 			(string) $block_content
 		);
 
+		$kept_names = array();
 		if ( ! $has_eventkoi_shortcode && $is_event_context ) {
+			$block_content = Bindings::protect_names_in_markup( $block_content, $kept_names );
+
 			foreach ( $allowed_keys as $base_key ) {
 				$pattern = '/(?<![\w-])' . preg_quote( $base_key, '/' ) . '(_\d+)?(?![\w-])/';
 
@@ -673,6 +683,15 @@ JS;
 					$block_content
 				);
 			}
+		}
+
+		if ( ! empty( $kept_names ) ) {
+			$block_content = strtr( $block_content, $kept_names );
+		}
+
+		// Event fields named in the block's own text can hold a shortcode too.
+		if ( ! $has_eventkoi_shortcode && $is_event_context && empty( $block['innerBlocks'] ) && false !== strpos( $block_content, '[eventkoi' ) && false !== strpos( $block['innerHTML'] ?? '', 'event_' ) ) {
+			$block_content = do_shortcode( $block_content );
 		}
 
 		if ( ! empty( $divi_modules ) ) {
@@ -1181,7 +1200,7 @@ JS;
 		$start_date = ! empty( $attrs['startDate'] ) ? sanitize_text_field( $attrs['startDate'] ) : '';
 		$end_date   = ! empty( $attrs['endDate'] ) ? sanitize_text_field( $attrs['endDate'] ) : '';
 
-		$paged = isset( $_GET['ek_page'] ) ? max( 1, absint( $_GET['ek_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended.
+		$paged = isset( $_GET['ek_page'] ) ? max( 1, absint( $_GET['ek_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page number.
 
 		// Event bar (off unless the eventkoi_enable_list_bar filter turns it
 		// on and the block opts in).
@@ -2481,8 +2500,88 @@ JS;
 			return null;
 		}
 
-		/**
-		 * Render a bound paragraph if matched.
+	/**
+	 * Keep shortcodes in text a visitor typed from running.
+	 *
+	 * A search or a comment also ends up inside the blocks around it, whose own
+	 * shortcodes run. The bracket still shows as a bracket.
+	 *
+	 * @param string $html Markup.
+	 * @return string
+	 */
+	private static function keep_shortcodes_as_text( $html ) {
+		$parts = preg_split( '#(<(?:script|style)\b.*?</(?:script|style)>)#is', (string) $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $parts ) ) {
+			return (string) $html;
+		}
+
+		foreach ( $parts as $index => $part ) {
+			if ( 0 === $index % 2 ) {
+				// WordPress turns &#91; back into a bracket after running shortcodes.
+				$parts[ $index ] = preg_replace( '#\[(?=/?[a-z])#i', '&#x5B;', $part ) ?? $part;
+			}
+		}
+
+		return implode( '', $parts );
+	}
+
+	/**
+	 * Whether a block prints what visitors typed.
+	 *
+	 * @param array $block Block array.
+	 * @return bool
+	 */
+	private static function shows_visitor_text( $block ) {
+		return (bool) preg_match( '#^core/(?:search|query-title|avatar|latest-comments|comment|post-comment)#', $block['blockName'] ?? '' );
+	}
+
+	/**
+	 * Run the shortcodes an owner wrote inside an event's own text.
+	 *
+	 * An event that prints itself stops after the first round.
+	 *
+	 * @param string $html     Rendered event text.
+	 * @param int    $event_id Event the text belongs to.
+	 * @return string
+	 */
+	public static function run_shortcodes_in_event_text( $html, $event_id ) {
+		static $running = false;
+
+		if ( ! $event_id || false === strpos( (string) $html, '[eventkoi' ) ) {
+			return $html;
+		}
+
+		if ( $running ) {
+			return self::keep_shortcodes_as_text( $html );
+		}
+
+		$running = true;
+		try {
+			return do_shortcode( $html );
+		} finally {
+			$running = false;
+		}
+	}
+
+	/**
+	 * Whether the site's own content put a shortcode in this block.
+	 *
+	 * Anything else a block prints can come from a visitor and never runs.
+	 *
+	 * @param array $block Block array.
+	 * @return bool
+	 */
+	private static function block_holds_shortcode( $block ) {
+		$written_by_site = array( 'core/post-title', 'core/post-excerpt', 'core/site-title', 'core/site-tagline', 'core/term-description' );
+		if ( ! empty( $block['attrs']['metadata']['bindings'] ) || in_array( $block['blockName'] ?? '', $written_by_site, true ) ) {
+			return true;
+		}
+
+		return false !== strpos( ( $block['innerHTML'] ?? '' ) . wp_json_encode( $block['attrs'] ?? array() ), '[eventkoi' );
+	}
+
+	/**
+	 * Render a bound paragraph if matched.
 	 *
 	 * @param array $block Block array.
 	 * @param Event $event Event instance.

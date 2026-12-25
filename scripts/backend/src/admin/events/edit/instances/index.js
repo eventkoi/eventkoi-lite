@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import { __ } from "@wordpress/i18n";
 import { Box } from "@/components/box";
 import { ProLaunch } from "@/components/dashboard/pro-launch";
@@ -143,7 +144,7 @@ export function generateInstances(
         const instanceStart = DateTime.fromObject(
           {
             year: date.getFullYear?.() ?? date.year,
-            month: date.getMonth?.() + 1 ?? date.month,
+            month: date.getMonth ? date.getMonth() + 1 : date.month,
             day: date.getDate?.() ?? date.day,
             hour: startHour,
             minute: startMinute,
@@ -270,7 +271,7 @@ export function generateInstances(
         const instanceStart = DateTime.fromObject(
           {
             year: date.getFullYear?.() ?? date.year,
-            month: date.getMonth?.() + 1 ?? date.month,
+            month: date.getMonth ? date.getMonth() + 1 : date.month,
             day: date.getDate?.() ?? date.day,
             hour: startHour,
             minute: startMinute,
@@ -412,7 +413,12 @@ export function EventEditInstances() {
 
   return (
     <>
-      <ProLaunch className="mb-8" source="event-instances" />
+      <ProLaunch
+        headline={__("Upgrade to access recurring events", "eventkoi-lite")}
+        minimal
+        className="mb-8"
+        source="event-instances"
+      />
       <div className="flex flex-col w-full gap-8">
         <Box container>
           <Panel className="flex gap-2 p-0">
@@ -437,7 +443,7 @@ export function EventEditInstances() {
             </div>
           </Panel>
 
-          <div className="pointer-events-none opacity-60">
+          <div ref={makeInert} className="pointer-events-none opacity-60">
             <EventInstancesTable
               instances={instances}
               isLoading={false}

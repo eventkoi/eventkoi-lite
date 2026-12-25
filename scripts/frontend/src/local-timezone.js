@@ -252,8 +252,28 @@ function formatDailyRange(startISO, endISO, tz) {
   return `${toWpDate(startLocal, dateFmt)} — ${toWpDate(endLocal, dateFmt)}, ${times}`;
 }
 
+// Single pieces of a date (its time, its month) carry their own format.
+function rewriteDateParts() {
+  const zone = getDisplayZone();
+
+  document.querySelectorAll(".ek-datetime-part").forEach((node) => {
+    const format = node.getAttribute("data-ek-format");
+    const [start, end] = ["data-start", "data-end"].map((name) => {
+      const dt = parseWithZone(node.getAttribute(name), "UTC");
+      return dt?.isValid ? dt.setZone(zone).setLocale(localeToUse) : null;
+    });
+    if (!format || !start) return;
+
+    const write = (dt) => localizeMeridiem(toWpDate(dt, wpToLuxonFormat(format)), format);
+    const text = write(start);
+    const endText = end ? write(end) : text;
+    node.textContent = endText === text ? text : `${text} — ${endText}`;
+  });
+}
+
 function rewriteEventDates() {
   if (!shouldAutoDetect && !hasDisplayZoneOverride()) return;
+  rewriteDateParts();
   const nodes = document.querySelectorAll(".ek-datetime");
 
   nodes.forEach((node) => {
@@ -346,4 +366,40 @@ function rewriteEventDates() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", rewriteEventDates);
+// Rows added later (load more, infinite scroll, paging without a reload) come
+// from the server in the site's time, so they get the visitor's time as well.
+function watchForNewDates() {
+  if (!shouldAutoDetect && !hasDisplayZoneOverride()) return;
+
+  const selector = ".ek-datetime, .ek-datetime-part, .ek-timezone";
+  let queued = false;
+
+  new MutationObserver((mutations) => {
+    const hasNewDates = mutations.some(
+      (mutation) =>
+        mutation.type === "attributes" ||
+        Array.from(mutation.addedNodes).some(
+          (node) =>
+            node.nodeType === 1 &&
+            (node.matches(selector) || node.querySelector(selector))
+        )
+    );
+    if (!hasNewDates || queued) return;
+
+    queued = true;
+    window.requestAnimationFrame(() => {
+      queued = false;
+      rewriteEventDates();
+    });
+  }).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-start", "data-end"],
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  rewriteEventDates();
+  watchForNewDates();
+});

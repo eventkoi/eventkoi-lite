@@ -538,13 +538,13 @@ class Event {
 			$args = array(
 				'post_type'   => 'eventkoi_event',
 				'post_status' => $status,
-				'post_title'  => $title,
+				'post_title'  => wp_slash( $title ),
 				'post_name'   => $slug ? $slug : sanitize_title( $title ),
 				'post_author' => get_current_user_id(),
 			);
 
 			if ( null !== $excerpt ) {
-				$args['post_excerpt'] = $excerpt;
+				$args['post_excerpt'] = wp_slash( $excerpt );
 			}
 
 			$last_id        = wp_insert_post( $args );
@@ -565,7 +565,7 @@ class Event {
 
 		$args = array(
 			'ID'          => $id,
-			'post_title'  => $title,
+			'post_title'  => wp_slash( $title ),
 			'post_status' => $status,
 		);
 
@@ -576,7 +576,7 @@ class Event {
 		// Only written when the payload carries it, so saves from screens that
 		// never load the field cannot blank an existing excerpt.
 		if ( null !== $excerpt ) {
-			$args['post_excerpt'] = $excerpt;
+			$args['post_excerpt'] = wp_slash( $excerpt );
 		}
 
 		$last_id        = wp_update_post( $args );
@@ -592,6 +592,93 @@ class Event {
 			),
 			self::get_meta(),
 		);
+	}
+
+	/**
+	 * Overall start and end of an event whose dates come from a list of days.
+	 * These are worked out from the dates themselves, because the start and end
+	 * sent with a save are the ones from before the edit.
+	 *
+	 * @return array{start:string,end:string}|null Null when the event has no such dates.
+	 */
+	private static function get_overall_dates() {
+		// Made with EventKoi Pro. This edition does not change its dates.
+		if ( 'recurring' === self::get_date_type() ) {
+			return null;
+		}
+
+		if ( 'continuous' === get_post_meta( self::$event_id, 'standard_type', true ) ) {
+			return null;
+		}
+
+		// The days can be listed in any order.
+		$starts = array();
+		$ends   = array();
+		foreach ( self::get_event_days() as $day ) {
+			$start = is_array( $day ) ? self::normalize_utc_datetime_iso_string( $day['start_date'] ?? '' ) : '';
+			if ( '' !== $start ) {
+				$starts[] = $start;
+				$ends[]   = self::normalize_utc_datetime_iso_string( $day['end_date'] ?? '' );
+			}
+		}
+
+		// Between several days, one without an end lasts until its own start.
+		if ( array_filter( $ends ) ) {
+			$ends = array_map( static fn( $end, $start ) => '' !== $end ? $end : $start, $ends, $starts );
+		}
+
+		return $starts ? array(
+			'start' => min( $starts ),
+			'end'   => max( $ends ),
+		) : null;
+	}
+
+	/**
+	 * Store the overall start and end of an event saved before they followed its dates.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return void
+	 */
+	public static function repair_overall_dates( $event_id ) {
+		$previous_event    = self::$event;
+		$previous_event_id = self::$event_id;
+
+		new self( $event_id );
+		self::store_overall_dates( $event_id );
+
+		self::$event    = $previous_event;
+		self::$event_id = $previous_event_id;
+	}
+
+	/**
+	 * Write the overall start and end worked out from the current event's dates.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return void
+	 */
+	private static function store_overall_dates( $event_id ) {
+		$dates = self::get_overall_dates();
+		if ( null === $dates ) {
+			return;
+		}
+
+		self::migrate_rsvp_instance_timestamps(
+			self::get_overall_start_migration(
+				(int) get_post_meta( $event_id, 'start_timestamp', true ),
+				(int) strtotime( $dates['start'] ),
+				self::get_event_days()
+			)
+		);
+
+		foreach ( array( 'start', 'end' ) as $edge ) {
+			if ( '' === $dates[ $edge ] ) {
+				delete_post_meta( $event_id, $edge . '_date' );
+				delete_post_meta( $event_id, $edge . '_timestamp' );
+				continue;
+			}
+			update_post_meta( $event_id, $edge . '_date', $dates[ $edge ] );
+			update_post_meta( $event_id, $edge . '_timestamp', strtotime( $dates[ $edge ] ) );
+		}
 	}
 
 	/**
@@ -612,8 +699,10 @@ class Event {
 		// Default ON for new events to match the editor's default toggle.
 		$timezone_display = array_key_exists( 'timezone_display', $meta ) ? self::normalize_boolean_meta( $meta['timezone_display'] ) : true;
 		$tbc              = array_key_exists( 'tbc', $meta ) ? self::normalize_boolean_meta( $meta['tbc'] ) : false;
+		// Browsers offer some zones by their older name (Asia/Calcutta,
+		// Europe/Kiev), so those count as valid.
 		$event_timezone = isset( $meta['event_timezone'] ) ? sanitize_text_field( (string) $meta['event_timezone'] ) : '';
-		if ( '' !== $event_timezone && ! in_array( $event_timezone, timezone_identifiers_list(), true ) ) {
+		if ( '' !== $event_timezone && ! in_array( $event_timezone, timezone_identifiers_list( \DateTimeZone::ALL_WITH_BC ), true ) ) {
 			$event_timezone = '';
 		}
 		$tbc_note         = ! empty( $meta['tbc_note'] ) ? esc_attr( $meta['tbc_note'] ) : '';
@@ -642,7 +731,7 @@ class Event {
 			$event_days       = ! empty( $meta['event_days'] ) ? $meta['event_days'] : array();
 			$all_day_timezone = self::get_all_day_storage_timezone( $event_days );
 			$event_days       = self::prepare_event_days_for_storage( $event_days );
-			$locations        = ! empty( $meta['locations'] ) ? $meta['locations'] : array();
+			$locations        = ! empty( $meta['locations'] ) ? self::clean_location_links( $meta['locations'] ) : array();
 			$primary_location = self::get_primary_location_from_locations( $locations );
 			if ( is_array( $primary_location ) ) {
 				$location = $primary_location;
@@ -652,6 +741,22 @@ class Event {
 		? array_values( array_filter( $meta['recurrence_rules'], 'is_array' ) )
 		: array();
 		$recurrence_rules = self::prepare_recurrence_rules_for_storage( $recurrence_rules );
+
+		// A recurring event was made with EventKoi Pro. This edition cannot edit
+		// its dates, so saving it here keeps the dates and the repeat rule as
+		// they are stored.
+		if ( self::$event_id && 'recurring' === get_post_meta( self::$event_id, 'date_type', true ) ) {
+			$stored_rules     = get_post_meta( self::$event_id, 'recurrence_rules', true );
+			$stored_days      = get_post_meta( self::$event_id, 'event_days', true );
+			$stored_standard  = (string) get_post_meta( self::$event_id, 'standard_type', true );
+			$date_type        = 'recurring';
+			$recurrence_rules = is_array( $stored_rules ) ? $stored_rules : array();
+			$event_days       = is_array( $stored_days ) ? $stored_days : array();
+			$standard_type    = '' !== $stored_standard ? $stored_standard : 'selected';
+			$all_day_timezone = '';
+			$start_date       = (string) get_post_meta( self::$event_id, 'start_date', true );
+			$end_date         = (string) get_post_meta( self::$event_id, 'end_date', true );
+		}
 		$stored_attendance_mode      = get_post_meta( self::$event_id, 'attendance_mode', true );
 		$attendance_mode             = isset( $meta['attendance_mode'] )
 			? sanitize_text_field( $meta['attendance_mode'] )
@@ -681,15 +786,15 @@ class Event {
 		} else {
 			update_post_meta( self::$event_id, 'event_timezone', $event_timezone );
 		}
-		update_post_meta( self::$event_id, 'tbc_note', (string) $tbc_note );
+		update_post_meta( self::$event_id, 'tbc_note', wp_slash( (string) $tbc_note ) );
 		update_post_meta( self::$event_id, 'price_from_amount', $price_from_amount );
 		update_post_meta( self::$event_id, 'price_from_url', $price_from_url );
-		update_post_meta( self::$event_id, 'price_from_details', $price_from_details );
+		update_post_meta( self::$event_id, 'price_from_details', wp_slash( $price_from_details ) );
 		update_post_meta( self::$event_id, 'type', (string) $type );
-		update_post_meta( self::$event_id, 'location', (array) $location );
-		update_post_meta( self::$event_id, 'address1', (string) $address1 );
-		update_post_meta( self::$event_id, 'address2', (string) $address2 );
-		update_post_meta( self::$event_id, 'address3', (string) $address3 );
+		update_post_meta( self::$event_id, 'location', wp_slash( (array) $location ) );
+		update_post_meta( self::$event_id, 'address1', wp_slash( (string) $address1 ) );
+		update_post_meta( self::$event_id, 'address2', wp_slash( (string) $address2 ) );
+		update_post_meta( self::$event_id, 'address3', wp_slash( (string) $address3 ) );
 		update_post_meta( self::$event_id, 'latitude', (string) $latitude );
 		update_post_meta( self::$event_id, 'longitude', (string) $longitude );
 		update_post_meta( self::$event_id, 'embed_gmap', $embed_gmap ? 1 : 0 );
@@ -698,17 +803,18 @@ class Event {
 		// A description built in the block editor is copied from its blocks
 		// when they are saved, so the copy held by this screen never replaces it.
 		if ( ! Block_Description::is_active( self::$event_id ) ) {
-			update_post_meta( self::$event_id, 'description', $description );
+			update_post_meta( self::$event_id, 'description', wp_slash( $description ) );
 		}
 		update_post_meta( self::$event_id, 'image', (string) $image );
 		update_post_meta( self::$event_id, 'image_id', $image_id );
 		// Read before anything below overwrites it: an occurrence that moves has
 		// to be paired with where it moved to, or per-instance overrides end up
 		// stranded on a date that no longer exists (helpdesk T9R4IMAW).
+		$previous_event_days    = array_filter( (array) get_post_meta( self::$event_id, 'event_days', true ) );
 		$instance_ts_migrations = self::get_instance_ts_migrations(
 			(string) get_post_meta( self::$event_id, 'date_type', true ),
 			(string) get_post_meta( self::$event_id, 'standard_type', true ),
-			(array) get_post_meta( self::$event_id, 'event_days', true ),
+			$previous_event_days,
 			(array) get_post_meta( self::$event_id, 'recurrence_rules', true ),
 			(string) get_post_meta( self::$event_id, 'timezone', true ),
 			(string) $date_type,
@@ -719,14 +825,14 @@ class Event {
 		);
 
 		update_post_meta( self::$event_id, 'date_type', (string) $date_type );
-		update_post_meta( self::$event_id, 'event_days', (array) $event_days );
-		update_post_meta( self::$event_id, 'locations', (array) $locations );
+		update_post_meta( self::$event_id, 'event_days', wp_slash( (array) $event_days ) );
+		update_post_meta( self::$event_id, 'locations', wp_slash( (array) $locations ) );
 		update_post_meta( self::$event_id, 'standard_type', (string) $standard_type );
 		// Absent key keeps the historical per-day behaviour (grandfathering); the
 		// editor sends true for new events via the new-event template default.
 		$event_single_package = array_key_exists( 'event_single_package', $meta ) ? self::normalize_boolean_meta( $meta['event_single_package'] ) : false;
 		update_post_meta( self::$event_id, 'event_single_package', $event_single_package ? 1 : 0 );
-		update_post_meta( self::$event_id, 'recurrence_rules', $recurrence_rules );
+		update_post_meta( self::$event_id, 'recurrence_rules', wp_slash( $recurrence_rules ) );
 		update_post_meta( self::$event_id, 'rsvp_enabled', $rsvp_enabled ? 1 : 0 );
 		update_post_meta( self::$event_id, 'rsvp_capacity', $rsvp_capacity );
 		update_post_meta( self::$event_id, 'rsvp_show_count', $rsvp_show_count ? 1 : 0 );
@@ -772,9 +878,9 @@ class Event {
 		update_post_meta( self::$event_id, 'tickets_show_sold_out', $tickets_show_sold_out ? 1 : 0 );
 		update_post_meta( self::$event_id, 'tickets_show_upcoming', $tickets_show_upcoming ? 1 : 0 );
 		update_post_meta( self::$event_id, 'tickets_show_ended', $tickets_show_ended ? 1 : 0 );
-		update_post_meta( self::$event_id, 'tickets_terms_conditions', $tickets_terms_conditions );
+		update_post_meta( self::$event_id, 'tickets_terms_conditions', wp_slash( $tickets_terms_conditions ) );
 		update_post_meta( self::$event_id, 'tickets_terms_conditions_required', $tickets_terms_required ? 1 : 0 );
-		update_post_meta( self::$event_id, 'tickets_agreements', $tickets_agreements );
+		update_post_meta( self::$event_id, 'tickets_agreements', wp_slash( $tickets_agreements ) );
 		update_post_meta( self::$event_id, 'tickets_event_capacity', $tickets_event_capacity );
 		update_post_meta( self::$event_id, 'tickets_display_mode', $tickets_display_mode );
 		update_post_meta( self::$event_id, 'tickets_attendee_details', $tickets_attendee_details );
@@ -825,19 +931,29 @@ class Event {
 			delete_post_meta( self::$event_id, '_eventkoi_picked_thumbnail_id' );
 		}
 
+		$old_start_ts  = (int) get_post_meta( self::$event_id, 'start_timestamp', true );
+		$overall_dates = self::get_overall_dates();
+		if ( null !== $overall_dates ) {
+			$start_date = $overall_dates['start'];
+			$end_date   = $overall_dates['end'];
+		}
+
 		if ( $start_date ) {
 			$start_utc_ts = strtotime( $start_date );
-			$old_start_ts = (int) get_post_meta( self::$event_id, 'start_timestamp', true );
 
 			update_post_meta( self::$event_id, 'start_date', $start_date );
 			update_post_meta( self::$event_id, 'start_timestamp', $start_utc_ts );
-
-			self::migrate_rsvp_instance_ts( $old_start_ts, (int) $start_utc_ts );
 		} else {
 			delete_post_meta( self::$event_id, 'start_date' );
 			delete_post_meta( self::$event_id, 'start_timestamp' );
 		}
 
+		self::migrate_rsvp_instance_timestamps(
+			self::merge_instance_ts_migrations(
+				self::get_overall_start_migration( $old_start_ts, $start_date ? (int) strtotime( $start_date ) : 0, (array) $previous_event_days ),
+				$instance_ts_migrations
+			)
+		);
 		self::migrate_recurrence_override_timestamps( $instance_ts_migrations );
 
 		if ( $end_date ) {
@@ -1083,7 +1199,7 @@ class Event {
 	public static function get_event_timezone() {
 		$timezone = (string) get_post_meta( self::$event_id, 'event_timezone', true );
 
-		if ( '' === $timezone || ! in_array( $timezone, timezone_identifiers_list(), true ) ) {
+		if ( '' === $timezone || ! in_array( $timezone, timezone_identifiers_list( \DateTimeZone::ALL_WITH_BC ), true ) ) {
 			return '';
 		}
 
@@ -1114,7 +1230,8 @@ class Event {
 			$event_days = array();
 		}
 
-		$event_days = self::prepare_event_days_all_day_dates( $event_days );
+		$event_days = self::prepare_event_days_all_day_dates( self::blank_unreadable_dates( $event_days ) );
+		$event_days = self::match_range_dates( $event_days );
 
 		/**
 		 * Filter the retrieved event days.
@@ -1124,6 +1241,57 @@ class Event {
 		 * @param \WP_Post $event      Event post object.
 		 */
 		return apply_filters( 'eventkoi_get_event_days', $event_days, self::$event_id, self::$event );
+	}
+
+	/**
+	 * Parse a stored UTC datetime or ISO string into a timestamp.
+	 *
+	 * @param mixed $datetime Stored datetime.
+	 * @return int Unix timestamp, or 0 when invalid.
+	 */
+	protected static function parse_stored_datetime_timestamp( $datetime ) {
+		$datetime = trim( (string) $datetime );
+		if ( '' === $datetime ) {
+			return 0;
+		}
+
+		$timestamp = preg_match( '/(?:Z|[+-]\d{2}:?\d{2})$/', $datetime )
+			? strtotime( $datetime )
+			: strtotime( $datetime . ' UTC' );
+
+		return false === $timestamp ? 0 : (int) $timestamp;
+	}
+
+	/**
+	 * A timed date range is stored twice: as the event's own start and end, and
+	 * as its one listed day. The editor used to leave the old start in the listed
+	 * day, so the event's own dates, which the event page shows, win.
+	 *
+	 * @param array $event_days Event days array.
+	 * @return array
+	 */
+	private static function match_range_dates( array $event_days ) {
+		if ( 1 !== count( $event_days ) || 'standard' !== self::get_date_type()
+			|| 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true )
+		) {
+			return $event_days;
+		}
+
+		$index = array_key_first( $event_days );
+		$day   = $event_days[ $index ];
+		if ( ! is_array( $day ) || self::normalize_boolean_meta( $day['all_day'] ?? false ) || empty( $day['start_date'] ) ) {
+			return $event_days;
+		}
+
+		foreach ( array( 'start_date', 'end_date' ) as $key ) {
+			$own    = get_post_meta( self::$event_id, $key, true );
+			$own_ts = is_scalar( $own ) ? self::parse_stored_datetime_timestamp( $own ) : 0;
+			if ( $own_ts > 0 && self::parse_stored_datetime_timestamp( $day[ $key ] ?? '' ) !== $own_ts ) {
+				$event_days[ $index ][ $key ] = gmdate( 'Y-m-d\TH:i:s\Z', $own_ts );
+			}
+		}
+
+		return $event_days;
 	}
 
 	/**
@@ -1593,6 +1761,8 @@ class Event {
 		if ( empty( $rules ) || ! is_array( $rules ) ) {
 			$rules = array();
 		}
+
+		$rules = self::blank_unreadable_dates( $rules );
 
 		return apply_filters( 'eventkoi_get_event_recurrence_rules', $rules, self::$event_id, self::$event );
 	}
@@ -2540,15 +2710,21 @@ class Event {
 	 * @return string
 	 */
 	public static function get_modified_date( $gmt = true ) {
-		$date = '';
+		$date     = '';
+		$modified = self::$event->post_modified_gmt ?? '';
 
-		if ( ! empty( self::$event->post_modified_gmt ) && strtotime( self::$event->post_modified_gmt ) > 0 ) {
+		// WordPress leaves the UTC date empty on a post first saved as pending.
+		if ( ( ! $modified || '0000-00-00 00:00:00' === $modified ) && ! empty( self::$event->post_modified ) ) {
+			$modified = get_gmt_from_date( self::$event->post_modified );
+		}
+
+		if ( $modified && strtotime( $modified ) > 0 ) {
 			if ( $gmt ) {
 				// Return as ISO 8601 UTC with Z suffix.
-				$date = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( self::$event->post_modified_gmt ) );
+				$date = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $modified ) );
 			} else {
 				// Convert GMT to site timezone and return as local ISO 8601.
-				$local = get_date_from_gmt( self::$event->post_modified_gmt, 'Y-m-d H:i:s' );
+				$local = get_date_from_gmt( $modified, 'Y-m-d H:i:s' );
 				$date  = date_i18n( 'Y-m-d\TH:i:s', strtotime( $local ) );
 			}
 		}
@@ -3415,7 +3591,8 @@ class Event {
 	 */
 	public static function get_tickets_show_remaining() {
 		$value = get_post_meta( self::$event_id, 'tickets_show_remaining', true );
-		if ( ! metadata_exists( 'post', self::$event_id, 'tickets_show_remaining' ) && ( '' === $value || null === $value ) ) {
+		// An event that is not saved yet has no ID, and its meta reads as false.
+		if ( ! metadata_exists( 'post', self::$event_id, 'tickets_show_remaining' ) && ( '' === $value || null === $value || false === $value ) ) {
 			return true;
 		}
 
@@ -3690,6 +3867,38 @@ class Event {
 		} catch ( \Exception $e ) {
 			return '';
 		}
+	}
+
+	/**
+	 * Treat stored values that cannot be read as not set, so one damaged event
+	 * never stops a page from loading. Readable values are returned as stored.
+	 *
+	 * @param array $rows Event days or recurrence rules.
+	 * @return array
+	 */
+	private static function blank_unreadable_dates( $rows ) {
+		foreach ( $rows as $key => $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			foreach ( array( 'start_date', 'end_date', 'ends_on' ) as $field ) {
+				if ( ! empty( $row[ $field ] ) && ( ! is_scalar( $row[ $field ] ) || false === strtotime( (string) $row[ $field ] ) ) ) {
+					$rows[ $key ][ $field ] = '';
+				}
+			}
+			foreach ( array( 'frequency', 'ends', 'month_day_rule' ) as $field ) {
+				if ( isset( $row[ $field ] ) && ! is_scalar( $row[ $field ] ) ) {
+					$rows[ $key ][ $field ] = '';
+				}
+			}
+			foreach ( array( 'weekdays', 'months' ) as $field ) {
+				if ( isset( $row[ $field ] ) && is_array( $row[ $field ] ) && array_filter( $row[ $field ], 'is_array' ) ) {
+					$rows[ $key ][ $field ] = array_values( array_filter( $row[ $field ], 'is_scalar' ) );
+				}
+			}
+		}
+
+		return $rows;
 	}
 
 	/**
@@ -4152,7 +4361,7 @@ class Event {
 	 */
 	public static function restore_event( $event_id = 0 ) {
 
-		wp_untrash_post( $event_id );
+		Events::untrash( $event_id );
 
 		$result = array(
 			'event'   => self::get_event( $event_id ),
@@ -4203,12 +4412,23 @@ class Event {
 			$args['post_excerpt'] = $meta['excerpt'];
 		}
 
-		$last_id        = wp_insert_post( $args );
+		// So does a description built in the block editor.
+		$has_blocks = Block_Description::is_active( self::$event_id );
+		if ( $has_blocks ) {
+			$args['post_content'] = wp_slash( get_post_field( 'post_content', self::$event_id, 'raw' ) );
+		}
+
+		$last_id = wp_insert_post( $args );
+		if ( $has_blocks && $last_id ) {
+			update_post_meta( $last_id, Block_Description::META, '1' );
+		}
+
+		wp_update_post( array( 'ID' => $last_id ) );
+
+		// Saving renders the blocks, which can point these at another event.
 		$event          = get_post( $last_id );
 		self::$event    = $event;
 		self::$event_id = ! empty( $event->ID ) ? $event->ID : 0;
-
-		wp_update_post( array( 'ID' => $last_id ) );
 
 		self::update_meta( $meta );
 
@@ -5050,7 +5270,7 @@ class Event {
 			);
 		}
 
-		return '<div class="eventkoi-front"><div class="eventkoi-price-from"><div class="eventkoi-tickets__widget w-full max-w-[450px] rounded-[10px] border p-6" style="background-color:#f3f3f3;border-color:#dcdcdc"><div class="flex flex-col gap-6">'
+		return '<div class="eventkoi-front"><div class="eventkoi-price-from"><div class="eventkoi-tickets__widget w-full rounded-[10px] border p-6" style="background-color:#f3f3f3;border-color:#dcdcdc"><div class="flex flex-col gap-6">'
 			. implode( '', $parts )
 			. '</div></div></div></div>';
 	}
@@ -5461,6 +5681,67 @@ class Event {
 	}
 
 	/**
+	 * Whether dates on this page can be shown in another timezone than the
+	 * event's own: the visitor's, or one picked in the page address.
+	 *
+	 * @return bool
+	 */
+	private static function can_change_display_timezone() {
+		$settings = get_option( 'eventkoi_settings', array() );
+
+		if ( is_array( $settings ) && rest_sanitize_boolean( $settings['auto_detect_timezone'] ?? false ) ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Frontend display preference only.
+		return isset( $_GET['tz'] ) && '' !== trim( sanitize_text_field( wp_unslash( $_GET['tz'] ) ) );
+	}
+
+	/**
+	 * Mark a date or time text so the page can show it in the visitor's
+	 * timezone, the way the full date and time already does.
+	 *
+	 * @param string   $text     Text in the event's own timezone.
+	 * @param int      $start_ts Start timestamp.
+	 * @param int|null $end_ts   End timestamp, only when the text shows an end.
+	 * @param string   $format   PHP date format of each side of the text.
+	 * @return string
+	 */
+	public static function mark_for_display_timezone( $text, $start_ts, $end_ts, $format ) {
+		if ( '' === (string) $text || empty( $start_ts ) || ! self::can_change_display_timezone() ) {
+			return $text;
+		}
+
+		return sprintf(
+			'<span class="ek-datetime-part" data-start="%1$s"%2$s data-ek-format="%3$s">%4$s</span>',
+			esc_attr( gmdate( 'Y-m-d\TH:i:s\Z', (int) $start_ts ) ),
+			empty( $end_ts ) ? '' : ' data-end="' . esc_attr( gmdate( 'Y-m-d\TH:i:s\Z', (int) $end_ts ) ) . '"',
+			esc_attr( $format ),
+			$text
+		);
+	}
+
+	/**
+	 * Mark a dates-only text. An all-day event keeps its own days everywhere.
+	 *
+	 * @param string   $text       Text in the event's own timezone.
+	 * @param int      $start_ts   Start timestamp.
+	 * @param int|null $end_ts     End timestamp.
+	 * @param bool     $is_all_day Whether the event is all-day.
+	 * @return string
+	 */
+	private static function mark_dates( $text, $start_ts, $end_ts, $is_all_day ) {
+		if ( $is_all_day ) {
+			return $text;
+		}
+
+		$format = eventkoi_resolved_date_format();
+		$one    = wp_date( $format, (int) $start_ts, self::get_display_timezone() ) === $text;
+
+		return self::mark_for_display_timezone( $text, $start_ts, $one ? null : $end_ts, $format );
+	}
+
+	/**
 	 * Rendered event date (date only — no times, regardless of all_day).
 	 *
 	 * Use as the `event_date` dynamic token / block binding when you only want
@@ -5490,19 +5771,21 @@ class Event {
 				}
 
 				$output = eventkoi_format_datetime_range( $instance_ts, $end_ts, true, $args );
-
-				return apply_filters(
+				$shown  = apply_filters(
 					'eventkoi_rendered_event_date',
 					$output,
 					self::$event_id,
 					self::$event
 				);
+
+				return $shown === $output ? self::mark_dates( $output, $instance_ts, $end_ts, ! empty( $instance_context['all_day'] ) ) : $shown;
 			}
 		}
 
 		$listed_days = self::get_listed_event_days();
 		if ( count( $listed_days ) > 1 ) {
-			$lines = array();
+			$lines  = array();
+			$marked = array();
 			foreach ( $listed_days as $day ) {
 				$start_ts = strtotime( $day['start_date'] );
 				$end_ts   = ! empty( $day['end_date'] ) ? strtotime( $day['end_date'] ) : null;
@@ -5510,17 +5793,24 @@ class Event {
 					? array( 'timezone' => self::get_all_day_datetime_timezone( self::get_timezone(), $day ) )
 					: array( 'timezone' => self::get_display_timezone() );
 
-				$lines[] = eventkoi_format_datetime_range( $start_ts, $end_ts && $end_ts >= $start_ts ? $end_ts : null, true, $args );
+				$end_ts   = $end_ts && $end_ts >= $start_ts ? $end_ts : null;
+				$line     = eventkoi_format_datetime_range( $start_ts, $end_ts, true, $args );
+				$lines[]  = $line;
+				$marked[] = self::mark_dates( $line, $start_ts, $end_ts, ! empty( $day['all_day'] ) );
 			}
 
 			// The Show all dates switch lists the dates on one line, comma
 			// separated; without it each date keeps its own line.
-			return apply_filters(
+			$separator = self::has_display_option( 'all_dates' ) ? ', ' : '<br>';
+			$output    = implode( $separator, $lines );
+			$shown     = apply_filters(
 				'eventkoi_rendered_event_date',
-				implode( self::has_display_option( 'all_dates' ) ? ', ' : '<br>', $lines ),
+				$output,
 				self::$event_id,
 				self::$event
 			);
+
+			return $shown === $output ? implode( $separator, $marked ) : $shown;
 		}
 
 		$first = self::get_first_instance();
@@ -5543,13 +5833,14 @@ class Event {
 		}
 
 		$output = eventkoi_format_datetime_range( $start_ts, $end_ts, true, $args );
-
-		return apply_filters(
+		$shown  = apply_filters(
 			'eventkoi_rendered_event_date',
 			$output,
 			self::$event_id,
 			self::$event
 		);
+
+		return $shown === $output ? self::mark_dates( $output, $start_ts, $end_ts, ! empty( $first['all_day'] ) ) : $shown;
 	}
 
 	/**
@@ -5581,12 +5872,14 @@ class Event {
 					? $start_str . ' — ' . wp_date( $time_format, $end_ts, $timezone )
 					: $start_str;
 
-				return apply_filters(
+				$shown = apply_filters(
 					'eventkoi_rendered_event_time',
 					$output,
 					self::$event_id,
 					self::$event
 				);
+
+				return $shown === $output ? self::mark_for_display_timezone( $output, $instance_ts, $same_day ? $end_ts : null, $time_format ) : $shown;
 			}
 		}
 
@@ -5595,12 +5888,15 @@ class Event {
 			$start_str = wp_date( $time_format, $daily_span[0], $timezone );
 			$end_str   = wp_date( $time_format, $daily_span[1], $timezone );
 
-			return apply_filters(
+			$output    = $start_str === $end_str ? $start_str : $start_str . ' — ' . $end_str;
+			$shown     = apply_filters(
 				'eventkoi_rendered_event_time',
-				$start_str === $end_str ? $start_str : $start_str . ' — ' . $end_str,
+				$output,
 				self::$event_id,
 				self::$event
 			);
+
+			return $shown === $output ? self::mark_for_display_timezone( $output, $daily_span[0], $daily_span[1], $time_format ) : $shown;
 		}
 
 		// Dates sharing a time show it once; different times are each listed.
@@ -5608,15 +5904,25 @@ class Event {
 		$rows        = count( $listed_days ) > 1 ? $listed_days : array( self::get_first_instance() );
 		$lines       = array();
 		foreach ( $rows as $row ) {
-			$lines[] = self::format_day_time_range( $row, $time_format, $timezone );
+			$line = self::format_day_time_range( $row, $time_format, $timezone );
+			if ( '' === $line || isset( $lines[ $line ] ) ) {
+				continue;
+			}
+
+			$start_ts       = strtotime( $row['start_date'] );
+			$has_end        = wp_date( $time_format, $start_ts, $timezone ) !== $line;
+			$lines[ $line ] = self::mark_for_display_timezone( $line, $start_ts, $has_end ? strtotime( $row['end_date'] ) : null, $time_format );
 		}
 
-		return apply_filters(
+		$output = implode( '<br>', array_map( 'strval', array_keys( $lines ) ) );
+		$shown  = apply_filters(
 			'eventkoi_rendered_event_time',
-			implode( '<br>', array_unique( array_filter( $lines ) ) ),
+			$output,
 			self::$event_id,
 			self::$event
 		);
+
+		return $shown === $output ? implode( '<br>', $lines ) : $shown;
 	}
 
 	/**
@@ -5767,13 +6073,17 @@ class Event {
 	 * Wrap datetime markup with data attributes for client-side timezone conversion.
 	 *
 	 * @param string $line Rendered HTML string.
-	 * @param int    $start_ts Start timestamp.
+	 * @param int|string $start_ts Start timestamp, empty when the date cannot be read.
 	 * @param int    $end_ts End timestamp.
 	 * @param string $timezone Timezone string.
 	 * @param bool   $is_all_day Whether the event is all-day.
 	 * @return string
 	 */
 	protected static function wrap_datetime_with_data( $line, $start_ts, $end_ts, $timezone, $is_all_day = false ) {
+		if ( ! is_numeric( $start_ts ) ) {
+			return $line;
+		}
+
 		$start_dt = new \DateTime( '@' . $start_ts );
 		$start_dt->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$start_iso = $start_dt->format( \DateTime::ATOM );
@@ -5856,6 +6166,25 @@ class Event {
 		}
 
 		return self::get_display_timezone();
+	}
+
+	/**
+	 * Empty the links of location rows that are not web addresses, such as "javascript:".
+	 *
+	 * @param mixed $locations Location rows.
+	 * @return array
+	 */
+	public static function clean_location_links( $locations ) {
+		$locations = is_array( $locations ) ? $locations : array();
+		foreach ( $locations as $index => $row ) {
+			foreach ( array( 'gmap_link', 'virtual_url' ) as $key ) {
+				if ( is_array( $row ) && ! empty( $row[ $key ] ) && ( ! is_string( $row[ $key ] ) || '' === esc_url_raw( $row[ $key ] ) ) ) {
+					$locations[ $index ][ $key ] = '';
+				}
+			}
+		}
+
+		return $locations;
 	}
 
 	/**
@@ -6356,6 +6685,7 @@ class Event {
 			return array(
 				'timestamp' => $start_ts,
 				'timezone'  => $timezone,
+				'all_day'   => is_array( $context ) && ! empty( $context['all_day'] ),
 			);
 		}
 
@@ -6376,7 +6706,24 @@ class Event {
 		return array(
 			'timestamp' => (int) $timestamp,
 			'timezone'  => $timezone,
+			'all_day'   => ! empty( $first['all_day'] ),
 		);
+	}
+
+	/**
+	 * Mark one piece of a date, such as the month or the start time.
+	 *
+	 * @param string     $text    Text in the event's own timezone.
+	 * @param array|null $context Timestamp the text was made from.
+	 * @param string     $format  PHP date format of the text.
+	 * @return string
+	 */
+	private static function mark_start_part( $text, $context, $format ) {
+		if ( ! $context || ! empty( $context['all_day'] ) ) {
+			return $text;
+		}
+
+		return self::mark_for_display_timezone( $text, $context['timestamp'], null, $format );
 	}
 
 	/**
@@ -6387,7 +6734,8 @@ class Event {
 	public static function rendered_date_year() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'Y', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_year', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_year', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'Y' ) : $shown;
 	}
 
 	/**
@@ -6398,7 +6746,8 @@ class Event {
 	public static function rendered_date_month() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'F', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_month', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_month', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'F' ) : $shown;
 	}
 
 	/**
@@ -6409,7 +6758,8 @@ class Event {
 	public static function rendered_date_month_short() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'M', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_month_short', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_month_short', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'M' ) : $shown;
 	}
 
 	/**
@@ -6420,7 +6770,8 @@ class Event {
 	public static function rendered_date_day() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'j', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_day', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_day', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'j' ) : $shown;
 	}
 
 	/**
@@ -6431,7 +6782,8 @@ class Event {
 	public static function rendered_date_day_name() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? wp_date( 'l', $context['timestamp'], $context['timezone'] ) : '';
-		return apply_filters( 'eventkoi_rendered_event_date_day_name', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_date_day_name', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, 'l' ) : $shown;
 	}
 
 	/**
@@ -6457,7 +6809,8 @@ class Event {
 	public static function rendered_start_date() {
 		$context = self::get_effective_start_date_context();
 		$out     = $context ? esc_html( wp_date( eventkoi_resolved_date_format(), $context['timestamp'], $context['timezone'] ) ) : '';
-		return apply_filters( 'eventkoi_rendered_event_start_date', $out, self::$event_id, self::$event );
+		$shown   = apply_filters( 'eventkoi_rendered_event_start_date', $out, self::$event_id, self::$event );
+		return $shown === $out ? self::mark_start_part( $out, $context, eventkoi_resolved_date_format() ) : $shown;
 	}
 
 	/**
@@ -6577,81 +6930,13 @@ class Event {
 	}
 
 	/**
-	 * The upcoming dates of a recurring event, as the series block template
-	 * lists them.
+	 * The dates of a recurring event. Series are part of Pro, and the event query
+	 * here cannot narrow itself to one series: it listed every event instead.
 	 *
-	 * Renders the same event query loop the block template carries, so page
-	 * builders show the identical list (upcoming first, paginated) without a
-	 * loop widget of their own. Empty for anything but a recurring event.
-	 *
-	 * @return string Rendered list, or an empty string.
+	 * @return string Always empty, unless filtered.
 	 */
 	public static function rendered_series_dates() {
-		if ( 'recurring' !== self::get_date_type() ) {
-			return '';
-		}
-
-		$parent_id = absint( self::get_id() );
-		if ( $parent_id <= 0 ) {
-			return '';
-		}
-
-		$query = array(
-			'perPage'     => 6,
-			'pages'       => 0,
-			'offset'      => 0,
-			'postType'    => 'eventkoi_event',
-			'order'       => 'asc',
-			'orderBy'     => 'start_date',
-			'author'      => '',
-			'search'      => '',
-			'sticky'      => '',
-			'inherit'     => false,
-			'eventkoiSig' => '|||1|1|0|asc|start_date|6|1',
-		);
-
-		$attributes = array(
-			'queryId'               => 197,
-			'query'                 => $query,
-			'namespace'             => 'eventkoi/event-query-loop',
-			'includeInstances'      => true,
-			'showInstancesForEvent' => true,
-			'instanceParentId'      => $parent_id,
-			'className'             => 'eventkoi-query-loop',
-			'listLayoutStyle'       => 'image-left',
-		);
-
-		$markup = '<!-- wp:query ' . wp_json_encode( $attributes ) . ' -->'
-			. '<div class="wp-block-query eventkoi-query-loop"><!-- wp:post-template {"layout":{"type":"default"}} -->'
-			. '<!-- wp:eventkoi/event-query-item -->'
-			. '<!-- wp:group {"className":"eventkoi-event-loop-card","layout":{"type":"default"}} -->'
-			. '<div class="wp-block-group eventkoi-event-loop-card"><!-- wp:columns -->'
-			. '<div class="wp-block-columns"><!-- wp:column {"width":"30%"} -->'
-			. '<div class="wp-block-column" style="flex-basis:30%"><!-- wp:post-featured-image {"className":"eventkoi-event-image-default"} /--></div>'
-			. '<!-- /wp:column -->'
-			. '<!-- wp:column {"width":"70%"} -->'
-			. '<div class="wp-block-column" style="flex-basis:70%"><!-- wp:eventkoi/event-data {"className":"ek-event-title-default"} /-->'
-			. '<!-- wp:eventkoi/event-data {"field":"timeline","className":"ek-event-timeline-default"} /-->'
-			. '<!-- wp:eventkoi/event-data {"field":"excerpt"} /-->'
-			. '<!-- wp:eventkoi/event-data {"field":"location","className":"ek-event-location-default"} /--></div>'
-			. '<!-- /wp:column --></div>'
-			. '<!-- /wp:columns --></div>'
-			. '<!-- /wp:group -->'
-			. '<!-- /wp:eventkoi/event-query-item -->'
-			. '<!-- /wp:post-template -->'
-			. '<!-- wp:query-pagination {"paginationArrow":"arrow","layout":{"type":"flex","justifyContent":"space-between"}} -->'
-			. '<!-- wp:query-pagination-previous /-->'
-			. '<!-- wp:query-pagination-numbers /-->'
-			. '<!-- wp:query-pagination-next /-->'
-			. '<!-- /wp:query-pagination -->'
-			. '<!-- wp:query-no-results -->'
-			. '<!-- wp:paragraph {"placeholder":"No events found."} --><p></p><!-- /wp:paragraph -->'
-			. '<!-- /wp:query-no-results --></div>'
-			. '<!-- /wp:query -->';
-
-		$output = do_blocks( Template::add_min_gaps( Template::mark_series_cards( Template::space_out_blocks( $markup ) ) ) );
-
-		return apply_filters( 'eventkoi_rendered_event_series_dates', $output, self::$event_id, self::$event );
+		return apply_filters( 'eventkoi_rendered_event_series_dates', '', self::$event_id, self::$event );
 	}
 
 	/**
@@ -7179,6 +7464,12 @@ class Event {
 				continue;
 			}
 
+			// The new time is a day that was already listed, so this row was
+			// deleted, not moved, and its bookings must not join the other day.
+			if ( in_array( $new_ts, $old_starts, true ) ) {
+				continue;
+			}
+
 			$migrations[ $old_ts ] = $new_ts;
 		}
 
@@ -7479,36 +7770,89 @@ class Event {
 	}
 
 	/**
-	 * When a non-recurring event's start_timestamp changes, re-key existing
-	 * RSVP rows from the old instance_ts to the new one so the attendee list
-	 * does not appear empty after a date edit (PROD-449).
+	 * Where bookings tied to the event's overall start go when that start changes.
 	 *
-	 * @param int $old_ts Previous start_timestamp.
-	 * @param int $new_ts New start_timestamp.
+	 * @param int   $old_ts   Previous start_timestamp.
+	 * @param int   $new_ts   New start_timestamp.
+	 * @param array $old_days Previous event_days rows.
+	 * @return array<int,int> Old timestamp => new timestamp.
 	 */
-	private static function migrate_rsvp_instance_ts( $old_ts, $new_ts ) {
+	private static function get_overall_start_migration( $old_ts, $new_ts, array $old_days ) {
 		$old_ts = (int) $old_ts;
 		$new_ts = (int) $new_ts;
 
-		if ( ! self::$event_id || $old_ts <= 0 || $new_ts <= 0 || $old_ts === $new_ts ) {
-			return;
+		// Without a stored start, guests were kept on the first listed day.
+		if ( $old_ts <= 0 && 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true ) ) {
+			$first  = reset( $old_days );
+			$old_ts = is_array( $first ) && ! empty( $first['start_date'] ) ? (int) strtotime( (string) $first['start_date'] ) : 0;
+		}
+
+		if ( $old_ts <= 0 || $new_ts <= 0 || $old_ts === $new_ts ) {
+			return array();
 		}
 
 		if ( 'recurring' === self::get_date_type() ) {
-			return;
+			return array();
 		}
 
+		// Lite keeps one guest list per event, on its start, so the list follows the
+		// start. Only EventKoi Pro books separate days, and those bookings stay put.
+		if ( 'continuous' !== get_post_meta( self::$event_id, 'standard_type', true ) && ! self::is_package()
+			&& self::has_rsvps_on_other_days( $old_ts, self::get_event_day_start_timestamps( $old_days ) )
+		) {
+			return array();
+		}
+
+		return array( $old_ts => $new_ts );
+	}
+
+	/**
+	 * Whether guests booked a listed day other than the event's start.
+	 *
+	 * @param int   $start_ts Start of the event.
+	 * @param int[] $days     Starts of the listed days.
+	 * @return bool
+	 */
+	private static function has_rsvps_on_other_days( $start_ts, array $days ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$booked = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT instance_ts FROM {$wpdb->prefix}eventkoi_rsvps WHERE event_id = %d AND instance_ts <> %d",
+				(int) self::$event_id,
+				(int) $start_ts
+			)
+		);
+
+		return (bool) array_intersect( array_map( 'intval', $booked ), $days );
+	}
+
+	/**
+	 * Keep RSVPs attached when the dates they belong to move.
+	 *
+	 * @param array<int,int> $migrations Old timestamp => new timestamp.
+	 * @return void
+	 */
+	private static function migrate_rsvp_instance_timestamps( array $migrations ) {
 		global $wpdb;
 		$table = $wpdb->prefix . 'eventkoi_rsvps';
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$table,
-			array( 'instance_ts' => $new_ts ),
-			array(
-				'event_id'    => (int) self::$event_id,
-				'instance_ts' => $old_ts,
-			),
-			array( '%d' ),
-			array( '%d', '%d' )
-		);
+
+		// Far above any real epoch second, and well inside BIGINT UNSIGNED.
+		$parking = 1000000000000000;
+
+		foreach ( array( 'park', 'land', 'restore' ) as $pass ) {
+			foreach ( $migrations as $old_ts => $new_ts ) {
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$wpdb->prepare(
+						"UPDATE IGNORE {$table} SET instance_ts = %d WHERE event_id = %d AND instance_ts = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						'park' === $pass ? $parking + $old_ts : ( 'land' === $pass ? $new_ts : $old_ts ),
+						(int) self::$event_id,
+						'park' === $pass ? $old_ts : $parking + $old_ts
+					)
+				);
+			}
+		}
 	}
+
 }

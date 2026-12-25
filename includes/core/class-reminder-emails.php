@@ -183,15 +183,19 @@ class Reminder_Emails {
 							continue;
 						}
 
+						// Saved before each email, so a run the server cuts short
+						// never mails the same people again. A failed send stays
+						// logged too: retrying every hour would only hammer a
+						// broken mailer.
+						$log[ $key ][] = $hash;
+						$changed       = false;
+						update_post_meta( $event_id, self::SENT_META, self::prune_log( $log, $now ) );
+						set_transient( self::LOCK_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS );
+
 						$attendee['start_ts'] = $start_ts;
 						if ( Ticket_Emails::send_reminder( $attendee ) ) {
 							++$sent;
 						}
-
-						// A failed send is logged too: retrying every hour
-						// would only hammer a broken mailer.
-						$log[ $key ][] = $hash;
-						$changed       = true;
 					}
 				}
 
@@ -366,8 +370,17 @@ class Reminder_Emails {
 		new Event( $event_id );
 		$date_type = Event::get_date_type();
 
+		// Its date is still to be confirmed.
+		if ( Event::get_tbc() ) {
+			return 0;
+		}
+
 		if ( 'recurring' === $date_type ) {
 			if ( ! $instance_ts ) {
+				return 0;
+			}
+
+			if ( method_exists( Event::class, 'get_deleted_dates' ) && isset( Event::get_deleted_dates( $event_id )[ $instance_ts ] ) ) {
 				return 0;
 			}
 
@@ -375,14 +388,61 @@ class Reminder_Emails {
 				? Event::get_recurring_instance_context( $instance_ts )
 				: null;
 
+			// Not one of the event's dates any more: there is nothing to remind of.
+			// A series pass is sold against the series start instead.
+			if ( ! is_array( $context ) && method_exists( Event::class, 'get_series_pass_instance_ts' ) && Event::get_series_pass_instance_ts() !== $instance_ts ) {
+				return 0;
+			}
+
 			return is_array( $context ) && ! empty( $context['start_ts'] ) ? absint( $context['start_ts'] ) : $instance_ts;
 		}
 
 		if ( 'selected' === Event::get_standard_type() && $instance_ts ) {
-			return $instance_ts;
+			return self::selected_start( $instance_ts );
 		}
 
 		return absint( get_post_meta( $event_id, 'start_timestamp', true ) );
+	}
+
+	/**
+	 * Start of the selected date a place was booked for.
+	 *
+	 * @param int $instance_ts Booked start.
+	 * @return int Its start now, or 0 when that date was removed.
+	 */
+	private static function selected_start( $instance_ts ) {
+		$starts = array();
+		foreach ( (array) Event::get_event_days() as $day ) {
+			$raw = is_array( $day ) ? trim( (string) ( $day['start_date'] ?? '' ) ) : '';
+			if ( '' === $raw ) {
+				continue;
+			}
+
+			$start = is_numeric( $raw ) ? (int) $raw : self::utc_to_ts( $raw );
+			if ( $start > 0 ) {
+				$starts[] = $start;
+			}
+		}
+
+		// Dates that cannot be read say nothing about what was removed.
+		if ( ! $starts ) {
+			return $instance_ts;
+		}
+
+		foreach ( $starts as $start ) {
+			if ( abs( $start - $instance_ts ) <= 1 ) {
+				return $instance_ts;
+			}
+		}
+
+		// Same day, another time: the date is still on.
+		foreach ( $starts as $start ) {
+			if ( wp_date( 'Y-m-d', $start ) === wp_date( 'Y-m-d', $instance_ts ) ) {
+				return $start;
+			}
+		}
+
+		return 0;
 	}
 
 	/**
@@ -397,7 +457,7 @@ class Reminder_Emails {
 			return 0;
 		}
 
-		$ts = strtotime( $value . ' UTC' );
+		$ts = strtotime( preg_match( '/(?:Z|[+-]\d{2}:?\d{2})$/', $value ) ? $value : $value . ' UTC' );
 
 		return $ts ? (int) $ts : 0;
 	}

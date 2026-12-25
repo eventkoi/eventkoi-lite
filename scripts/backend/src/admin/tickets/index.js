@@ -5,10 +5,10 @@ import { Wrapper } from "@/components/wrapper";
 
 export function Tickets() {
   // Match standalone ticket order routes.
-  const isStandaloneOrder =
-    useMatch("/tickets/orders/:id") ||
-    useMatch("/tickets/orders/add") ||
-    useMatch("/tickets/orders/:id/refund");
+  const viewMatch = useMatch("/tickets/orders/:id");
+  const addMatch = useMatch("/tickets/orders/add");
+  const refundMatch = useMatch("/tickets/orders/:id/refund");
+  const isStandaloneOrder = viewMatch || addMatch || refundMatch;
 
   if (isStandaloneOrder) {
     return <Outlet />;

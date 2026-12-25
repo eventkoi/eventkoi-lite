@@ -23,6 +23,11 @@ defined( 'ABSPATH' ) || exit;
  * Handles REST API routes for individual calendars.
  */
 class Calendar {
+	/**
+	 * Most events a visitor gets from one list request, and by ID.
+	 */
+	const VISITOR_MAX_PER_PAGE = 100;
+	const VISITOR_MAX_INCLUDE  = 250;
 
 	/**
 	 * Register calendar-related REST API routes.
@@ -160,6 +165,7 @@ class Calendar {
 		$date_end              = '';
 		$calendar_window_start = '';
 		$calendar_window_end   = '';
+		$calendar_timezone     = wp_timezone();
 
 		if ( 'list' === $display ) {
 			$order   = strtolower( sanitize_key( (string) $request->get_param( 'order' ) ) );
@@ -396,6 +402,12 @@ class Calendar {
 		$per_page = $request->get_param( 'per_page' );
 		$per_page = isset( $per_page ) ? absint( $per_page ) : 10;
 
+		// Anyone can call this, and the work grows with every event asked for.
+		$limited = ! current_user_can( 'edit_posts' );
+		if ( $limited && ( ! $per_page || $per_page > self::VISITOR_MAX_PER_PAGE ) ) {
+			$per_page = self::VISITOR_MAX_PER_PAGE;
+		}
+
 		$page = $request->get_param( 'page' );
 		$page = isset( $page ) ? absint( $page ) : 1;
 
@@ -448,6 +460,9 @@ class Calendar {
 		 */
 		if ( ! empty( $include_param ) ) {
 			$include_ids = array_filter( array_map( 'absint', explode( ',', $include_param ) ) );
+			if ( $limited ) {
+				$include_ids = array_slice( array_unique( $include_ids ), 0, self::VISITOR_MAX_INCLUDE );
+			}
 
 			if ( empty( $include_ids ) ) {
 				return new \WP_Error(

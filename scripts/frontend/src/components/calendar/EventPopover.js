@@ -27,7 +27,12 @@ import {
   WhatsappIcon,
   XIcon,
 } from "@/icons";
-import { normalizeTimeZone, toWpDate, wpToLuxonFormat } from "@/lib/date-utils";
+import {
+  normalizeTimeZone,
+  resolveWpTimeFormat,
+  toWpDate,
+  wpToLuxonFormat,
+} from "@/lib/date-utils";
 import {
   Calendar,
   CheckCheck,
@@ -50,8 +55,7 @@ function formatTime(iso, tz = "utc", locale, timeFormatPref) {
     locale || toLocaleTag(window.eventkoi_params?.locale) || "en";
 
   const pref = timeFormatPref || window.eventkoi_params?.time_format || "12";
-  const wpTimeFormatRaw =
-    window.eventkoi_params?.time_format_string || (pref === "24" ? "H:i" : "g:i a");
+  const wpTimeFormatRaw = resolveWpTimeFormat(pref);
   const luxonTimeFormat = wpToLuxonFormat(wpTimeFormatRaw);
 
   const dt = DateTime.fromISO(iso, {
@@ -336,10 +340,12 @@ const getEventPageUrl = (event, timezone = "UTC") => {
 
 export function EventPopover({
   event,
+  container,
   anchor,
   onClose,
   ignoreNextOutsideClick,
   timezone = "UTC",
+  timeFormat = window.eventkoi_params?.time_format || "12",
   descriptionSource = "excerpt",
 }) {
   // Same order as event lists: the excerpt, then the description.
@@ -374,12 +380,29 @@ export function EventPopover({
     }
   };
 
+  // The popover sits at the end of the page. Tabbing out of it goes on from
+  // the event that opened it, not from whatever comes after the calendar.
+  const handleTabOut = (e) => {
+    if (e.key !== "Tab" || shareOpen || calendarMenuOpen) return;
+    if (!popoverRef.current?.contains(e.target)) return;
+
+    const stops = [
+      ...popoverRef.current.querySelectorAll("a[href], button, [tabindex]"),
+    ].filter((el) => el.tabIndex >= 0 && !el.disabled && el.offsetParent);
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (!edge || e.target !== edge) return;
+
+    // Going back stops on the event itself; going on, the browser moves to the
+    // stop after it.
+    if (e.shiftKey) e.preventDefault();
+    closeAndReturnFocus();
+  };
+
   // Keep the popover inside the calendar container: a chip in the grid's
   // last row (next month's trailing days included) used to push the popover
   // past the bottom edge, off the visible area (wp.org report).
   useLayoutEffect(() => {
     const el = popoverRef.current;
-    const container = document.querySelector(".fc");
 
     if (!el || !container || !fixedAnchor) {
       return;
@@ -422,7 +445,7 @@ export function EventPopover({
     observer?.observe(el);
 
     return () => observer?.disconnect();
-  }, [fixedAnchor, event]);
+  }, [fixedAnchor, event, container]);
 
   const popoverPos = clampedPos || fixedAnchor;
 
@@ -431,7 +454,6 @@ export function EventPopover({
   const formattedDate = (() => {
     const tz = normalizeTimeZone(timezone);
     const locale = toLocaleTag(window.eventkoi_params?.locale) || "en";
-    const timeFormat = window.eventkoi_params?.time_format || "12";
 
     const isContinuous =
       event.date_type === "standard" && event.standard_type === "continuous";
@@ -604,7 +626,6 @@ export function EventPopover({
 
   if (!event || !fixedAnchor) return null;
 
-  const calendarContainer = document.querySelector(".fc");
   const eventPageUrl = getEventPageUrl(event, timezone);
 
   return createPortal(
@@ -619,6 +640,7 @@ export function EventPopover({
           left: `${popoverPos.x}px`,
           top: `${popoverPos.y}px`,
         }}
+        onKeyDown={handleTabOut}
         onMouseDown={(e) => {
           if (e.target.closest("[data-event-popover]")) {
             e.stopPropagation();
@@ -913,6 +935,6 @@ export function EventPopover({
         </DialogContent>
       </Dialog>
     </>,
-    calendarContainer || getEventkoiPortalContainer() || document.body
+    container || getEventkoiPortalContainer() || document.body
   );
 }

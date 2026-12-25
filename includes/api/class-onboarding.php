@@ -56,6 +56,11 @@ class Onboarding {
 	const UPDATED_META = 'eventkoi_tour_updated';
 
 	/**
+	 * Site option: what the demo event looked like when the tour made it.
+	 */
+	const DEMO_STATE_OPTION = 'eventkoi_demo_event_state';
+
+	/**
 	 * Number of steps in the tour.
 	 */
 	const LAST_STEP = 14;
@@ -107,6 +112,16 @@ class Onboarding {
 				)
 			);
 		}
+
+		register_rest_route(
+			EVENTKOI_API,
+			'/onboarding/demo-event',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( self::class, 'get_reusable_demo_event' ),
+				'permission_callback' => array( self::class, 'permission_check' ),
+			)
+		);
 	}
 
 	/**
@@ -442,8 +457,10 @@ class Onboarding {
 
 		if ( $event_id > 0 ) {
 			update_option( 'eventkoi_demo_event_id', $event_id );
+			update_option( self::DEMO_STATE_OPTION, self::get_event_state( $event_id ), false );
 		} else {
 			delete_option( 'eventkoi_demo_event_id' );
+			delete_option( self::DEMO_STATE_OPTION );
 		}
 
 		return rest_ensure_response(
@@ -452,5 +469,113 @@ class Onboarding {
 				'event_id' => $event_id,
 			)
 		);
+	}
+
+	/**
+	 * The demo event the tour may reset, or 0 to make a new one.
+	 *
+	 * People turn the demo event into their own, so it is only reused while it is
+	 * exactly as the tour made it and nobody has booked.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function get_reusable_demo_event() {
+		$event_id = absint( get_option( 'eventkoi_demo_event_id', 0 ) );
+		$state    = (string) get_option( self::DEMO_STATE_OPTION, '' );
+
+		$reusable = $event_id > 0
+			&& '' !== $state
+			&& in_array( get_post_status( $event_id ), array( 'draft', 'publish', 'trash' ), true )
+			&& hash_equals( $state, self::get_event_state( $event_id ) )
+			&& ! self::has_bookings( $event_id );
+
+		return rest_ensure_response( array( 'event_id' => $reusable ? $event_id : 0 ) );
+	}
+
+	/**
+	 * Fingerprint of everything an admin can change on an event.
+	 *
+	 * Empty and default values are left out: publishing the event untouched saves
+	 * more of them, and that is not a change.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return string Empty when it is not an event.
+	 */
+	private static function get_event_state( $event_id ) {
+		$post = get_post( $event_id );
+		if ( ! ( $post instanceof \WP_Post ) || 'eventkoi_event' !== $post->post_type ) {
+			return '';
+		}
+
+		$fields = array();
+		foreach ( get_post_meta( $event_id ) as $key => $values ) {
+			$key = (string) $key;
+			// Other plugins and WordPress keep their own notes in hidden fields. The
+			// address fields only mirror the location.
+			if ( ( '_' === $key[0] && 0 !== strpos( $key, '_eventkoi_' ) ) || in_array( $key, array( 'address1', 'address2', 'address3' ), true ) ) {
+				continue;
+			}
+			$fields[ $key ] = array_map( 'maybe_unserialize', $values );
+		}
+
+		foreach ( get_object_taxonomies( $post ) as $taxonomy ) {
+			$terms = wp_get_object_terms( $event_id, $taxonomy, array( 'fields' => 'ids' ) );
+			if ( ! is_wp_error( $terms ) ) {
+				sort( $terms );
+				$fields[ 'terms:' . $taxonomy ] = $terms;
+			}
+		}
+
+		$fields['post'] = array(
+			$post->post_title,
+			$post->post_content,
+			$post->post_excerpt,
+			preg_replace( '/__trashed(-\d+)?$/', '', $post->post_name ),
+			$post->post_password,
+			(int) get_post_thumbnail_id( $post ),
+		);
+
+		return md5( (string) wp_json_encode( self::without_defaults( $fields ) ) );
+	}
+
+	/**
+	 * Remove empty and default values at every level, in a fixed order.
+	 *
+	 * @param array $values Values.
+	 * @return array
+	 */
+	private static function without_defaults( $values ) {
+		$kept = array();
+		foreach ( $values as $key => $value ) {
+			if ( is_object( $value ) ) {
+				$value = (array) $value;
+			}
+			$value = is_array( $value ) ? self::without_defaults( $value ) : (string) $value;
+			if ( ! in_array( $value, array( array(), '', '0', 'default' ), true ) ) {
+				$kept[ $key ] = $value;
+			}
+		}
+		ksort( $kept );
+
+		return $kept;
+	}
+
+	/**
+	 * Whether an event has RSVPs, orders or ticket types.
+	 *
+	 * @param int $event_id Event ID.
+	 * @return bool
+	 */
+	private static function has_bookings( $event_id ) {
+		global $wpdb;
+
+		foreach ( array( 'eventkoi_rsvps', 'eventkoi_ticket_orders', 'eventkoi_tickets' ) as $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Has to be the current state.
+			if ( $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE event_id = %d LIMIT 1', $wpdb->prefix . $table, $event_id ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

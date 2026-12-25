@@ -33,11 +33,14 @@ addFilter(
 			}
 
 			// Only run inside our EventKoi Query Loop variation.
+			// The block name never changes for a mounted block, so the hook order is stable.
+			// eslint-disable-next-line react-hooks/rules-of-hooks
 			const inQuery = useSelect(
 				() => isInEventKoiQuery(props.clientId),
 				[props.clientId]
 			);
 
+			// eslint-disable-next-line react-hooks/rules-of-hooks
 			const { event } = useContext(EventContext);
 
 			if (!inQuery || !event) {

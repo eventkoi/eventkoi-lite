@@ -331,12 +331,12 @@ function ImagePreviewOverlay({ imageUrl, eventTitle, openMediaLibrary, deleteIma
         className="w-full h-auto rounded-2xl object-cover transition duration-300 group-hover:opacity-80"
         onError={onError}
       />
-      <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl">
-        <div className="flex flex-col sm:flex-row gap-3">
+      <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 rounded-2xl [@media(hover:none)]:items-end [@media(hover:none)]:justify-end [@media(hover:none)]:bg-transparent [@media(hover:none)]:p-3 [@media(hover:none)]:opacity-100">
+        <div className="flex flex-col sm:flex-row gap-3 [@media(hover:none)]:flex-row">
           <Button
             variant="secondary"
             size="sm"
-            className="bg-white/20 text-white hover:bg-white/30"
+            className="bg-white/20 text-white hover:bg-white/30 [@media(hover:none)]:bg-black/70"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -349,7 +349,7 @@ function ImagePreviewOverlay({ imageUrl, eventTitle, openMediaLibrary, deleteIma
           <Button
             variant="destructive"
             size="sm"
-            className="bg-red-500/80 hover:bg-red-600 text-white"
+            className="bg-red-500/80 hover:bg-red-600 text-white [@media(hover:none)]:bg-red-600"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();

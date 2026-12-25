@@ -14,7 +14,7 @@ export function OrderSkeleton() {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         <div className="md:col-span-2 flex flex-col space-y-6 flex-1">
-          <div className="rounded-xl border bg-white p-6 flex-1 flex flex-col justify-between space-y-4">
+          <div className="rounded-2xl border bg-white shadow-sm p-6 flex-1 flex flex-col justify-between space-y-4">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />
@@ -25,12 +25,12 @@ export function OrderSkeleton() {
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
-            <div className="rounded-xl border bg-white p-6 flex flex-col flex-1 space-y-4">
+            <div className="rounded-2xl border bg-white shadow-sm p-6 flex flex-col flex-1 space-y-4">
               <Skeleton className="h-5 w-28 rounded" />
               <Skeleton className="h-4 w-3/4 rounded" />
               <Skeleton className="h-4 w-40 rounded" />
             </div>
-            <div className="rounded-xl border bg-white p-6 flex flex-col flex-1 space-y-4">
+            <div className="rounded-2xl border bg-white shadow-sm p-6 flex flex-col flex-1 space-y-4">
               <Skeleton className="h-5 w-28 rounded" />
               <Skeleton className="h-4 w-3/4 rounded" />
               <Skeleton className="h-4 w-40 rounded" />
@@ -38,7 +38,7 @@ export function OrderSkeleton() {
           </div>
         </div>
         <div className="flex flex-col h-full">
-          <div className="rounded-xl border bg-white p-6 flex flex-col h-full">
+          <div className="rounded-2xl border bg-white shadow-sm p-6 flex flex-col h-full">
             <Skeleton className="h-5 w-24 mb-4" />
             <div className="grow space-y-4 min-h-[220px] overflow-y-auto pr-1">
               {Array.from({ length: 3 }).map((_, i) => (

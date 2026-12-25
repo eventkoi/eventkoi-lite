@@ -50,8 +50,9 @@ export function WeekPopover({ calendarApi, currentDate, setCurrentDate }) {
         aria-label={__("Week picker", "eventkoi-lite")}
         side="bottom"
         align="start"
-        sideOffset={20}
-        className="!z-[2147483647] w-auto rounded !border !bg-white !opacity-100 shadow-[0_0_4px_#bbb] text-sm overflow-hidden p-1"
+        sideOffset={8}
+        collisionPadding={8}
+        className="ek-menu !z-[2147483647] w-auto text-sm overflow-hidden p-1"
       >
         <WeekPicker
           calendarApi={calendarApi}

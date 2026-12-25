@@ -167,6 +167,70 @@ class Bindings
     }
 
     /**
+     * Set aside names inside tags, scripts and styles that only look like an
+     * event field: a file name (event_image.jpg), a link's own parameter
+     * (?event_id=77) or a script's property (event_category: "x").
+     *
+     * A field used as a value, such as href="event_url", is left to be filled.
+     *
+     * @param string $content HTML.
+     * @param array  $kept    Placeholder => original name, for strtr() afterwards.
+     * @return string
+     */
+    public static function protect_names_in_markup( $content, &$kept ) {
+        $kept    = array();
+        $content = (string) $content;
+        if ( false === stripos( $content, 'event_' ) ) {
+            return $content;
+        }
+
+        $result = preg_replace_callback(
+            '#<(script|style)\b.*?</\1\s*>|<[a-z][^>]*>#is',
+            static function ( $markup ) use ( &$kept ) {
+                $follow = empty( $markup[1] ) ? '=|\.[a-z0-9]' : '["\']?\s*[:=(]|\.[a-z0-9]';
+
+                return preg_replace_callback(
+                    '/(?<!\w)event_[a-z0-9_]+(?:-[a-z0-9_]+)*(' . $follow . ')?/i',
+                    static function ( $name ) use ( &$kept ) {
+                        $after = $name[1] ?? '';
+                        $word  = '' === $after ? $name[0] : substr( $name[0], 0, -strlen( $after ) );
+                        if ( '' === $after && self::is_event_field_name( $word ) ) {
+                            return $name[0];
+                        }
+
+                        $key          = '__EK_KEPT_' . count( $kept ) . '__';
+                        $kept[ $key ] = $word;
+
+                        return $key . $after;
+                    },
+                    $markup[0]
+                );
+            },
+            $content
+        );
+
+        return null === $result ? $content : $result;
+    }
+
+    /**
+     * Whether a name is one the event can fill in.
+     *
+     * @param string $name Name such as event_title or event_field_speaker.
+     * @return bool
+     */
+    private static function is_event_field_name( $name ) {
+        $name = strtolower( $name );
+        if ( preg_match( '/^event_(?:field|fieldgroup|custom_fields|term|tax|submission)(?:_|$)/', $name ) ) {
+            return true;
+        }
+
+        $base = preg_replace( '/_\d+$/', '', $name );
+        $keys = self::get_allowed_keys();
+
+        return isset( $keys[ $name ] ) || isset( $keys[ $base ] ) || method_exists( Event::class, 'rendered_' . substr( $name, 6 ) );
+    }
+
+    /**
      * Return the full list of allowed binding keys.
      *
      * @return array Associative array of key => label.
@@ -383,6 +447,13 @@ class Bindings
             $event_id = absint($block_instance->context['postId']);
         } else {
             return $value;
+        }
+
+        // Draft, scheduled, private and trashed events only show to people who may
+        // read them, wherever their fields are placed.
+        $status = 'eventkoi_event' === get_post_type($event_id) ? get_post_status($event_id) : '';
+        if ($status && ! is_post_status_viewable($status) && ! current_user_can('read_post', $event_id) ) {
+            return '';
         }
 
         if (is_string($name) && strpos($name, 'eventkoi/') === 0 ) {

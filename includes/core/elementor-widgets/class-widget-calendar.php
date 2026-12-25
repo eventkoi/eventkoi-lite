@@ -905,7 +905,7 @@ class Calendar_Widget extends Widget_Base {
 			'context'       => 'block',
 		);
 
-		$args['show_timezone'] = ( 'no' === ( $settings['show_timezone'] ?? 'yes' ) ) ? false : true;
+		$args['show_timezone'] = 'yes' === ( $settings['show_timezone'] ?? 'yes' );
 
 		// The accent is the calendar's own colour (today marker, event chips),
 		// so it rides the same argument the shortcode and block use.
@@ -1114,10 +1114,10 @@ class Calendar_Widget extends Widget_Base {
 	 */
 	private static function color_style( $settings ) {
 		$tokens = array(
-			'calendar_background_color'  => array( '--background', '--card', '--popover' ),
-			'calendar_text_color'        => array( '--foreground', '--card-foreground', '--popover-foreground', '--secondary-foreground', '--accent-foreground' ),
-			'calendar_button_color'      => array( '--primary' ),
-			'calendar_button_text_color' => array( '--primary-foreground' ),
+			'calendar_background_color'  => array( '--eventkoi-background', '--eventkoi-card', '--eventkoi-popover' ),
+			'calendar_text_color'        => array( '--eventkoi-foreground', '--eventkoi-card-foreground', '--eventkoi-popover-foreground', '--eventkoi-secondary-foreground', '--eventkoi-accent-foreground' ),
+			'calendar_button_color'      => array( '--eventkoi-primary' ),
+			'calendar_button_text_color' => array( '--eventkoi-primary-foreground' ),
 		);
 
 		$declarations = array();

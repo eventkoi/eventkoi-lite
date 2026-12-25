@@ -1,3 +1,4 @@
+import { selectRowLabel } from "@/lib/select-row-label";
 import { NewTabNote } from "@/components/new-tab-note";
 import { DataTable } from "@/components/data-table";
 import { SortButton } from "@/components/sort-button";
@@ -203,7 +204,7 @@ export function EventInstancesTable({
             <Checkbox
               checked={row.getIsSelected()}
               onCheckedChange={(value) => row.toggleSelected(!!value)}
-              aria-label={__("Select row", "eventkoi-lite")}
+              aria-label={selectRowLabel(row.original.override?.title || row.original.title)}
             />
           </div>
         ),
@@ -376,6 +377,7 @@ export function EventInstancesTable({
   return (
     <DataTable
       data={instances}
+      label={__("Recurring instances", "eventkoi-lite")}
       columns={columns}
       empty={
         status === "trash"

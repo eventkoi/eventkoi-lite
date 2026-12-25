@@ -1,4 +1,4 @@
-import { __ } from "@wordpress/i18n";
+import { __, _n, sprintf } from "@wordpress/i18n";
 import { BulkActions } from "@/components/bulk-actions";
 import { Filters } from "@/components/filters";
 import { Pagination } from "@/components/pagination";
@@ -74,19 +74,39 @@ export function DataTable({
   rowClassName,
   enableRowSelection = true,
   hideToolbar = false,
+  // Keep page, rows, sorting and search in the address, so coming back to the
+  // list opens it as it was left.
+  keepInAddress = false,
 }) {
-  const [sorting, setSorting] = useState(defaultSort);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const kept = keepInAddress ? searchParams : new URLSearchParams();
+  const searchColumn = columns[1]?.id || columns[1]?.accessorKey;
+  const [sorting, setSorting] = useState(() =>
+    columns.some((column) => column.accessorKey === kept.get("orderby"))
+      ? [{ id: kept.get("orderby"), desc: kept.get("order") !== "asc" }]
+      : defaultSort
+  );
+  const [pagination, setPagination] = useState(() => ({
+    pageIndex: Math.max(0, (parseInt(kept.get("page"), 10) || 1) - 1),
+    pageSize: [10, 20, 30, 40, 50].includes(Number(kept.get("per_page")))
+      ? Number(kept.get("per_page"))
+      : 10,
+  }));
   const [expanded, setExpanded] = useState({});
-  const [columnFilters, setColumnFilters] = useState([]);
+  const [columnFilters, setColumnFilters] = useState(() =>
+    kept.get("search") ? [{ id: searchColumn, value: kept.get("search") }] : []
+  );
   const [columnVisibility, setColumnVisibility] = useState({});
-  const [rowSelection, setRowSelection] = React.useState({});
-  const [searchParams] = useSearchParams();
+  const [rowSelection, setRowSelection] = useState({});
 
   const table = useReactTable({
     data,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onPaginationChange: setPagination,
+    // Loading the events counts as a change of data: do not jump to page 1.
+    autoResetPageIndex: !keepInAddress,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     ...(getSubRows
@@ -104,6 +124,7 @@ export function DataTable({
     enableRowSelection,
     state: {
       sorting,
+      pagination,
       columnFilters,
       columnVisibility,
       rowSelection,
@@ -111,6 +132,76 @@ export function DataTable({
     },
   });
 
+
+  const searchValue = String(
+    columnFilters.find((filter) => filter.id === searchColumn)?.value || ""
+  );
+  const sortKey = sorting?.[0] ? `${sorting[0].id}:${sorting[0].desc}` : "";
+  const narrowedBy = [
+    ...["status", "event_status", "calendar", "from", "to"].map(
+      (key) => searchParams.get(key) || ""
+    ),
+    searchValue,
+    sortKey,
+  ].join("|");
+  const narrowedByRef = useRef(narrowedBy);
+
+  // Another filter, search or order starts at the first page.
+  useEffect(() => {
+    if (!keepInAddress || narrowedByRef.current === narrowedBy) return;
+    narrowedByRef.current = narrowedBy;
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, [keepInAddress, narrowedBy]);
+
+  // The last page can disappear, for example after moving events to trash.
+  const pageCount = table.getPageCount();
+  useEffect(() => {
+    if (!keepInAddress || isLoading || !data?.length) return;
+    if (pageCount < 1) return;
+    setPagination((prev) =>
+      prev.pageIndex >= pageCount ? { ...prev, pageIndex: pageCount - 1 } : prev
+    );
+  }, [keepInAddress, isLoading, data, pageCount, pagination.pageIndex]);
+
+  useEffect(() => {
+    if (!keepInAddress) return;
+    const next = new URLSearchParams(searchParams);
+    const put = (key, value, isDefault) =>
+      isDefault ? next.delete(key) : next.set(key, value);
+    const sort = sorting?.[0];
+    const usual = defaultSort?.[0];
+    const isUsualSort =
+      !sort || (sort.id === usual?.id && sort.desc === usual?.desc);
+    put("page", String(pagination.pageIndex + 1), pagination.pageIndex === 0);
+    put("per_page", String(pagination.pageSize), pagination.pageSize === 10);
+    put("search", searchValue, !searchValue.trim());
+    put("orderby", sort?.id, isUsualSort);
+    put("order", sort?.desc ? "desc" : "asc", isUsualSort);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [keepInAddress, pagination, searchValue, sortKey, searchParams]);
+
+  // Screen readers hear how many rows a search found, once typing pauses.
+  const [searched, setSearched] = useState(null);
+  const [searchNote, setSearchNote] = useState("");
+  const foundCount = table.getFilteredRowModel().rows.length;
+
+  useEffect(() => {
+    if (searched === null || isLoading) return undefined;
+    const timer = setTimeout(() => {
+      setSearchNote(
+        foundCount > 0
+          ? sprintf(
+              /* translators: %s: number of rows found */
+              _n("%s result found", "%s results found", foundCount, "eventkoi-lite"),
+              foundCount.toLocaleString()
+            )
+          : __("No results found", "eventkoi-lite")
+      );
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [searched, foundCount, isLoading]);
 
   const statusRef = useRef(null);
   const statusMask = useScrollFade(statusRef);
@@ -136,11 +227,19 @@ export function DataTable({
         "ek-data-table w-full grid grid-cols-1 self-start",
         gap ? `gap-${gap}` : "gap-6"
       )}
+      onInput={(event) => {
+        if (event.target?.type === "search") {
+          setSearched(event.target.value);
+        }
+      }}
       data-foot={showFoot ? "" : undefined}
       data-foot-count={showFoot && !hideBottomSelected ? "" : undefined}
     >
       {!hideToolbar && (
         <>
+      <span className="sr-only" role="status">
+        {searchNote}
+      </span>
       <div className="ek-tb-row1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="ek-tb-left flex items-center gap-3">
           {customTopLeft ? (
@@ -196,7 +295,7 @@ export function DataTable({
           <div className="ek-tb-row2b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
             {!hideBottomBar && (
               <div className="ek-tb-count text-sm text-muted-foreground">
-                <TableSelectedRows table={table} compact={compact} />
+                <TableSelectedRows table={table} compact={compact} isLoading={isLoading} />
               </div>
             )}
             {!hideBottomBar && table.getRowModel().rows?.length > 0 && (
@@ -216,7 +315,7 @@ export function DataTable({
                 statusFilters={statusFilters}
                 base={base}
                 data={data}
-                counts={statusCounts}
+                counts={isLoading && !data?.length ? undefined : statusCounts}
               />
             </div>
           )}
@@ -234,13 +333,13 @@ export function DataTable({
                   statusFilters={statusFilters}
                   base={base}
                   data={data}
-                  counts={statusCounts}
+                  counts={isLoading && !data?.length ? undefined : statusCounts}
                 />
               </div>
             )}
             {!hideBottomBar && (
               <div className="ek-tb-count text-sm text-muted-foreground">
-                <TableSelectedRows table={table} compact={compact} />
+                <TableSelectedRows table={table} compact={compact} isLoading={isLoading} />
               </div>
             )}
           </div>
@@ -411,7 +510,7 @@ export function DataTable({
         <div className="ek-tb-foot flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0">
           <div className="ek-tb-foot-count text-sm text-muted-foreground">
             {!hideBottomSelected && (
-              <TableSelectedRows table={table} compact={compact} />
+              <TableSelectedRows table={table} compact={compact} isLoading={isLoading} />
             )}
           </div>
           <div className="ek-tb-foot-right flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-12 text-foreground">

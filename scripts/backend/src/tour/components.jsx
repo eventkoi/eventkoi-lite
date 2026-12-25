@@ -51,7 +51,7 @@ function sheetOrPosition(position) {
 }
 
 // Phones and small tablets, where WordPress collapses its admin menu.
-const SMALL_SCREEN = "(max-width: 782px)";
+const SMALL_SCREEN = "(max-width: 1100px)";
 
 function useSmallScreen() {
   const query = () =>
@@ -108,6 +108,20 @@ export const Popover = forwardRef(function Popover(
       ? { left: position.arrowOffset }
       : null;
 
+  // Take the keyboard to each new card, but never out of a box being typed in.
+  const titleRef = useRef(null);
+  const ready = !!position;
+  useEffect(() => {
+    const active = document.activeElement;
+    if (
+      ready &&
+      !active?.isContentEditable &&
+      !active?.matches?.("input, textarea, select, iframe")
+    ) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [ready]);
+
   return (
     <div
       ref={ref}
@@ -119,7 +133,12 @@ export const Popover = forwardRef(function Popover(
       {arrowStyle && <span className="ek-tour-arrow" style={arrowStyle} />}
       <CloseButton onClick={onClose} />
       {def.click && <ClickIcon />}
-      <h2 className="ek-tour-title" id={`ek-tour-title-${step}`}>
+      <h2
+        ref={titleRef}
+        tabIndex={-1}
+        className="ek-tour-title"
+        id={`ek-tour-title-${step}`}
+      >
         {def.title}
       </h2>
       <Lines body={def.body} />
@@ -323,6 +342,12 @@ export function FinalModal({ onClose, onDone }) {
     dialogRef.current?.focus();
   }, []);
 
+  // The form goes away once sent, so keep focus inside the box.
+  const sentRef = useRef(null);
+  useEffect(() => {
+    if (status === "sent") sentRef.current?.focus();
+  }, [status]);
+
   const submit = async (event) => {
     event.preventDefault();
     if (status === "sending") return;
@@ -352,6 +377,29 @@ export function FinalModal({ onClose, onDone }) {
         aria-modal="true"
         aria-labelledby="ek-tour-final-title"
         tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            onClose();
+            return;
+          }
+          if (event.key !== "Tab") return;
+          const stops = [
+            ...dialogRef.current.querySelectorAll(
+              "a[href], button:not([disabled]), input:not([disabled])"
+            ),
+          ];
+          const first = stops[0];
+          const last = stops[stops.length - 1];
+          const active = document.activeElement;
+          if (event.shiftKey && (active === first || active === dialogRef.current)) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
       >
         <button
           type="button"
@@ -403,12 +451,12 @@ export function FinalModal({ onClose, onDone }) {
           </p>
           <p>{__("Would you like me to email it to you?", "eventkoi-lite")}</p>
           {status === "sent" ? (
-            <p className="ek-tour-sent" role="status">
+            <p className="ek-tour-sent" role="status" ref={sentRef} tabIndex={-1}>
               {__("Thanks! Check your inbox.", "eventkoi-lite")}
             </p>
           ) : (
             <form className="ek-tour-form" onSubmit={submit}>
-              <label className="screen-reader-text" htmlFor="ek-tour-email">
+              <label className="ek-tour-label" htmlFor="ek-tour-email">
                 {__("Email address", "eventkoi-lite")}
               </label>
               <input

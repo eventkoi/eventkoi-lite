@@ -200,7 +200,7 @@ class Email_Routing {
 		);
 
 		foreach ( array( 'rsvp', 'ticket', 'reminder', 'refund', 'admin_rsvp', 'admin_sale', 'admin_submission', 'submitter_submission' ) as $prefix ) {
-			foreach ( array( 'recipients', 'cc', 'bcc', 'sender_global', 'sender_name', 'sender_email' ) as $suffix ) {
+			foreach ( array( 'enabled', 'subject', 'template', 'recipients', 'cc', 'bcc', 'sender_global', 'sender_name', 'sender_email' ) as $suffix ) {
 				$caps[ $prefix . '_email_' . $suffix ] = 'eventkoi_settings_emails';
 			}
 		}

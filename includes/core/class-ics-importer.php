@@ -83,6 +83,152 @@ class ICS_Importer {
 	private static $image_clock = 0;
 
 	/**
+	 * Windows time zone names, as Outlook writes them, and the zone each stands for.
+	 *
+	 * @var array<string, string>
+	 */
+	const WINDOWS_TIMEZONES = array(
+		'AUS Central Standard Time'       => 'Australia/Darwin',
+		'AUS Eastern Standard Time'       => 'Australia/Sydney',
+		'Afghanistan Standard Time'       => 'Asia/Kabul',
+		'Alaskan Standard Time'           => 'America/Anchorage',
+		'Aleutian Standard Time'          => 'America/Adak',
+		'Altai Standard Time'             => 'Asia/Barnaul',
+		'Arab Standard Time'              => 'Asia/Riyadh',
+		'Arabian Standard Time'           => 'Asia/Dubai',
+		'Arabic Standard Time'            => 'Asia/Baghdad',
+		'Argentina Standard Time'         => 'America/Argentina/Buenos_Aires',
+		'Astrakhan Standard Time'         => 'Europe/Astrakhan',
+		'Atlantic Standard Time'          => 'America/Halifax',
+		'Aus Central W. Standard Time'    => 'Australia/Eucla',
+		'Azerbaijan Standard Time'        => 'Asia/Baku',
+		'Azores Standard Time'            => 'Atlantic/Azores',
+		'Bahia Standard Time'             => 'America/Bahia',
+		'Bangladesh Standard Time'        => 'Asia/Dhaka',
+		'Belarus Standard Time'           => 'Europe/Minsk',
+		'Bougainville Standard Time'      => 'Pacific/Bougainville',
+		'Canada Central Standard Time'    => 'America/Regina',
+		'Cape Verde Standard Time'        => 'Atlantic/Cape_Verde',
+		'Caucasus Standard Time'          => 'Asia/Yerevan',
+		'Cen. Australia Standard Time'    => 'Australia/Adelaide',
+		'Central America Standard Time'   => 'America/Guatemala',
+		'Central Asia Standard Time'      => 'Asia/Bishkek',
+		'Central Brazilian Standard Time' => 'America/Cuiaba',
+		'Central Europe Standard Time'    => 'Europe/Budapest',
+		'Central European Standard Time'  => 'Europe/Warsaw',
+		'Central Pacific Standard Time'   => 'Pacific/Guadalcanal',
+		'Central Standard Time'           => 'America/Chicago',
+		'Central Standard Time (Mexico)'  => 'America/Mexico_City',
+		'Chatham Islands Standard Time'   => 'Pacific/Chatham',
+		'China Standard Time'             => 'Asia/Shanghai',
+		'Cuba Standard Time'              => 'America/Havana',
+		'E. Africa Standard Time'         => 'Africa/Nairobi',
+		'E. Australia Standard Time'      => 'Australia/Brisbane',
+		'E. Europe Standard Time'         => 'Europe/Chisinau',
+		'E. South America Standard Time'  => 'America/Sao_Paulo',
+		'Easter Island Standard Time'     => 'Pacific/Easter',
+		'Eastern Standard Time'           => 'America/New_York',
+		'Eastern Standard Time (Mexico)'  => 'America/Cancun',
+		'Egypt Standard Time'             => 'Africa/Cairo',
+		'Ekaterinburg Standard Time'      => 'Asia/Yekaterinburg',
+		'FLE Standard Time'               => 'Europe/Kyiv',
+		'Fiji Standard Time'              => 'Pacific/Fiji',
+		'GMT Standard Time'               => 'Europe/London',
+		'GTB Standard Time'               => 'Europe/Bucharest',
+		'Georgian Standard Time'          => 'Asia/Tbilisi',
+		'Greenland Standard Time'         => 'America/Nuuk',
+		'Greenwich Standard Time'         => 'Atlantic/Reykjavik',
+		'Haiti Standard Time'             => 'America/Port-au-Prince',
+		'Hawaiian Standard Time'          => 'Pacific/Honolulu',
+		'India Standard Time'             => 'Asia/Kolkata',
+		'Iran Standard Time'              => 'Asia/Tehran',
+		'Israel Standard Time'            => 'Asia/Jerusalem',
+		'Jordan Standard Time'            => 'Asia/Amman',
+		'Kaliningrad Standard Time'       => 'Europe/Kaliningrad',
+		'Korea Standard Time'             => 'Asia/Seoul',
+		'Libya Standard Time'             => 'Africa/Tripoli',
+		'Line Islands Standard Time'      => 'Pacific/Kiritimati',
+		'Lord Howe Standard Time'         => 'Australia/Lord_Howe',
+		'Magadan Standard Time'           => 'Asia/Magadan',
+		'Magallanes Standard Time'        => 'America/Punta_Arenas',
+		'Marquesas Standard Time'         => 'Pacific/Marquesas',
+		'Mauritius Standard Time'         => 'Indian/Mauritius',
+		'Middle East Standard Time'       => 'Asia/Beirut',
+		'Montevideo Standard Time'        => 'America/Montevideo',
+		'Morocco Standard Time'           => 'Africa/Casablanca',
+		'Mountain Standard Time'          => 'America/Denver',
+		'Mountain Standard Time (Mexico)' => 'America/Mazatlan',
+		'Myanmar Standard Time'           => 'Asia/Yangon',
+		'N. Central Asia Standard Time'   => 'Asia/Novosibirsk',
+		'Namibia Standard Time'           => 'Africa/Windhoek',
+		'Nepal Standard Time'             => 'Asia/Kathmandu',
+		'New Zealand Standard Time'       => 'Pacific/Auckland',
+		'Newfoundland Standard Time'      => 'America/St_Johns',
+		'Norfolk Standard Time'           => 'Pacific/Norfolk',
+		'North Asia East Standard Time'   => 'Asia/Irkutsk',
+		'North Asia Standard Time'        => 'Asia/Krasnoyarsk',
+		'North Korea Standard Time'       => 'Asia/Pyongyang',
+		'Omsk Standard Time'              => 'Asia/Omsk',
+		'Pacific SA Standard Time'        => 'America/Santiago',
+		'Pacific Standard Time'           => 'America/Los_Angeles',
+		'Pacific Standard Time (Mexico)'  => 'America/Tijuana',
+		'Pakistan Standard Time'          => 'Asia/Karachi',
+		'Paraguay Standard Time'          => 'America/Asuncion',
+		'Qyzylorda Standard Time'         => 'Asia/Qyzylorda',
+		'Romance Standard Time'           => 'Europe/Paris',
+		'Russia Time Zone 10'             => 'Asia/Srednekolymsk',
+		'Russia Time Zone 11'             => 'Asia/Kamchatka',
+		'Russia Time Zone 3'              => 'Europe/Samara',
+		'Russian Standard Time'           => 'Europe/Moscow',
+		'SA Eastern Standard Time'        => 'America/Cayenne',
+		'SA Pacific Standard Time'        => 'America/Bogota',
+		'SA Western Standard Time'        => 'America/La_Paz',
+		'SE Asia Standard Time'           => 'Asia/Bangkok',
+		'Saint Pierre Standard Time'      => 'America/Miquelon',
+		'Sakhalin Standard Time'          => 'Asia/Sakhalin',
+		'Samoa Standard Time'             => 'Pacific/Apia',
+		'Sao Tome Standard Time'          => 'Africa/Sao_Tome',
+		'Saratov Standard Time'           => 'Europe/Saratov',
+		'Singapore Standard Time'         => 'Asia/Singapore',
+		'South Africa Standard Time'      => 'Africa/Johannesburg',
+		'South Sudan Standard Time'       => 'Africa/Juba',
+		'Sri Lanka Standard Time'         => 'Asia/Colombo',
+		'Sudan Standard Time'             => 'Africa/Khartoum',
+		'Syria Standard Time'             => 'Asia/Damascus',
+		'Taipei Standard Time'            => 'Asia/Taipei',
+		'Tasmania Standard Time'          => 'Australia/Hobart',
+		'Tocantins Standard Time'         => 'America/Araguaina',
+		'Tokyo Standard Time'             => 'Asia/Tokyo',
+		'Tomsk Standard Time'             => 'Asia/Tomsk',
+		'Tonga Standard Time'             => 'Pacific/Tongatapu',
+		'Transbaikal Standard Time'       => 'Asia/Chita',
+		'Turkey Standard Time'            => 'Europe/Istanbul',
+		'Turks And Caicos Standard Time'  => 'America/Grand_Turk',
+		'US Eastern Standard Time'        => 'America/Indiana/Indianapolis',
+		'US Mountain Standard Time'       => 'America/Phoenix',
+		'UTC'                             => 'UTC',
+		'UTC+12'                          => 'Etc/GMT-12',
+		'UTC+13'                          => 'Etc/GMT-13',
+		'UTC-02'                          => 'Etc/GMT+2',
+		'UTC-08'                          => 'Etc/GMT+8',
+		'UTC-09'                          => 'Etc/GMT+9',
+		'UTC-11'                          => 'Etc/GMT+11',
+		'Ulaanbaatar Standard Time'       => 'Asia/Ulaanbaatar',
+		'Venezuela Standard Time'         => 'America/Caracas',
+		'Vladivostok Standard Time'       => 'Asia/Vladivostok',
+		'Volgograd Standard Time'         => 'Europe/Volgograd',
+		'W. Australia Standard Time'      => 'Australia/Perth',
+		'W. Central Africa Standard Time' => 'Africa/Lagos',
+		'W. Europe Standard Time'         => 'Europe/Berlin',
+		'W. Mongolia Standard Time'       => 'Asia/Hovd',
+		'West Asia Standard Time'         => 'Asia/Tashkent',
+		'West Bank Standard Time'         => 'Asia/Hebron',
+		'West Pacific Standard Time'      => 'Pacific/Port_Moresby',
+		'Yakutsk Standard Time'           => 'Asia/Yakutsk',
+		'Yukon Standard Time'             => 'America/Whitehorse',
+	);
+
+	/**
 	 * Constructor — registers REST routes.
 	 */
 	public function __construct() {
@@ -131,7 +277,7 @@ class ICS_Importer {
 			return new WP_Error( 'no_content', __( 'No ICS content provided.', 'eventkoi-lite' ), array( 'status' => 400 ) );
 		}
 
-		$events = self::parse_ics( $ics_content );
+		$events = self::drop_edited_dates( self::parse_ics( $ics_content ) );
 
 		if ( empty( $events ) ) {
 			return rest_ensure_response(
@@ -294,6 +440,11 @@ class ICS_Importer {
 		$start_iso = self::to_iso_date( $start, $timezone );
 		$end_iso   = ! empty( $end ) ? self::to_iso_date( $end, $timezone ) : '';
 
+		// A file gives the day after the last one as the end of an all-day event.
+		if ( $all_day && '' !== $end_iso && strtotime( $end_iso ) - strtotime( $start_iso ) > DAY_IN_SECONDS + HOUR_IN_SECONDS ) {
+			$end_iso = gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $end_iso ) - 1 );
+		}
+
 		// Build event_days for standard events.
 		$event_days = array(
 			array(
@@ -302,6 +453,12 @@ class ICS_Importer {
 				'all_day'    => $all_day,
 			),
 		);
+
+		// The site's midnight can also be read as another zone's, a day off.
+		if ( $all_day ) {
+			$timezone                          = wp_timezone_string();
+			$event_days[0]['all_day_timezone'] = $timezone;
+		}
 
 		// Location.
 		$locations   = array();
@@ -700,6 +857,33 @@ class ICS_Importer {
 	}
 
 	/**
+	 * Leave out dates that were edited on their own in a repeating event.
+	 *
+	 * They carry the UID of the event they belong to, so importing one would
+	 * replace the whole event, or be taken for it.
+	 *
+	 * @param array $events Parsed events.
+	 * @return array Events without the edited dates of an event that is there too.
+	 */
+	private static function drop_edited_dates( $events ) {
+		$main = array();
+		foreach ( $events as $event ) {
+			if ( empty( $event['recurrence_id'] ) && '' !== $event['uid'] ) {
+				$main[ $event['uid'] ] = true;
+			}
+		}
+
+		return array_values(
+			array_filter(
+				$events,
+				static function ( $event ) use ( $main ) {
+					return empty( $event['recurrence_id'] ) || ! isset( $main[ $event['uid'] ] );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Parse a single VEVENT block into structured data.
 	 *
 	 * @param string $block VEVENT block content.
@@ -708,18 +892,22 @@ class ICS_Importer {
 	private static function parse_vevent( $block ) {
 		$lines = explode( "\n", trim( $block ) );
 		$event = array(
-			'uid'         => '',
-			'summary'     => '',
-			'description' => '',
-			'dtstart'     => '',
-			'dtend'       => '',
-			'location'    => '',
-			'rrule'       => '',
-			'url'         => '',
-			'all_day'     => false,
-			'timezone'    => '',
-			'image_url'   => '',
+			'uid'           => '',
+			'recurrence_id' => '',
+			'summary'       => '',
+			'description'   => '',
+			'dtstart'       => '',
+			'dtend'         => '',
+			'location'      => '',
+			'rrule'         => '',
+			'url'           => '',
+			'all_day'       => false,
+			'timezone'      => '',
+			'image_url'     => '',
 		);
+
+		$duration     = '';
+		$end_timezone = '';
 
 		foreach ( $lines as $line ) {
 			$line = trim( $line );
@@ -727,8 +915,8 @@ class ICS_Importer {
 				continue;
 			}
 
-			// Split property+params from value at the first colon.
-			$colon_pos = strpos( $line, ':' );
+			// Split property+params from value at the first colon outside quotes.
+			$colon_pos = preg_match( '/^(?:[^":]|"[^"]*")*(?=:)/', $line, $m ) ? strlen( $m[0] ) : strpos( $line, ':' );
 			$prop_part = substr( $line, 0, $colon_pos );
 			$value     = substr( $line, $colon_pos + 1 );
 
@@ -777,6 +965,15 @@ class ICS_Importer {
 
 				case 'DTEND':
 					$event['dtend'] = $value;
+					$end_timezone   = self::extract_timezone( $params );
+					break;
+
+				case 'DURATION':
+					$duration = $value;
+					break;
+
+				case 'RECURRENCE-ID':
+					$event['recurrence_id'] = $value;
 					break;
 
 				case 'RRULE':
@@ -785,7 +982,42 @@ class ICS_Importer {
 			}
 		}
 
+		$event['dtend'] = self::end_in_start_terms( $event, $duration, $end_timezone );
+
 		return $event;
+	}
+
+	/**
+	 * The end of an event, from its DURATION or from a DTEND in another time zone.
+	 *
+	 * @param array  $event        Parsed event data.
+	 * @param string $duration     DURATION value, or ''.
+	 * @param string $end_timezone Time zone of DTEND, or ''.
+	 * @return string End as an ICS date.
+	 */
+	private static function end_in_start_terms( $event, $duration, $end_timezone ) {
+		if ( '' !== $event['dtend'] ) {
+			if ( $event['all_day'] || '' === $end_timezone || $end_timezone === $event['timezone'] || 'Z' === substr( trim( $event['dtend'] ), -1 ) ) {
+				return $event['dtend'];
+			}
+
+			$end = strtotime( self::to_iso_date( $event['dtend'], $end_timezone ) );
+			return $end ? gmdate( 'Ymd\THis\Z', $end ) : $event['dtend'];
+		}
+
+		$start = strtotime( self::to_iso_date( $event['dtstart'], $event['timezone'] ) );
+		if ( '' === $duration || ! $start ) {
+			return '';
+		}
+
+		try {
+			$zone = $event['all_day'] || '' === $event['timezone'] ? wp_timezone() : new \DateTimeZone( eventkoi_php_timezone( $event['timezone'] ) );
+			$end  = ( new \DateTimeImmutable( '@' . $start ) )->setTimezone( $zone )->add( new \DateInterval( strtoupper( ltrim( trim( $duration ), '+' ) ) ) );
+		} catch ( \Exception $e ) {
+			return '';
+		}
+
+		return $event['all_day'] ? $end->format( 'Ymd' ) : gmdate( 'Ymd\THis\Z', $end->getTimestamp() );
 	}
 
 	/**
@@ -810,9 +1042,38 @@ class ICS_Importer {
 	 * @return string Timezone identifier or empty.
 	 */
 	private static function extract_timezone( $params ) {
-		if ( preg_match( '/TZID=([^;:]+)/i', $params, $m ) ) {
-			return trim( $m[1], " \t\n\r\0\x0B\"'" );
+		if ( preg_match( '/TZID=("[^"]*"|[^;:]+)/i', $params, $m ) ) {
+			return self::known_timezone( trim( $m[1], " \t\n\r\0\x0B\"'" ) );
 		}
+		return '';
+	}
+
+	/**
+	 * The time zone a calendar file names, as one PHP and WordPress know.
+	 *
+	 * Outlook writes Windows names, some apps put a path before the name, and
+	 * others write an offset. An unknown name gives an empty string, which
+	 * stands for the site's time zone.
+	 *
+	 * @param string $name Name from the file.
+	 * @return string
+	 */
+	private static function known_timezone( $name ) {
+		$candidates = array( $name, self::WINDOWS_TIMEZONES[ $name ] ?? '' );
+		$segments   = explode( '/', $name );
+		for ( $i = 1, $count = count( $segments ); $i < $count - 1; $i++ ) {
+			$candidates[] = implode( '/', array_slice( $segments, $i ) );
+		}
+
+		foreach ( array_filter( $candidates ) as $candidate ) {
+			try {
+				new \DateTimeZone( eventkoi_php_timezone( $candidate ) );
+				return $candidate;
+			} catch ( \Exception $e ) {
+				unset( $e );
+			}
+		}
+
 		return '';
 	}
 
@@ -855,7 +1116,7 @@ class ICS_Importer {
 
 			// With timezone: 20250315T173000.
 			$clean = str_replace( 'T', '', $ics_date );
-			$tz    = ! empty( $timezone ) ? new \DateTimeZone( $timezone ) : wp_timezone();
+			$tz    = ! empty( $timezone ) ? new \DateTimeZone( eventkoi_php_timezone( $timezone ) ) : wp_timezone();
 			$dt    = \DateTime::createFromFormat( 'YmdHis', $clean, $tz );
 			if ( $dt ) {
 				$dt->setTimezone( new \DateTimeZone( 'UTC' ) );

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Wrapper } from "@/components/wrapper";
 import { useOrder } from "@/hooks/useOrder";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, withCurrencyCode } from "@/lib/utils";
 import { showStaticToast, showToastError } from "@/lib/toast";
 import { __, sprintf } from "@wordpress/i18n";
 import { useMemo, useState } from "react";
@@ -353,13 +353,13 @@ export function OrderRefundView() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           <div className="md:col-span-2 rounded-2xl border bg-white shadow-sm">
             <div className="px-5 py-5">
-              <h2 className="text-lg font-medium text-foreground">
+              <h2 className="text-xl tracking-tight font-medium text-foreground">
                 {__("Select order to refund", "eventkoi-lite")}
               </h2>
             </div>
 
             <div>
-              <div className="grid grid-cols-[3fr_1fr_1fr_1fr] px-5 py-3 text-xs font-medium text-muted-foreground">
+              <div className="grid grid-cols-[minmax(0,1fr)_48px_80px_70px] sm:grid-cols-[3fr_1fr_1fr_1fr] px-5 py-3 text-xs font-medium text-muted-foreground">
                 <div>{__("Ticket", "eventkoi-lite")}</div>
                 <div className="text-center">{__("Price", "eventkoi-lite")}</div>
                 <div className="text-center">{__("Quantity", "eventkoi-lite")}</div>
@@ -378,7 +378,7 @@ export function OrderRefundView() {
                 return (
                   <div
                     key={item.id}
-                    className="grid grid-cols-[3fr_1fr_1fr_1fr] px-5 py-3 border-t items-center"
+                    className="grid grid-cols-[minmax(0,1fr)_48px_80px_70px] sm:grid-cols-[3fr_1fr_1fr_1fr] px-5 py-3 border-t items-center"
                   >
                     <div className="flex items-start gap-3">
                       <Checkbox
@@ -439,7 +439,7 @@ export function OrderRefundView() {
                         type="text"
                         value={`${(lineAmount / 100).toFixed(2)}`}
                         readOnly
-                        className="h-9 w-[56px] text-center"
+                        className="h-9 w-[70px] px-1 text-center"
                         aria-label={sprintf(
                           /* translators: %s: ticket name */
                           __("Refund amount for %s", "eventkoi-lite"),
@@ -454,9 +454,10 @@ export function OrderRefundView() {
               <div className="border-t px-5 py-3 flex flex-col items-end gap-1">
                 <div className="text-sm font-medium text-foreground">
                   {__("Total refunded amount", "eventkoi-lite")}{" "}
-                  {`${formatCurrency(totalRefundCents, order?.currency || "usd")} ${String(
-                    order?.currency || "usd"
-                  ).toUpperCase()}`}
+                  {withCurrencyCode(
+                    formatCurrency(totalRefundCents, order?.currency || "usd"),
+                    order?.currency
+                  )}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {sprintf(
@@ -517,7 +518,7 @@ export function OrderRefundView() {
           </div>
 
           <div className="flex flex-col h-full">
-            <div className="rounded-2xl border bg-white p-5 h-full">
+            <div className="rounded-2xl border bg-white shadow-sm p-5 h-full">
               <h3 className="text-lg font-medium text-foreground">
                 {__("Order refund notes", "eventkoi-lite")}
               </h3>

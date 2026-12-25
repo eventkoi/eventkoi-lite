@@ -631,7 +631,11 @@ class Scripts {
 	 */
 	private static function get_client_safe_settings( array $settings ) {
 		if ( isset( $settings['stripe'] ) && is_array( $settings['stripe'] ) ) {
-			unset( $settings['stripe']['secret_key'] );
+			unset(
+				$settings['stripe']['secret_key'],
+				$settings['stripe']['test_secret_key'],
+				$settings['stripe']['live_secret_key']
+			);
 		}
 
 		if ( isset( $settings['stripe_webhook'] ) ) {

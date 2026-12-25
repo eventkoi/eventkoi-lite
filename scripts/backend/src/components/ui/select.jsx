@@ -4,6 +4,7 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import * as React from "react";
 
+import { getMenuPadding } from "@/lib/menu-padding";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -112,7 +113,7 @@ const SelectContent = React.forwardRef(
         <SelectPrimitive.Content
           ref={ref}
           className={cn(
-            "relative z-[100010] max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md " +
+            "relative z-[100010] max-h-96 min-w-[8rem] max-w-[calc(100vw-24px)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md " +
               "data-[state=open]:animate-in data-[state=closed]:animate-out " +
               "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 " +
               "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 " +
@@ -124,6 +125,7 @@ const SelectContent = React.forwardRef(
             className
           )}
           position={position}
+          collisionPadding={getMenuPadding()}
           {...props}
         >
           <SelectScrollUpButton />
@@ -169,7 +171,9 @@ const SelectItem = React.forwardRef(
         </SelectPrimitive.ItemIndicator>
       </span>
 
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <span className="min-w-0 break-words">
+        <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      </span>
     </SelectPrimitive.Item>
   )
 );

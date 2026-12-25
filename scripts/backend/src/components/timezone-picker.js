@@ -16,7 +16,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCommandState } from "cmdk";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTimezoneLabel, safeNormalizeTimeZone } from "@/lib/date-utils";
-import { groupTimezones } from "@/lib/utils";
+import {
+  filterTimezone,
+  groupTimezones,
+  timezoneKeywords,
+} from "@/lib/utils";
 import { __, sprintf } from "@wordpress/i18n";
 import { useState } from "react";
 
@@ -65,7 +69,7 @@ export function TimezonePicker({
         className="!z-[2147483647] p-0 w-[280px] !border border-border border-solid border-[1px] !bg-white !opacity-100"
         aria-label={__("Select a timezone", "eventkoi-lite")}
       >
-        <Command>
+        <Command filter={filterTimezone}>
           {/* Tabs ABOVE the search input */}
           <div className="">
             <Tabs
@@ -114,6 +118,7 @@ export function TimezonePicker({
                   {tzList.map((tz) => (
                     <CommandItem
                       key={tz.value}
+                      keywords={timezoneKeywords(tz)}
                       role="option"
                       aria-selected={timezone === tz.value}
                       onSelect={() => {

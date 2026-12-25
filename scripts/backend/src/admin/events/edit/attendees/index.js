@@ -1,3 +1,4 @@
+import { selectRowLabel } from "@/lib/select-row-label";
 import { DataTable } from "@/components/data-table";
 import { Heading } from "@/components/heading";
 import { OrderStatus } from "@/components/order/OrderStatus";
@@ -20,6 +21,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -258,8 +260,7 @@ function BulkRsvpActions({ table, onComplete }) {
   );
 }
 
-function EditGuestDialog({ guest, onSaved, children }) {
-  const [open, setOpen] = useState(false);
+function EditGuestDialog({ guest, onSaved, open, onOpenChange: setOpen }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -293,7 +294,6 @@ function EditGuestDialog({ guest, onSaved, children }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle>{__("Edit guest", "eventkoi-lite")}</DialogTitle>
@@ -316,14 +316,14 @@ function EditGuestDialog({ guest, onSaved, children }) {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>
               {__("Cancel", "eventkoi-lite")}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? __("Saving...", "eventkoi-lite") : __("Save", "eventkoi-lite")}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
@@ -331,6 +331,7 @@ function EditGuestDialog({ guest, onSaved, children }) {
 }
 
 function RowGuestActions({ guest, onComplete }) {
+  const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const removeGuest = async () => {
@@ -351,6 +352,12 @@ function RowGuestActions({ guest, onComplete }) {
 
   return (
     <>
+      <EditGuestDialog
+        guest={guest}
+        onSaved={onComplete}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -363,11 +370,9 @@ function RowGuestActions({ guest, onComplete }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[180px]">
-          <EditGuestDialog guest={guest} onSaved={onComplete}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              {__("Edit guest", "eventkoi-lite")}
-            </DropdownMenuItem>
-          </EditGuestDialog>
+          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+            {__("Edit guest", "eventkoi-lite")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => setConfirmOpen(true)}
             className="text-destructive focus:text-destructive"
@@ -696,34 +701,31 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <span className="text-sm font-medium">
-              {__("Name", "eventkoi-lite")}
-            </span>
+            <Label htmlFor="ek-add-attendee-name">{__("Name", "eventkoi-lite")}</Label>
             <Input
+              id="ek-add-attendee-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={__("Attendee name", "eventkoi-lite")}
             />
           </div>
           <div className="grid gap-1.5">
-            <span className="text-sm font-medium">
-              {__("Email (optional)", "eventkoi-lite")}
-            </span>
+            <Label htmlFor="ek-add-attendee-email">{__("Email (optional)", "eventkoi-lite")}</Label>
             <Input
               type="email"
+              id="ek-add-attendee-email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
             />
           </div>
           <div className="grid gap-1.5">
-            <span className="text-sm font-medium">
-              {__("Quantity", "eventkoi-lite")}
-            </span>
+            <Label htmlFor="ek-add-attendee-quantity">{__("Quantity", "eventkoi-lite")}</Label>
             <Input
               type="number"
               min={1}
               max={100}
+              id="ek-add-attendee-quantity"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               className="w-24"
@@ -754,7 +756,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
               "eventkoi-lite"
             )}
           </p>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setOpen(false)}
@@ -775,7 +777,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
                 __("Add attendee", "eventkoi-lite")
               )}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
@@ -783,6 +785,7 @@ function AddAttendeeDialog({ event, instanceTs, onAdded }) {
 }
 
 function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSaved }) {
+  const [editOpen, setEditOpen] = useState(false);
   const canResend = !!orderId && isCompletedOrderStatus(paymentStatus);
 
   const handleResendConfirmation = async () => {
@@ -870,6 +873,15 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
   };
 
   return (
+    <>
+      {row ? (
+        <EditAttendeeDialog
+          row={row}
+          onSaved={onAttendeeSaved}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+        />
+      ) : null}
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
@@ -883,11 +895,9 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[190px]">
         {row ? (
-          <EditAttendeeDialog row={row} onSaved={onAttendeeSaved}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              {__("Edit attendee", "eventkoi-lite")}
-            </DropdownMenuItem>
-          </EditAttendeeDialog>
+          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+            {__("Edit attendee", "eventkoi-lite")}
+          </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
           onClick={handleResendConfirmation}
@@ -904,6 +914,7 @@ function RowTicketActions({ row, orderId, paymentStatus, onArchive, onAttendeeSa
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }
 
@@ -971,8 +982,7 @@ function CheckinCountInput({ row, onSave, disabled = false }) {
   );
 }
 
-function EditAttendeeDialog({ row, onSaved, children }) {
-  const [open, setOpen] = useState(false);
+function EditAttendeeDialog({ row, onSaved, open, onOpenChange: setOpen }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -1010,7 +1020,6 @@ function EditAttendeeDialog({ row, onSaved, children }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle>{__("Edit attendee", "eventkoi-lite")}</DialogTitle>
@@ -1043,14 +1052,14 @@ function EditAttendeeDialog({ row, onSaved, children }) {
               placeholder={row?.customer_email || ""}
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>
               {__("Cancel", "eventkoi-lite")}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? __("Saving...", "eventkoi-lite") : __("Save", "eventkoi-lite")}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
@@ -1058,7 +1067,7 @@ function EditAttendeeDialog({ row, onSaved, children }) {
 }
 
 export function EventEditAttendees() {
-  const { event, setEvent } = useEventEditContext();
+  const { event, setEvent, markSaved } = useEventEditContext();
   const { settings } = useSettings();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -1265,6 +1274,7 @@ export function EventEditAttendees() {
 
       if (response?.id) {
         setEvent?.(response);
+        markSaved?.();
       }
 
       showToast({ message: __("RSVP enabled.", "eventkoi-lite") });
@@ -1695,7 +1705,7 @@ export function EventEditAttendees() {
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label={__("Select row", "eventkoi-lite")}
+                aria-label={selectRowLabel(row.original.name || row.original.email)}
               />
             </div>
           ),
@@ -1704,7 +1714,11 @@ export function EventEditAttendees() {
       },
       {
         accessorKey: "name",
-        header: ({ column }) => <SortButton title={__("Name", "eventkoi-lite")} column={column} />,
+        header: ({ column }) => (
+          <div className="min-w-[220px]">
+            <SortButton title={__("Name", "eventkoi-lite")} column={column} />
+          </div>
+        ),
         cell: ({ row }) => {
           const isGuest = !!row.original.is_guest;
           const guestCount = Array.isArray(row.original.guest_rows)
@@ -2094,7 +2108,7 @@ export function EventEditAttendees() {
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label={__("Select row", "eventkoi-lite")}
+                aria-label={selectRowLabel(row.original.name || row.original.email)}
               />
             </div>
           ),
@@ -2364,7 +2378,7 @@ export function EventEditAttendees() {
       <div className="flex flex-col w-full min-w-0 gap-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-2">
-            <Heading>{__("Attendees", "eventkoi-lite")}</Heading>
+            <Heading ariaLevel={2}>{__("Attendees", "eventkoi-lite")}</Heading>
           </div>
         </div>
 
@@ -2436,7 +2450,7 @@ export function EventEditAttendees() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <Heading>{__("Attendees", "eventkoi-lite")}</Heading>
+            <Heading ariaLevel={2}>{__("Attendees", "eventkoi-lite")}</Heading>
             {event?.date_type === "recurring" && (
               <Select
                 value={instanceTs || ""}

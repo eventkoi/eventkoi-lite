@@ -10,7 +10,7 @@ import {
 } from "@/lib/meridiem";
 import { watchPlainCalendarLinks } from "@/lib/calendar-plain-links";
 import { Skeleton } from "@/components/ui/skeleton";
-import { wpToLuxonFormat } from "@/lib/date-utils";
+import { resolveWpTimeFormat, wpToLuxonFormat } from "@/lib/date-utils";
 import { formatDate } from "@fullcalendar/core";
 import allLocales from "@fullcalendar/core/locales-all";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -272,6 +272,7 @@ export function CalendarGridMode({
   setCurrentDate,
   lastRangeRef,
   loadEventsForView,
+  loading = false,
   selectedEvent,
   setSelectedEvent,
   anchorPos,
@@ -285,6 +286,17 @@ export function CalendarGridMode({
   initialDate,
   onApiChange,
 }) {
+  // Months already in memory open at once, so only a real wait is shown.
+  const [showLoading, setShowLoading] = useState(false);
+  useEffect(() => {
+    if (!loading) {
+      setShowLoading(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setShowLoading(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
   const resolvedLocalTz =
     typeof window !== "undefined"
       ? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -333,10 +345,7 @@ export function CalendarGridMode({
       cascadeTimegrid(root);
     });
   };
-  const resolvedWpTimeFormat =
-    (typeof eventkoi_params !== "undefined" &&
-      window.eventkoi_params?.time_format_string) ||
-    (timeFormat === "24" ? "H:i" : "g:i a");
+  const resolvedWpTimeFormat = resolveWpTimeFormat(timeFormat);
   const formatWpTime = (dt) => {
     if (!dt?.isValid) {
       return "";
@@ -431,7 +440,7 @@ export function CalendarGridMode({
       if (isFrenchLocale) {
         return `${dt.hour}h${m === 0 ? "" : mm}`;
       }
-      return `${dt.hour}:${mm}`;
+      return `${String(dt.hour).padStart(2, "0")}:${mm}`;
     }
     const h12 = ((dt.hour + 11) % 12) + 1;
     return `${h12}${m === 0 ? "" : `:${mm}`}`;
@@ -539,7 +548,7 @@ export function CalendarGridMode({
         {showTime ? <span className="fc-event-time eventkoi-calendar-event-time">{isTimeGrid ? timeText : breakBeforeMeridiem(timeText)}</span> : null}
         {showTime ? " " : null}
         {gridContent?.show_title !== false ? (
-          <span className="fc-event-title eventkoi-calendar-event-title">{title}</span>
+          <span dir="auto" className="fc-event-title eventkoi-calendar-event-title">{title}</span>
         ) : null}
       </>
     );
@@ -903,14 +912,17 @@ export function CalendarGridMode({
 
   const openEventPopover = (eventEl, eventData, jsEvent) => {
     const rect = eventEl.getBoundingClientRect();
-    const containerRect = document.querySelector(".fc")?.getBoundingClientRect();
+    const containerRect = gridWrapRef.current
+      ?.querySelector(".fc")
+      ?.getBoundingClientRect();
     if (!containerRect) return;
 
     const popoverWidth = 370;
     // Multi-day harnesses can span hundreds of pixels of column height, so
     // anchoring to rect.bottom drops the popover far below the click. Anchor
     // below the click point when we have it, capped to the harness bottom.
-    const clickY = jsEvent?.clientY;
+    // A click made with the keyboard has no pointer position (detail is 0).
+    const clickY = jsEvent?.detail > 0 ? jsEvent.clientY : undefined;
     const anchorY =
       typeof clickY === "number"
         ? Math.min(clickY + 14, rect.bottom + 6)
@@ -948,13 +960,19 @@ export function CalendarGridMode({
     <>
       <div
         ref={gridWrapRef}
-        className="eventkoi-calendar-grid relative"
+        className={`eventkoi-calendar-grid relative${showLoading ? " ek-is-loading" : ""}`}
+        aria-busy={showLoading}
         style={
           calendarAccent
             ? { "--ek-calendar-accent": accessibleCalendarColor(calendarAccent) }
             : undefined
         }
       >
+      {showLoading && (
+        <span role="status" className="sr-only">
+            {__("Loading events…", "eventkoi-lite")}
+          </span>
+      )}
       <FullCalendar
         ref={calendarRef}
         locales={allLocales}
@@ -982,7 +1000,7 @@ export function CalendarGridMode({
           // (eventkoi_settings.working_days, Mon-first 0..6). Falls
           // back to Sat/Sun when the setting is unavailable.
           const wd = window.eventkoi_params?.working_days;
-          const jsDay = arg.date.getDay();
+          const jsDay = arg.dow; // 0=Sun..6=Sat, in the calendar's timezone
           const monFirst = (jsDay + 6) % 7;
           const isWorking = Array.isArray(wd)
             ? wd.map((n) => Number(n)).includes(monFirst)
@@ -1133,10 +1151,12 @@ export function CalendarGridMode({
       {selectedEvent && anchorPos && (
         <EventPopover
           event={selectedEvent}
+          container={gridWrapRef.current?.querySelector(".fc")}
           anchor={anchorPos}
           onClose={closeEventPopover}
           ignoreNextOutsideClick={ignoreNextOutsideClick}
           timezone={timezone}
+          timeFormat={timeFormat}
           descriptionSource={descriptionSource}
         />
       )}

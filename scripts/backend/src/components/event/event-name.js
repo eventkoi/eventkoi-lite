@@ -135,7 +135,7 @@ export function EventName({
 
       {showBlankError && (
         <p className="text-xs text-red-500 font-medium" role="alert">
-          {__("Event name cannot be blank", "eventkoi-lite")}
+          {__("Please enter an event name.", "eventkoi-lite")}
         </p>
       )}
     </Panel>

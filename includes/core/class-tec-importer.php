@@ -485,17 +485,23 @@ class TEC_Importer
         $recurrence_meta = get_post_meta($tec_id, '_EventRecurrence', true);
         $was_recurring   = ! empty($recurrence_meta) && is_array($recurrence_meta) && ! empty($recurrence_meta['rules']);
 
-        // Create the EventKoi event post.
-        $new_post_id = wp_insert_post(
-            array(
-            'post_type'   => 'eventkoi_event',
-            'post_status' => $status,
-            'post_title'  => $title,
-            'post_name'   => '' !== $post->post_name ? $post->post_name : sanitize_title_with_dashes($title, '', 'save'),
-            'post_author' => get_current_user_id(),
-            ),
-            true
+        $new_post = array(
+            'post_type'     => 'eventkoi_event',
+            'post_status'   => $status,
+            'post_title'    => $title,
+            'post_name'     => '' !== $post->post_name ? $post->post_name : sanitize_title_with_dashes($title, '', 'save'),
+            'post_author'   => get_current_user_id(),
+            'post_password' => $post->post_password,
         );
+
+        // Without its date, a scheduled event would be published right away.
+        if ('future' === $status ) {
+            $new_post['post_date']     = $post->post_date;
+            $new_post['post_date_gmt'] = $post->post_date_gmt;
+        }
+
+        // Create the EventKoi event post.
+        $new_post_id = wp_insert_post($new_post, true);
 
         if (is_wp_error($new_post_id) ) {
             return $new_post_id;
@@ -1412,7 +1418,7 @@ class TEC_Importer
         }
 
         try {
-            $tz = ! empty($timezone) ? new \DateTimeZone($timezone) : wp_timezone();
+            $tz = ! empty($timezone) ? new \DateTimeZone(eventkoi_php_timezone($timezone)) : wp_timezone();
             $dt = new \DateTime($date, $tz);
             $dt->setTimezone(new \DateTimeZone('UTC'));
             return $dt->format('Y-m-d\TH:i:s\Z');
@@ -1663,11 +1669,11 @@ class TEC_Importer
         $imported_ids = array_values(array_filter(array_map('absint', (array) $imported_ids)));
         if (! empty($imported_ids)) {
             $placeholders = implode(',', array_fill(0, count($imported_ids), '%d'));
-            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The placeholder list is one %d per ID.
             $sql = $wpdb->prepare($sql . " AND ID NOT IN ($placeholders)", $imported_ids);
         }
 
-     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
         return (int) $wpdb->get_var($sql);
     }
 }

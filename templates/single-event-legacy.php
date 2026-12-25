@@ -31,7 +31,10 @@ if ( eventkoi_current_theme_support() ) : ?>
 
 	<?php do_action( 'eventkoi_before_event_content' ); ?>
 
-	<?php while ( have_posts() ) : ?>
+	<?php
+	while ( have_posts() ) :
+		the_post();
+		?>
 
 		<?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered plugin block output. ?>
 		<?php do_action( 'eventkoi_single_event_template', $post ); ?>

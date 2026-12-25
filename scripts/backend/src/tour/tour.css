@@ -555,7 +555,7 @@
   box-shadow: none;
   color: var(--ek-tour-ink);
   font-family: var(--ek-tour-font);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 44px;
 }
 
@@ -592,8 +592,20 @@
   opacity: 0.85;
 }
 
-#eventkoi-tour-root .ek-tour-form .ek-tour-error {
+#eventkoi-tour-root .ek-tour-modal-main .ek-tour-form .ek-tour-error {
   margin: 0;
+  color: #b42318;
+}
+
+#eventkoi-tour-root .ek-tour-form .ek-tour-label {
+  margin: 0 0 -6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ek-tour-ink);
+}
+
+#eventkoi-tour-root .ek-tour-sent:focus {
+  outline: none;
 }
 
 #eventkoi-tour-root .ek-tour-modal-main .ek-tour-sent {
@@ -679,4 +691,27 @@
    while it is open, the way the resume button already moves up. */
 body:has(#eventkoi-tour-root .ek-tour-help) [data-sonner-toaster][data-y-position="bottom"] {
   bottom: 222px !important;
+}
+
+body:has(#eventkoi-tour-root .ek-tour-help-pill) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 64px !important;
+}
+
+#eventkoi-tour-root .ek-tour-title:focus {
+  outline: none;
+}
+
+@media (pointer: coarse) {
+  #eventkoi-tour-root .ek-tour-next,
+  #eventkoi-tour-root .ek-tour-back {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+
+  /* The cross keeps its size, the area around it takes the tap too. */
+  #eventkoi-tour-root .ek-tour-close::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
 }

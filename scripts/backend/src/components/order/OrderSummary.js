@@ -1,5 +1,5 @@
 // components/order/OrderSummary.jsx
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, withCurrencyCode } from "@/lib/utils";
 import { __, sprintf } from "@wordpress/i18n";
 
 export function OrderSummary({ order }) {
@@ -118,8 +118,6 @@ export function OrderSummary({ order }) {
         order?.metadata?.stripe_fee_cents ??
         0
     ) || 0;
-  const nothingPaid =
-    totalAmountCents === 0 && stripeFeeCents === 0 && platformFeeCents === 0;
   const netAmountCents = totalAmountCents - refundAmountCents - stripeFeeCents;
   const payoutAfterPlatformFeeCents = netAmountCents - platformFeeCents;
   const formatCurrencyExact = (amount, currency) => {
@@ -136,25 +134,22 @@ export function OrderSummary({ order }) {
     }
   };
   const formatCurrencyWithCode = (amount, currency) => {
-    const code = String(currency || "USD").toUpperCase();
-    return `${formatCurrencyExact(amount, currency)} ${code}`;
+    return withCurrencyCode(formatCurrencyExact(amount, currency), currency);
   };
   const formatDeductionCurrencyWithCode = (amount, currency) => {
-    const code = String(currency || "USD").toUpperCase();
     const absolute = Math.abs(Number(amount || 0));
-    return `- ${formatCurrencyExact(absolute, currency)} ${code}`;
+    return `- ${withCurrencyCode(formatCurrencyExact(absolute, currency), currency)}`;
   };
   const formatSignedCurrencyWithCode = (amount, currency) => {
-    const code = String(currency || "USD").toUpperCase();
     const numeric = Number(amount || 0);
     const absolute = Math.abs(numeric);
-    const formatted = `${formatCurrencyExact(absolute, currency)} ${code}`;
+    const formatted = withCurrencyCode(formatCurrencyExact(absolute, currency), currency);
     return numeric < 0 ? `- ${formatted}` : formatted;
   };
 
   return (
-    <div className="rounded-xl border bg-white p-6">
-      <h2 className="text-lg font-medium mb-4">
+    <div className="rounded-2xl border bg-white shadow-sm p-6">
+      <h2 className="text-xl tracking-tight font-medium mb-4">
         {__("Order summary", "eventkoi-lite")}
       </h2>
       <div role="row" aria-hidden="true" className="grid grid-cols-[3fr_1fr_1fr_1fr] py-3 text-xs font-medium text-muted-foreground border-b">
@@ -213,26 +208,26 @@ export function OrderSummary({ order }) {
               {formatCurrencyWithCode(totalAmountCents, order.currency)}
             </span>
           </div>
-          {nothingPaid ? null : (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">
-                  {__("Stripe fee", "eventkoi-lite")}
-                </span>
-                <span className="text-foreground">
-                  {formatDeductionCurrencyWithCode(stripeFeeCents, order.currency)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">
-                  {__("Platform fee", "eventkoi-lite")}
-                </span>
-                <span className="text-foreground">
-                  {formatDeductionCurrencyWithCode(platformFeeCents, order.currency)}
-                </span>
-              </div>
-            </>
-          )}
+          {stripeFeeCents > 0 ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                {__("Stripe fee", "eventkoi-lite")}
+              </span>
+              <span className="text-foreground">
+                {formatDeductionCurrencyWithCode(stripeFeeCents, order.currency)}
+              </span>
+            </div>
+          ) : null}
+          {platformFeeCents > 0 ? (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                {__("Platform fee", "eventkoi-lite")}
+              </span>
+              <span className="text-foreground">
+                {formatDeductionCurrencyWithCode(platformFeeCents, order.currency)}
+              </span>
+            </div>
+          ) : null}
           {refundAmountCents > 0 ? (
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">{__("Refunds", "eventkoi-lite")}</span>
@@ -245,7 +240,7 @@ export function OrderSummary({ order }) {
             <span>{__("Net amount", "eventkoi-lite")}</span>
             <span>{formatSignedCurrencyWithCode(netAmountCents, order.currency)}</span>
           </div>
-          {nothingPaid ? null : (
+          {platformFeeCents > 0 ? (
             <div className="flex items-center justify-between pt-1 font-medium">
               <span>{__("Net amount after platform fee", "eventkoi-lite")}</span>
               <span>
@@ -255,7 +250,7 @@ export function OrderSummary({ order }) {
                 )}
               </span>
             </div>
-          )}
+          ) : null}
         </div>
       ) : null}
     </div>

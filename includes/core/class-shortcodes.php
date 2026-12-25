@@ -266,6 +266,7 @@ class Shortcodes {
 			$ids        = $default_id ? array( $default_id ) : array();
 		}
 
+		$ids        = array_values( $ids );
 		$primary_id = $ids[0];
 		$display    = sanitize_text_field( $attributes['display'] );
 		$orderby    = sanitize_key( $attributes['orderby'] );
@@ -536,7 +537,7 @@ class Shortcodes {
 				return (string) $bare_parts[ $part_index ];
 			}
 
-			return wp_strip_all_tags( reset( $filtered_parts ) );
+			return Blocks::run_shortcodes_in_event_text( wp_strip_all_tags( reset( $filtered_parts ) ), $event_id );
 		}
 
 		// The description sanitizer's allowed set, not wp_kses_post: the
@@ -560,7 +561,7 @@ class Shortcodes {
 			$wrapped       .= '<div class="eventkoi-data">' . ( $is_interactive ? $item : wp_kses( $item, $allowed_html ) ) . '</div>';
 		}
 
-		return '<div class="eventkoi-shortcode">' . $wrapped . '</div>';
+		return Blocks::run_shortcodes_in_event_text( '<div class="eventkoi-shortcode">' . $wrapped . '</div>', $event_id );
 	}
 
 	/**
@@ -609,6 +610,16 @@ class Shortcodes {
 			if ( 0 === $instance_ts && isset( $_GET['instance'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				$instance_ts = absint( wp_unslash( $_GET['instance'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			}
+		}
+
+		// A recurring event made with EventKoi Pro has no single date to RSVP for
+		// here. People opening their own RSVP link still get their form.
+		if (
+			0 === $instance_ts
+			&& 'recurring' === get_post_meta( $event_id, 'date_type', true )
+			&& empty( $_GET['eventkoi_rsvp'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		) {
+			return '';
 		}
 
 		Scripts::enqueue_frontend_assets();

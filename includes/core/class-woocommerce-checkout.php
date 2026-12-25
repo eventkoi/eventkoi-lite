@@ -72,6 +72,9 @@ class WooCommerce_Checkout {
 		add_action( 'woocommerce_after_cart_item_quantity_update', array( __CLASS__, 'keep_ticket_quantity' ), 10, 4 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( __CLASS__, 'drop_tickets_from_other_checkouts' ) );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'add_order_item_meta' ), 10, 4 );
+		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'hold_order_places' ) );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'hold_order_places' ), 5 );
+		add_action( 'woocommerce_before_pay_action', array( __CLASS__, 'check_places_before_paying' ) );
 		add_action( 'woocommerce_checkout_order_created', array( __CLASS__, 'attach_order_meta' ) );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'attach_order_meta' ) );
 
@@ -97,6 +100,11 @@ class WooCommerce_Checkout {
 		// Delete local EK orders when a WC order is permanently deleted.
 		add_action( 'woocommerce_before_delete_order', array( __CLASS__, 'on_order_deleted' ), 10, 2 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_order_post_deleted' ) );
+		add_action( 'woocommerce_trash_order', array( __CLASS__, 'on_order_trashed' ) );
+		add_action( 'wp_trash_post', array( __CLASS__, 'on_order_trashed' ) );
+
+		// Tickets that an earlier version marked as refunded by mistake.
+		add_action( 'admin_init', array( __CLASS__, 'repair_refund_marks' ) );
 	}
 
 	/**
@@ -223,6 +231,11 @@ class WooCommerce_Checkout {
 			return new \WP_Error( 'wc_unavailable', __( 'WooCommerce is not active.', 'eventkoi-lite' ), array( 'status' => 500 ) );
 		}
 
+		$checkout_url = self::get_checkout_url();
+		if ( is_wp_error( $checkout_url ) ) {
+			return $checkout_url;
+		}
+
 		$event_id      = absint( $args['event_id'] ?? 0 );
 		$event_title   = sanitize_text_field( (string) ( $args['event_title'] ?? '' ) );
 		$instance_ts   = absint( $args['instance_ts'] ?? 0 );
@@ -295,12 +308,48 @@ class WooCommerce_Checkout {
 		set_transient( 'eventkoi_cart_' . $token, $checkout_data, \EventKoi\API\Tickets::HOLD_DURATION );
 
 		// Return tokenized checkout URL — cart will be populated on page load.
-		$checkout_url = add_query_arg( 'ek_cart', $token, wc_get_checkout_url() );
+		$checkout_url = add_query_arg( 'ek_cart', $token, $checkout_url );
 
 		return array(
 			'hosted_url'  => $checkout_url,
 			'wc_order_id' => 0,
 		);
+	}
+
+	/**
+	 * Get the WooCommerce checkout URL only when the checkout page can render.
+	 *
+	 * @return string|\WP_Error Checkout URL on success.
+	 */
+	private static function get_checkout_url() {
+		if ( ! function_exists( 'wc_get_checkout_url' ) ) {
+			return new \WP_Error( 'wc_checkout_unavailable', __( 'WooCommerce checkout is not available.', 'eventkoi-lite' ), array( 'status' => 500 ) );
+		}
+
+		$checkout_page_id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'checkout' ) : (int) get_option( 'woocommerce_checkout_page_id', 0 );
+		$checkout_page    = $checkout_page_id > 0 ? get_post( $checkout_page_id ) : null;
+
+		$checkout_url     = esc_url_raw( wc_get_checkout_url() );
+
+		// Checkout plugins can use their own kind of page, or only set the address.
+		// Without any page, WooCommerce answers with the home page.
+		$has_checkout = $checkout_page instanceof \WP_Post
+			? 'publish' === $checkout_page->post_status
+			: untrailingslashit( $checkout_url ) !== untrailingslashit( esc_url_raw( get_home_url() ) );
+
+		if ( ! $has_checkout ) {
+			return new \WP_Error(
+				'wc_checkout_page_missing',
+				__( 'WooCommerce checkout page is missing or unpublished. Create and assign a Checkout page in WooCommerce settings.', 'eventkoi-lite' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		if ( '' === $checkout_url ) {
+			return new \WP_Error( 'wc_checkout_url_missing', __( 'WooCommerce checkout URL is missing.', 'eventkoi-lite' ), array( 'status' => 500 ) );
+		}
+
+		return $checkout_url;
 	}
 
 	/**
@@ -817,6 +866,132 @@ class WooCommerce_Checkout {
 	}
 
 	/**
+	 * Check the places of an order that is paid later through its pay link.
+	 *
+	 * WooCommerce takes no payment when there is an error notice.
+	 *
+	 * @param \WC_Order $order Order about to be paid.
+	 * @return void
+	 */
+	public static function check_places_before_paying( $order ) {
+		$held = self::hold_places_again( $order );
+		if ( is_wp_error( $held ) ) {
+			wc_add_notice( $held->get_error_message(), 'error' );
+		}
+	}
+
+	/**
+	 * Take the places of an unpaid order again, as its first hold may have run out.
+	 *
+	 * @param \WC_Order $order Order placed earlier.
+	 * @return true|\WP_Error Error when someone else has the places now.
+	 */
+	private static function hold_places_again( $order ) {
+		$event_id = absint( $order->get_meta( '_eventkoi_event_id' ) );
+		$lines    = self::get_order_ticket_lines( $order, (string) $order->get_meta( '_eventkoi_checkout_key' ) );
+		if ( ! $event_id || empty( $lines ) || 'yes' === $order->get_meta( '_eventkoi_synced' ) ) {
+			return true;
+		}
+
+		// A second order from the same cart can have taken the first hold over.
+		$hold_id = (string) $order->get_meta( '_eventkoi_hold_id' );
+		$is_new  = '' === $hold_id || 'yes' === $order->get_meta( '_eventkoi_hold_moved' );
+		if ( $is_new ) {
+			$hold_id = 'hold_' . wp_generate_uuid4();
+		} elseif ( \EventKoi\API\Tickets::has_kept_holds( $hold_id ) ) {
+			return true;
+		}
+
+		$held = \EventKoi\API\Tickets::renew_inventory_holds(
+			$hold_id,
+			$event_id,
+			array_values( $lines ),
+			strtoupper( $order->get_currency() ),
+			(string) $order->get_billing_email(),
+			trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() )
+		);
+
+		if ( $is_new && ! is_wp_error( $held ) ) {
+			$order->update_meta_data( '_eventkoi_hold_id', $hold_id );
+			$order->delete_meta_data( '_eventkoi_hold_moved' );
+			$order->save();
+		}
+
+		return $held;
+	}
+
+	/**
+	 * Stop an order whose tickets can no longer be given to the buyer.
+	 *
+	 * Runs before payment. Paying first and finding out later leaves a buyer who
+	 * paid without a ticket, or one seat with two tickets.
+	 *
+	 * @param \WC_Order $order WC Order.
+	 * @return void
+	 * @throws \Exception When the tickets are gone, shown to the buyer by WooCommerce.
+	 */
+	public static function hold_order_places( $order ) {
+		$has_tickets = false;
+		foreach ( $order->get_items( 'line_item' ) as $item ) {
+			$has_tickets = $has_tickets || 'yes' === (string) $item->get_meta( '_eventkoi_ticket' );
+		}
+		if ( ! $has_tickets ) {
+			return;
+		}
+
+		$checkout_data = WC()->session ? WC()->session->get( self::SESSION_KEY ) : null;
+		$checkout_key  = (string) ( $checkout_data['checkout_key'] ?? '' );
+		$lines         = is_array( $checkout_data ) ? self::get_order_ticket_lines( $order, $checkout_key ) : array();
+		if ( empty( $lines ) ) {
+			// An order placed earlier and paid now, through its own pay link.
+			$own_key = (string) $order->get_meta( '_eventkoi_checkout_key' );
+			if ( $order->get_meta( '_eventkoi_event_id' ) && self::get_order_ticket_lines( $order, $own_key ) ) {
+				$held = self::hold_places_again( $order );
+				if ( is_wp_error( $held ) ) {
+					self::stop_order( $held->get_error_message() );
+				}
+				return;
+			}
+			self::stop_order( __( 'Your tickets are no longer reserved. Please remove them from the cart and choose them again on the event page.', 'eventkoi-lite' ) );
+		}
+
+		$hold_id = (string) ( $checkout_data['hold_id'] ?? '' );
+		if ( '' === $hold_id ) {
+			return;
+		}
+
+		$held = \EventKoi\API\Tickets::renew_inventory_holds(
+			$hold_id,
+			absint( $checkout_data['event_id'] ?? 0 ),
+			array_values( $lines ),
+			strtoupper( $order->get_currency() ),
+			(string) $order->get_billing_email(),
+			trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() )
+		);
+		if ( is_wp_error( $held ) ) {
+			self::stop_order( $held->get_error_message() );
+		}
+	}
+
+	/**
+	 * Show the buyer why the order cannot be placed, on either checkout.
+	 *
+	 * @param string $message Message.
+	 * @return void
+	 * @throws \Exception Always.
+	 */
+	private static function stop_order( $message ) {
+		$block_checkout = '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException';
+		if ( doing_action( 'woocommerce_store_api_checkout_order_processed' ) && class_exists( $block_checkout ) ) {
+			$error = new $block_checkout( 'eventkoi_tickets_unavailable', esc_html( $message ), 409 );
+		} else {
+			$error = new \Exception( esc_html( $message ) );
+		}
+
+		throw $error;
+	}
+
+	/**
 	 * Attach EventKoi metadata to the WC order after checkout.
 	 *
 	 * @param \WC_Order $order WC Order.
@@ -832,6 +1007,13 @@ class WooCommerce_Checkout {
 		if ( empty( self::get_order_ticket_lines( $order, $checkout_key ) ) ) {
 			return;
 		}
+
+		// The same order again, after a declined card.
+		if ( (string) $order->get_meta( '_eventkoi_checkout_key' ) === $checkout_key && $order->get_meta( '_eventkoi_event_id' ) ) {
+			return;
+		}
+
+		$checkout_data = self::take_over_from_earlier_order( $order, $checkout_data );
 
 		$order->update_meta_data( '_eventkoi_checkout_key', $checkout_key );
 
@@ -893,10 +1075,52 @@ class WooCommerce_Checkout {
 			);
 		}
 
+		// From here the places belong to this order, not to the browser.
+		$placed_hold = (string) ( $checkout_data['hold_id'] ?? '' );
+		if ( '' !== $placed_hold ) {
+			set_transient( 'eventkoi_hold_ordered_' . md5( $placed_hold ), 1, HOUR_IN_SECONDS );
+		}
+
 		$order->save();
 
-		// Clear session data.
-		WC()->session->set( self::SESSION_KEY, null );
+		// Kept until the next checkout: WooCommerce starts a second order when the
+		// buyer comes back from a cancelled payment or changes the cart.
+		$checkout_data['order_id'] = $order->get_id();
+		WC()->session->set( self::SESSION_KEY, $checkout_data );
+	}
+
+	/**
+	 * Prepare the checkout's tickets for a second order from the same cart.
+	 *
+	 * The first order can still be paid later, so each order has its own codes.
+	 *
+	 * @param \WC_Order $order         New order.
+	 * @param array     $checkout_data Tickets and details saved at checkout.
+	 * @return array Details for the new order.
+	 */
+	private static function take_over_from_earlier_order( $order, array $checkout_data ) {
+		$earlier_id = absint( $checkout_data['order_id'] ?? 0 );
+		if ( ! $earlier_id || $earlier_id === $order->get_id() ) {
+			return $checkout_data;
+		}
+
+		// The places now belong to the new order. Cancelling the first one must not give them back.
+		$earlier = wc_get_order( $earlier_id );
+		if ( $earlier && $earlier->has_status( array( 'pending', 'failed', 'cancelled', 'checkout-draft' ) ) ) {
+			$earlier->update_meta_data( '_eventkoi_hold_moved', 'yes' );
+			$earlier->save();
+		}
+
+		foreach ( (array) ( $checkout_data['ticket_items'] ?? array() ) as $index => $item ) {
+			$new = array();
+			for ( $seat = absint( $item['quantity'] ?? 0 ); $seat > 0; --$seat ) {
+				$new[] = self::generate_unique_code();
+			}
+			$checkout_data['ticket_items'][ $index ]['codes'] = $new;
+		}
+		$checkout_data['master_checkin_code'] = self::generate_unique_code();
+
+		return $checkout_data;
 	}
 
 	/**
@@ -1053,10 +1277,23 @@ class WooCommerce_Checkout {
 			$order->set_status( 'completed', __( 'EventKoi ticket order auto-completed.', 'eventkoi-lite' ) );
 			$order->save();
 		}
+
+		$account_id = \EventKoi\API\Tickets::ensure_buyer_account(
+			$event_id,
+			$wp_user_id ? $wp_user_id : $order->get_customer_id(),
+			$customer_email,
+			$order->get_billing_first_name(),
+			$order->get_billing_last_name()
+		);
+		if ( $account_id > 0 && $account_id !== $wp_user_id ) {
+			$order->update_meta_data( '_eventkoi_wp_user_id', $account_id );
+			$order->update_meta_data( '_eventkoi_wp_user_label', get_userdata( $account_id )->user_login ?? '' );
+			$order->save();
+		}
 	}
 
 	/**
-	 * Handle WC order refund — sync to local + send refund email.
+	 * Handle WC order refund — sync to local and send refund email.
 	 *
 	 * @param int $wc_order_id WC order ID.
 	 * @param int $refund_id   WC refund ID.
@@ -1075,24 +1312,228 @@ class WooCommerce_Checkout {
 		$ek_order_id = 'wc_' . $wc_order_id;
 
 		$refund        = wc_get_order( $refund_id );
-		$refund_amount = $refund ? abs( (float) $refund->get_total() ) : 0;
-		$refund_cents  = (int) round( $refund_amount * 100 );
+		$refund_amount = $refund ? self::get_ticket_refund_amount( $refund, $order ) : 0;
+		$refund_items  = self::get_eventkoi_refund_items( $refund );
+
+		// Only other products were refunded, the tickets stay as they are.
+		if ( $refund_amount <= 0 && empty( $refund_items ) ) {
+			return;
+		}
 
 		// Determine if this is a partial or full refund.
 		$total_refunded = abs( (float) $order->get_total_refunded() );
 		$order_total    = abs( (float) $order->get_total() );
-		$is_full_refund = $total_refunded >= $order_total;
+		$is_full_refund = $order_total > 0 ? $total_refunded >= $order_total : self::are_all_tickets_refunded( $order );
 		$refund_status  = $is_full_refund ? 'refunded' : 'partially_refunded';
 
 		// Sync refund to local (expects major currency units, not cents).
 		Ticket_Order_Sync::sync_refund_to_local(
 			$ek_order_id,
 			$refund_status,
-			$total_refunded
+			self::get_order_ticket_refund_total( $order ),
+			$refund_items
 		);
 
 		// Send refund confirmation email.
-		Ticket_Emails::send_refund_for_order( $ek_order_id, $refund_amount );
+		Ticket_Emails::send_refund_for_order( $ek_order_id, $refund_amount, $refund_items );
+	}
+
+	/**
+	 * Whether every ticket of an order was refunded, going by the quantities.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return bool
+	 */
+	private static function are_all_tickets_refunded( $order ) {
+		foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
+			if ( 'yes' === (string) $item->get_meta( '_eventkoi_ticket' ) && abs( $order->get_qty_refunded_for_item( $item_id ) ) < $item->get_quantity() ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Part of a refund that is not for other products, shipping or fees.
+	 *
+	 * An amount refunded without picking any line counts as a ticket refund.
+	 *
+	 * @param \WC_Order_Refund $refund WC refund.
+	 * @param \WC_Order        $order  Order the refund belongs to.
+	 * @return float Amount in major currency units.
+	 */
+	private static function get_ticket_refund_amount( $refund, $order ) {
+		$amount = abs( (float) $refund->get_total() );
+
+		foreach ( $refund->get_items( array( 'line_item', 'shipping', 'fee' ) ) as $item ) {
+			if ( ! self::get_refunded_ticket_id_from_item( $item ) ) {
+				$amount -= abs( (float) $item->get_total() + (float) $item->get_total_tax() );
+			}
+		}
+
+		return max( 0, round( min( $amount, self::get_order_ticket_total( $order ) ), 2 ) );
+	}
+
+	/**
+	 * Amount refunded for the tickets of an order so far.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return float Amount in major currency units.
+	 */
+	private static function get_order_ticket_refund_total( $order ) {
+		$total = 0;
+
+		foreach ( $order->get_refunds() as $refund ) {
+			$total += self::get_ticket_refund_amount( $refund, $order );
+		}
+
+		return round( min( $total, self::get_order_ticket_total( $order ) ), 2 );
+	}
+
+	/**
+	 * What the buyer paid for the tickets, or for the whole order when it has nothing else.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return float Amount in major currency units.
+	 */
+	private static function get_order_ticket_total( $order ) {
+		$tickets = 0;
+		$other   = 0;
+
+		foreach ( $order->get_items( array( 'line_item', 'shipping', 'fee' ) ) as $item ) {
+			$paid = (float) $item->get_total() + (float) $item->get_total_tax();
+
+			if ( self::get_refunded_ticket_id_from_item( $item ) ) {
+				$tickets += $paid;
+			} else {
+				$other += $paid;
+			}
+		}
+
+		return $other > 0 ? $tickets : abs( (float) $order->get_total() );
+	}
+
+	/**
+	 * Extract refunded EventKoi ticket rows from a WooCommerce refund object.
+	 *
+	 * @param mixed $refund WC refund order object.
+	 * @return array
+	 */
+	private static function get_eventkoi_refund_items( $refund ) {
+		if ( ! is_object( $refund ) || ! method_exists( $refund, 'get_items' ) ) {
+			return array();
+		}
+
+		$items = array();
+		$names = array();
+		$order = method_exists( $refund, 'get_parent_id' ) ? wc_get_order( $refund->get_parent_id() ) : false;
+
+		if ( $order && method_exists( $order, 'get_meta' ) ) {
+			foreach ( (array) $order->get_meta( '_eventkoi_ticket_items' ) as $sold ) {
+				if ( is_array( $sold ) && ! empty( $sold['ticket_id'] ) ) {
+					$names[ absint( $sold['ticket_id'] ) ] = sanitize_text_field( (string) ( $sold['name'] ?? '' ) );
+				}
+			}
+		}
+
+		foreach ( (array) $refund->get_items( 'line_item' ) as $item ) {
+			if ( ! is_object( $item ) ) {
+				continue;
+			}
+
+			$ticket_id = self::get_refunded_ticket_id_from_item( $item );
+			$quantity  = method_exists( $item, 'get_quantity' ) ? absint( $item->get_quantity() ) : 0;
+
+			if ( ! $ticket_id || ! $quantity ) {
+				continue;
+			}
+
+			$items[] = array(
+				'ticket_id'          => $ticket_id,
+				'ticket_name'        => $names[ $ticket_id ] ?? '',
+				'quantity'           => $quantity,
+				'restock_tickets'    => true,
+				'retire_ticket_rows' => true,
+			);
+		}
+
+		return $items;
+	}
+
+	/**
+	 * Resolve the EventKoi ticket ID for a WooCommerce refund line item.
+	 *
+	 * Woo stores refund lines separately from original order lines and may omit
+	 * custom line-item meta on the refund row. In that case, `_refunded_item_id`
+	 * points back to the original order item that carries `_eventkoi_ticket_id`.
+	 *
+	 * @param object $item WooCommerce refund line item.
+	 * @return int
+	 */
+	private static function get_refunded_ticket_id_from_item( $item ) {
+		if ( ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
+			return 0;
+		}
+
+		$ticket_id = absint( $item->get_meta( '_eventkoi_ticket_id', true ) );
+		if ( $ticket_id > 0 ) {
+			return $ticket_id;
+		}
+
+		$original_item_id = absint( $item->get_meta( '_refunded_item_id', true ) );
+		if ( $original_item_id <= 0 || ! function_exists( 'wc_get_order_item_meta' ) ) {
+			return 0;
+		}
+
+		return absint( wc_get_order_item_meta( $original_item_id, '_eventkoi_ticket_id', true ) );
+	}
+
+	/**
+	 * Keep or give back the places of an order that is not paid yet.
+	 *
+	 * @param \WC_Order $order  WC order.
+	 * @param string    $status New status (without 'wc-' prefix), or "deleted".
+	 * @return void
+	 */
+	private static function follow_order_hold( $order, $status ) {
+		$hold_id = (string) $order->get_meta( '_eventkoi_hold_id' );
+
+		// Issued tickets are counted as sold already.
+		if ( '' === $hold_id || 'yes' === $order->get_meta( '_eventkoi_synced' ) || 'yes' === $order->get_meta( '_eventkoi_hold_moved' ) ) {
+			return;
+		}
+
+		if ( 'on-hold' === $status ) {
+			\EventKoi\API\Tickets::keep_inventory_holds(
+				$hold_id,
+				absint( $order->get_meta( '_eventkoi_event_id' ) ),
+				self::get_paid_ticket_items( $order, (array) $order->get_meta( '_eventkoi_ticket_items' ) )
+			);
+		} elseif ( 'failed' === $status ) {
+			// After a declined card the buyer can pay again on the same page, so an
+			// ordinary hold just runs out. One kept for a bank transfer ends here.
+			\EventKoi\API\Tickets::release_inventory_holds( $hold_id, true );
+		} elseif ( in_array( $status, array( 'cancelled', 'refunded', 'trash', 'deleted' ), true ) ) {
+			\EventKoi\API\Tickets::release_inventory_holds( $hold_id );
+		}
+	}
+
+	/**
+	 * Give back the places of an unpaid order that is moved to Trash.
+	 *
+	 * @param int $order_id WC order ID, or the ID of any other post.
+	 * @return void
+	 */
+	public static function on_order_trashed( $order_id ) {
+		if ( 'wp_trash_post' === current_action() && 'shop_order' !== get_post_type( $order_id ) ) {
+			return;
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( $order && $order->get_meta( '_eventkoi_event_id' ) ) {
+			self::follow_order_hold( $order, 'trash' );
+		}
 	}
 
 	/**
@@ -1108,6 +1549,8 @@ class WooCommerce_Checkout {
 		if ( ! $event_id ) {
 			return; // Not an EventKoi order.
 		}
+
+		self::follow_order_hold( $order, $new_status );
 
 		// Map WC statuses to EK payment_status values.
 		$status_map = array(
@@ -1125,7 +1568,7 @@ class WooCommerce_Checkout {
 		}
 
 		$ek_status = $status_map[ $new_status ];
-		self::update_local_order_status( $wc_order_id, $ek_status );
+		self::update_local_order_status( $wc_order_id, $ek_status, 'refunded' === $old_status );
 
 		// Recount inventory when transitioning to or from a void status so
 		// quantity_sold stays accurate in both directions (e.g. completed →
@@ -1145,28 +1588,178 @@ class WooCommerce_Checkout {
 	/**
 	 * Update local EK ticket order payment_status for a WC order.
 	 *
-	 * @param int    $wc_order_id WC order ID.
-	 * @param string $status      New payment_status value.
+	 * Tickets refunded one by one keep that status, so moving the order to on
+	 * hold, cancelled or completed later never makes them valid again. They are
+	 * only restored when the whole order leaves the refunded status. Archived
+	 * tickets stay archived until the order is unarchived.
+	 *
+	 * @param int    $wc_order_id      WC order ID.
+	 * @param string $status           New payment_status value.
+	 * @param bool   $restore_refunded Whether refunded tickets follow the new status too.
 	 * @return int Number of rows updated.
 	 */
-	public static function update_local_order_status( $wc_order_id, $status ) {
+	public static function update_local_order_status( $wc_order_id, $status, $restore_refunded = false ) {
 		global $wpdb;
 
-		$base_id = 'wc_' . absint( $wc_order_id );
-		$table   = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$base_id       = 'wc_' . absint( $wc_order_id );
+		$table         = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$status        = sanitize_key( $status );
+		$checkin_alive = in_array( $status, array( 'complete', 'completed', 'succeeded', 'paid', 'partially_refunded' ), true );
+		$updated_at    = gmdate( 'Y-m-d H:i:s' );
+		$sql           = $checkin_alive
+			? "UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'"
+			: "UPDATE {$table} SET payment_status = %s, updated_at = %s, checked_in = 0, checked_in_at = NULL WHERE ( order_id = %s OR order_id LIKE %s ) AND payment_status <> 'archived'";
+
+		if ( 'refunded' !== $status && ! $restore_refunded ) {
+			$sql .= " AND payment_status <> 'refunded'";
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$table} SET payment_status = %s, updated_at = %s WHERE order_id = %s OR order_id LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				sanitize_key( $status ),
-				gmdate( 'Y-m-d H:i:s' ),
+				$sql, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- SQL is selected from fixed query strings above.
+				$status,
+				$updated_at,
 				$base_id,
 				$wpdb->esc_like( $base_id ) . ':%'
 			)
 		);
 
+		if ( 'refunded' === $status ) {
+			Ticket_Order_Sync::mark_archived_rows_refunded( $base_id );
+		}
+
 		return absint( $updated );
+	}
+
+	/**
+	 * One-time repair of tickets that were marked as refunded by mistake.
+	 *
+	 * Refunding order 12 used to mark orders 120 to 129 as refunded too. An order
+	 * is only corrected when WooCommerce has it as paid with no refund at all, and
+	 * its tickets were marked at the moment a ticket order whose number it starts
+	 * with was refunded. Works through the orders in small groups, and keeps the
+	 * corrected order IDs in the option.
+	 *
+	 * @return void
+	 */
+	public static function repair_refund_marks() {
+		$state = get_option( 'eventkoi_refund_marks_repair', array() );
+		$state = is_array( $state ) ? $state : array();
+		if ( ! empty( $state['done'] ) || wp_doing_ajax() || ! function_exists( 'wc_get_order' ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$group = 100;
+		$last  = absint( $state['last'] ?? 0 );
+		$fixed = array_map( 'absint', (array) ( $state['fixed'] ?? array() ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT CAST( SUBSTRING( SUBSTRING_INDEX( order_id, ':', 1 ), 4 ) AS UNSIGNED ) AS wc_id
+				   FROM {$table}
+				  WHERE order_id LIKE %s
+				    AND ( payment_status IN ( 'refunded', 'partially_refunded' ) OR ( payment_status = 'archived' AND archived_prev_status IN ( 'refunded', 'partially_refunded' ) ) )
+				 HAVING wc_id > %d
+				  ORDER BY wc_id ASC
+				  LIMIT %d",
+				$wpdb->esc_like( 'wc_' ) . '%',
+				$last,
+				$group
+			)
+		);
+
+		foreach ( array_map( 'absint', $ids ) as $wc_id ) {
+			$last = $wc_id;
+			if ( ! self::was_marked_refunded_by_mistake( $wc_id ) ) {
+				continue;
+			}
+
+			$base_id = 'wc_' . $wc_id;
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$table}
+					    SET archived_prev_status = CASE WHEN payment_status = 'archived' THEN 'complete' ELSE archived_prev_status END,
+					        payment_status = CASE WHEN payment_status = 'archived' THEN payment_status ELSE 'complete' END,
+					        refund_amount = 0,
+					        updated_at = %s
+					  WHERE ( order_id = %s OR order_id LIKE %s )
+					    AND ( payment_status IN ( 'refunded', 'partially_refunded' ) OR ( payment_status = 'archived' AND archived_prev_status IN ( 'refunded', 'partially_refunded' ) ) )",
+					gmdate( 'Y-m-d H:i:s' ),
+					$base_id,
+					$wpdb->esc_like( $base_id ) . ':%'
+				)
+			);
+
+			$order = wc_get_order( $wc_id );
+			self::recount_inventory_for_wc_order( $wc_id, absint( $order->get_meta( '_eventkoi_event_id' ) ) );
+			$fixed[] = $wc_id;
+		}
+		// phpcs:enable
+
+		update_option(
+			'eventkoi_refund_marks_repair',
+			array(
+				'done'  => count( $ids ) < $group,
+				'last'  => $last,
+				'fixed' => array_values( array_unique( $fixed ) ),
+			)
+		);
+	}
+
+	/**
+	 * Check whether another order's refund marked this order as refunded.
+	 *
+	 * @param int $wc_id WooCommerce order ID.
+	 * @return bool
+	 */
+	private static function was_marked_refunded_by_mistake( $wc_id ) {
+		$order = wc_get_order( $wc_id );
+		if ( ! $order instanceof \WC_Order || ! $order->is_paid() || ! absint( $order->get_meta( '_eventkoi_event_id' ) ) ) {
+			return false;
+		}
+		if ( $order->get_refunds() || (float) $order->get_total_refunded() > 0 ) {
+			return false;
+		}
+
+		global $wpdb;
+		$table   = $wpdb->prefix . 'eventkoi_ticket_orders';
+		$base_id = 'wc_' . $wc_id;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the WordPress prefix.
+		$marked = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT MIN( updated_at ) AS first_at, MAX( updated_at ) AS last_at
+				   FROM {$table}
+				  WHERE ( order_id = %s OR order_id LIKE %s )
+				    AND ( payment_status IN ( 'refunded', 'partially_refunded' ) OR ( payment_status = 'archived' AND archived_prev_status IN ( 'refunded', 'partially_refunded' ) ) )",
+				$base_id,
+				$wpdb->esc_like( $base_id ) . ':%'
+			)
+		);
+		// phpcs:enable
+		$first_at = $marked ? (int) strtotime( $marked->first_at . ' UTC' ) : 0;
+		$last_at  = $marked ? (int) strtotime( $marked->last_at . ' UTC' ) : 0;
+
+		$number = (string) $wc_id;
+		for ( $length = strlen( $number ) - 1; $length > 0; --$length ) {
+			$other = wc_get_order( absint( substr( $number, 0, $length ) ) );
+			if ( ! $other instanceof \WC_Order || ! absint( $other->get_meta( '_eventkoi_event_id' ) ) ) {
+				continue;
+			}
+
+			foreach ( $other->get_refunds() as $refund ) {
+				$refunded_at = $refund->get_date_created() ? $refund->get_date_created()->getTimestamp() : 0;
+				if ( $refunded_at && abs( $first_at - $refunded_at ) <= MINUTE_IN_SECONDS && abs( $last_at - $refunded_at ) <= MINUTE_IN_SECONDS ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -1276,6 +1869,11 @@ class WooCommerce_Checkout {
 				),
 				$return_url
 			);
+
+			// Booked, but the money is only handed over at the door.
+			if ( 'cod' === $order->get_payment_method() ) {
+				$redirect_url = add_query_arg( 'ek_free', '1', $redirect_url );
+			}
 		} else {
 			// Payment pending (COD, BACS, etc.) — redirect with pending status.
 			$redirect_url = add_query_arg(
@@ -1310,6 +1908,8 @@ class WooCommerce_Checkout {
 			return;
 		}
 
+		self::follow_order_hold( $order, 'deleted' );
+
 		$base_id = 'wc_' . absint( $wc_order_id );
 
 		// Recount inventory before deleting rows.
@@ -1338,6 +1938,8 @@ class WooCommerce_Checkout {
 		if ( ! $event_id ) {
 			return;
 		}
+
+		self::follow_order_hold( $order, 'deleted' );
 
 		$base_id = 'wc_' . absint( $post_id );
 

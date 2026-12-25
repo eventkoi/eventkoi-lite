@@ -4,8 +4,8 @@ import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -14,8 +14,8 @@ import { DateWithRange } from "@/components/date-range";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { SearchBox } from "@/components/search-box";
+import { Check, ChevronDown, ListFilter } from "lucide-react";
 import { __ } from "@wordpress/i18n";
-import { ChevronDown, ListFilter } from "lucide-react";
 
 const statuses = {
   live: __("Live", "eventkoi-lite"),
@@ -44,19 +44,19 @@ export function Filters({
   const isPhone = useMediaQuery("(max-width: 639px)");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const activeStatus = eventStatus?.split(",").filter(Boolean) || [];
+  // Single active status — temporal statuses are mutually exclusive.
+  const activeStatus = eventStatus?.split(",").filter(Boolean)[0] || "";
   const activeCal = calStatus?.split(",").filter(Boolean) || [];
 
-  const getUpdatedParams = (newStatusList) => {
-    const params = {};
-
-    if (queryStatus) params.status = queryStatus;
-    if (newStatusList.length > 0) params.event_status = newStatusList.join(",");
-    if (calStatus) params.calendar = calStatus;
-    if (from) params.from = from;
-    if (to) params.to = to;
-
-    return params;
+  const setStatus = (status) => {
+    const params = { ...Object.fromEntries(searchParams.entries()) };
+    if (status) {
+      params.event_status = status;
+    } else {
+      delete params.event_status;
+    }
+    delete params.page;
+    setSearchParams(params);
   };
 
   const statusControl = statusFilters && base === "events" && (
@@ -64,68 +64,44 @@ export function Filters({
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className="flex font-normal w-full sm:w-auto justify-start sm:justify-center"
+              className="flex font-normal w-full sm:w-auto justify-start sm:justify-center gap-1.5"
             >
-              <ListFilter aria-hidden="true" className="mr-2 h-4 w-4" />
-              {__("Status", "eventkoi-lite")}
-              {activeStatus.length > 0 && <> ({activeStatus.length})</>}
+              <ListFilter aria-hidden="true" className="h-4 w-4" />
+              {activeStatus
+                ? statuses[activeStatus] ?? __("Status", "eventkoi-lite")
+                : __("Status", "eventkoi-lite")}
+              {activeStatus && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-medium leading-none text-background">
+                  1
+                </span>
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
-            <DropdownMenuCheckboxItem
-              onClick={() => {
-                const all = Object.keys(statuses);
-                const params = {
-                  ...Object.fromEntries(searchParams.entries()),
-                  event_status: all.join(","),
-                };
-                setSearchParams(params);
-              }}
-            >
-              {__("Select all", "eventkoi-lite")}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              onClick={() => {
-                const params = {
-                  ...Object.fromEntries(searchParams.entries()),
-                };
-                delete params.event_status;
-                setSearchParams(params);
-              }}
-            >
-              {__("Clear selected", "eventkoi-lite")}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator />
             {Object.keys(statuses).map((status) => {
-              const isActive = activeStatus.includes(status);
-
+              const isActive = activeStatus === status;
               return (
-                <DropdownMenuCheckboxItem
+                <DropdownMenuItem
                   key={status}
-                  checked={isActive}
-                  onCheckedChange={() => {
-                    const current = activeStatus.slice(); // clone
-                    const next = isActive
-                      ? current.filter((s) => s !== status)
-                      : [...current, status];
-
-                    const params = {
-                      ...Object.fromEntries(searchParams.entries()),
-                    };
-
-                    if (next.length > 0) {
-                      params.event_status = next.join(",");
-                    } else {
-                      delete params.event_status;
-                    }
-
-                    setSearchParams(params);
-                  }}
+                  onSelect={() => setStatus(isActive ? "" : status)}
+                  className="flex items-center justify-between cursor-pointer"
                 >
                   {statuses[status]}
-                </DropdownMenuCheckboxItem>
+                  {isActive && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
+                </DropdownMenuItem>
               );
             })}
+            {activeStatus && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => setStatus("")}
+                  className="text-muted-foreground cursor-pointer"
+                >
+                  {__("Clear", "eventkoi-lite")}
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
   );
@@ -143,39 +119,43 @@ export function Filters({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-[180px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
-            <DropdownMenuCheckboxItem
-              onClick={() => {
+            <DropdownMenuItem
+              onSelect={() => {
                 const all = calendars.map((c) => c.id.toString());
                 const params = {
                   ...Object.fromEntries(searchParams.entries()),
                   calendar: all.join(","),
                 };
+                delete params.page;
                 setSearchParams(params);
               }}
+              className="cursor-pointer"
             >
               {__("Select all", "eventkoi-lite")}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              onClick={() => {
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
                 const params = {
                   ...Object.fromEntries(searchParams.entries()),
                 };
                 delete params.calendar;
+                delete params.page;
                 setSearchParams(params);
               }}
+              className="text-muted-foreground cursor-pointer"
             >
               {__("Clear selected", "eventkoi-lite")}
-            </DropdownMenuCheckboxItem>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             {calendars.map((calendar) => {
               const isActive = activeCal.includes(calendar.id.toString());
 
               return (
-                <DropdownMenuCheckboxItem
+                <DropdownMenuItem
                   key={calendar.id}
-                  checked={isActive}
-                  onCheckedChange={() => {
-                    const current = activeCal.slice(); // clone
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    const current = activeCal.slice();
                     const next = isActive
                       ? current.filter((c) => c !== calendar.id.toString())
                       : [...current, calendar.id.toString()];
@@ -189,12 +169,15 @@ export function Filters({
                     } else {
                       delete params.calendar;
                     }
+                    delete params.page;
 
                     setSearchParams(params);
                   }}
+                  className="flex items-center justify-between cursor-pointer"
                 >
                   {calendar.name}
-                </DropdownMenuCheckboxItem>
+                  {isActive && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
+                </DropdownMenuItem>
               );
             })}
           </DropdownMenuContent>
@@ -224,7 +207,7 @@ export function Filters({
     !hideDateRange,
   ].filter(Boolean).length;
   const collapse = isPhone && filterCount > 1;
-  const activeFilters = (activeStatus.length ? 1 : 0) + (activeCal.length ? 1 : 0) + (from ? 1 : 0);
+  const activeFilters = (activeStatus ? 1 : 0) + (activeCal.length ? 1 : 0) + (from ? 1 : 0);
 
   const controls = (
     <>

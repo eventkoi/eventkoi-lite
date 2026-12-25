@@ -1,3 +1,4 @@
+import { wholeNumber } from "@/lib/whole-number";
 import { Box } from "@/components/box";
 import { ReorderButtons } from "@/components/reorder-buttons";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -71,6 +72,9 @@ function SettingToggle({ id, label, description, checked, onCheckedChange }) {
     </div>
   );
 }
+
+// Several tickets share the same buttons: say which one.
+const withName = (label, name) => (name ? `${label}: ${name}` : label);
 
 export function EventEditManageTickets() {
   const { event, setEvent, registerBeforeSave } = useEventEditContext();
@@ -542,6 +546,11 @@ export function EventEditManageTickets() {
       return false;
     }
 
+    if (ticketsToValidate.some((ticket) => Number(ticket?.price) < 0)) {
+      showToastError(__("A ticket price cannot be below 0.", "eventkoi-lite"));
+      return false;
+    }
+
     const invalidDates = ticketsToValidate.find((ticket) => {
       if (isEmptyNewTicket(ticket)) return false;
       if (!ticket.sale_start || !ticket.sale_end) return false;
@@ -986,7 +995,7 @@ export function EventEditManageTickets() {
                         size="icon"
                         className="ek-drag-handle h-7 w-7 text-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
                         onClick={(e) => e.preventDefault()}
-                        aria-label={__("Reorder ticket", "eventkoi-lite")}
+                        aria-label={withName(__("Reorder ticket", "eventkoi-lite"), ticket.name)}
                         title={__("Drag to reorder", "eventkoi-lite")}
                         draggable
                         onDragStart={handleDragStart(index)}
@@ -1012,7 +1021,7 @@ export function EventEditManageTickets() {
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-2">
                         <Switch
-                          aria-label={__("Toggle ticket active", "eventkoi-lite")}
+                          aria-label={withName(__("Toggle ticket active", "eventkoi-lite"), ticket.name)}
                           checked={ticket.status !== "inactive"}
                           onCheckedChange={(checked) =>
                             handleTicketChange(index, {
@@ -1031,7 +1040,12 @@ export function EventEditManageTickets() {
                         className="h-7 w-7 text-foreground/90 hover:text-foreground"
                         onClick={() => toggleTicket(key)}
                         aria-expanded={isExpanded}
-                        aria-label={isExpanded ? __("Collapse ticket", "eventkoi-lite") : __("Expand ticket", "eventkoi-lite")}
+                        aria-label={withName(
+                          isExpanded
+                            ? __("Collapse ticket", "eventkoi-lite")
+                            : __("Expand ticket", "eventkoi-lite"),
+                          ticket.name
+                        )}
                       >
                         {isExpanded ? (
                           <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -1044,7 +1058,7 @@ export function EventEditManageTickets() {
                         size="icon"
                         className="h-7 w-7 text-foreground/90 hover:text-destructive"
                         onClick={() => handleDeleteTicket(ticket, index)}
-                        aria-label={__("Delete ticket", "eventkoi-lite")}
+                        aria-label={withName(__("Delete ticket", "eventkoi-lite"), ticket.name)}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
@@ -1076,6 +1090,11 @@ export function EventEditManageTickets() {
                               }
                             />
                           </InputGroup>
+                          {Number(ticket.price) < 0 ? (
+                            <p className="m-0 text-xs text-destructive">
+                              {__("The price cannot be below 0.", "eventkoi-lite")}
+                            </p>
+                          ) : null}
                           <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                             <span>{globalCurrency}</span>
                             <span aria-hidden="true">•</span>
@@ -1108,7 +1127,7 @@ export function EventEditManageTickets() {
                             value={ticket.quantity_available ?? ""}
                             onChange={(e) =>
                               handleTicketChange(index, {
-                                quantity_available: e.target.value,
+                                quantity_available: wholeNumber(e.target.value),
                               })
                             }
                           />
@@ -1125,10 +1144,16 @@ export function EventEditManageTickets() {
                             value={ticket.max_per_order ?? ""}
                             onChange={(e) =>
                               handleTicketChange(index, {
-                                max_per_order: e.target.value,
+                                max_per_order: wholeNumber(e.target.value),
                               })
                             }
                           />
+                          {Number(ticket.quantity_available) > 0 &&
+                          Number(ticket.max_per_order) > Number(ticket.quantity_available) ? (
+                            <p className="m-0 max-w-[180px] text-xs text-muted-foreground">
+                              {__("This is more than the quantity available.", "eventkoi-lite")}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
 
@@ -1157,6 +1182,7 @@ export function EventEditManageTickets() {
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <FloatingDatePicker
+                                label={__("Ticket sales start date", "eventkoi-lite")}
                                 value={startDate || undefined}
                                 wpTz={wpTz}
                                 onChange={(pickedDate) => {
@@ -1182,6 +1208,7 @@ export function EventEditManageTickets() {
                                 className="disabled:bg-muted disabled:text-muted-foreground/40 disabled:cursor-not-allowed disabled:opacity-100"
                               />
                               <TimeInput
+                                label={__("Ticket sales start time", "eventkoi-lite")}
                                 date={startDate || undefined}
                                 wpTz={wpTz}
                                 setDate={(utcDate) => {
@@ -1231,6 +1258,7 @@ export function EventEditManageTickets() {
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <FloatingDatePicker
+                                label={__("Ticket sales end date", "eventkoi-lite")}
                                 value={endDate || undefined}
                                 wpTz={wpTz}
                                 onChange={(pickedDate) => {
@@ -1256,6 +1284,7 @@ export function EventEditManageTickets() {
                                 className="disabled:bg-muted disabled:text-muted-foreground/40 disabled:cursor-not-allowed disabled:opacity-100"
                               />
                               <TimeInput
+                                label={__("Ticket sales end time", "eventkoi-lite")}
                                 date={endDate || undefined}
                                 wpTz={wpTz}
                                 setDate={(utcDate) => {

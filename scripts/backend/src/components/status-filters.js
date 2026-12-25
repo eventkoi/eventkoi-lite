@@ -14,8 +14,10 @@ export function StatusFilters({ statusFilters, base, data, counts }) {
   const to = searchParams.get("to");
   const perPage = searchParams.get("per_page");
   const search = searchParams.get("search");
+  const range = searchParams.get("range");
 
   useEffect(() => {
+    // No numbers until the first load is done, so nothing reads as empty.
     if (counts && Object.keys(counts).length) {
       setCountsState(counts);
     }
@@ -37,6 +39,7 @@ export function StatusFilters({ statusFilters, base, data, counts }) {
         if (to) params.to = to;
         if (perPage) params.per_page = perPage;
         if (search) params.search = search;
+        if (range) params.range = range;
 
         const hasCounts = !!countsState && Object.keys(countsState).length > 0;
         const count =

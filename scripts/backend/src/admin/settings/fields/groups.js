@@ -1,3 +1,4 @@
+import { makeInert } from "@/lib/make-inert";
 import { __ } from "@wordpress/i18n";
 import { Box } from "@/components/box";
 import { ProLaunch } from "@/components/dashboard/pro-launch";
@@ -25,7 +26,7 @@ export function SettingsFieldGroups() {
   return (
     <div className="grid gap-8">
       <ProLaunch
-        headline={__("Upgrade to access Custom Fields", "eventkoi-lite")}
+        headline={__("Upgrade to access custom fields", "eventkoi-lite")}
         minimal
         source="settings-field-groups"
       />
@@ -37,7 +38,7 @@ export function SettingsFieldGroups() {
           </p>
         </Panel>
         <Panel className="pt-0 pb-6">
-          <div className="grid gap-6 opacity-60 select-none pointer-events-none" aria-hidden="true">
+          <div ref={makeInert} className="grid gap-6 opacity-60 select-none pointer-events-none" aria-hidden="true">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <Button
                 variant="outline"

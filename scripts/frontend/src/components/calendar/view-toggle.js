@@ -5,9 +5,24 @@
  */
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  getCalendarZone,
+  isSameCalendarMonth,
+  toCalendarDate,
+} from "@/lib/calendar-zone";
 import { __ } from "@wordpress/i18n";
 
-export function ViewToggle({ calendarApi, view, setView, display, setDisplay, visibleViews }) {
+export function ViewToggle({
+  calendarApi,
+  currentDate,
+  setCurrentDate,
+  timezone,
+  view,
+  setView,
+  display,
+  setDisplay,
+  visibleViews,
+}) {
   const isList = display === "list";
   // Hidden views drop their button; a single remaining view needs no toggle
   // at all (PROD-556). No prop means every view stays visible.
@@ -24,7 +39,7 @@ export function ViewToggle({ calendarApi, view, setView, display, setDisplay, vi
   return (
     <ToggleGroup
       type="single"
-      className="eventkoi-calendar-views bg-muted text-foreground gap-2 border border-solid border-border p-[4px] h-10 box-border rounded shadow-none"
+      className="eventkoi-calendar-views bg-[rgb(0_0_0/0.024)] text-foreground gap-2 border border-solid border-border p-[4px] h-10 box-border rounded shadow-none"
       value={isList ? "list" : view}
       onValueChange={(val) => {
         if (!val) return;
@@ -40,15 +55,27 @@ export function ViewToggle({ calendarApi, view, setView, display, setDisplay, vi
         // within the currently-displayed month; otherwise FullCalendar would
         // anchor on the 1st of that month, which is rarely what the user
         // expects (Mar 29 – Apr 4 instead of "this week").
-        if (val === "timeGridWeek" && calendarApi) {
-          const current = calendarApi.getDate();
+        // Coming from the list there is no calendar yet, so the open month is
+        // read from the toolbar's date. A week chosen earlier stays open.
+        if (val === "timeGridWeek") {
+          const zone = getCalendarZone(calendarApi, timezone);
+          const openMonth =
+            calendarApi?.getDate() ||
+            (view === "dayGridMonth" && toCalendarDate(currentDate, zone));
           const today = new Date();
           if (
-            current &&
-            current.getFullYear() === today.getFullYear() &&
-            current.getMonth() === today.getMonth()
+            openMonth instanceof Date &&
+            isSameCalendarMonth(
+              openMonth,
+              today,
+              zone
+            )
           ) {
-            calendarApi.gotoDate(today);
+            if (calendarApi) {
+              calendarApi.gotoDate(today);
+            } else {
+              setCurrentDate?.(today, { sameMonth: true });
+            }
           }
         }
 

@@ -138,8 +138,8 @@ class ICal {
 			if ( 'recurring' === $event::get_date_type() ) {
 				$rules = $event::get_recurrence_rules();
 
-				foreach ( $rules as $rule ) {
-					$vevent = $this->build_instance_vevent( $event, $rule, $timezone );
+				foreach ( $rules as $index => $rule ) {
+					$vevent = $this->build_instance_vevent( $event, $rule, $timezone, 'recurring-rule-' . absint( $index ) );
 					if ( '' !== $vevent ) {
 						$rrule = $this->build_rrule_line( $rule );
 						if ( '' !== $rrule ) {
@@ -173,7 +173,7 @@ class ICal {
 	 * @return string
 	 */
 	private function inject_calendar_name( $payload, $name ) {
-		$name = $this->clean_description( wp_strip_all_tags( (string) $name ) );
+		$name = $this->escape_ical_text( $name );
 		if ( '' === $name ) {
 			return $payload;
 		}
@@ -211,6 +211,11 @@ class ICal {
 		$event_id = absint( get_the_ID() );
 		if ( ! $event_id ) {
 			wp_die( esc_html__( 'Invalid event ID.', 'eventkoi-lite' ), 400 );
+		}
+
+		// Only events have a calendar file; any other page just opens.
+		if ( 'eventkoi_event' !== get_post_type( $event_id ) ) {
+			return;
 		}
 
 		if (
@@ -270,7 +275,8 @@ class ICal {
 				$event->get_title(),
 				$this->clean_description( $event->get_summary() ),
 				$this->get_location( $event ),
-				$vevent_timezone
+				$vevent_timezone,
+				$this->build_uid( $event, 'recurring-instance-' . $instance_ts )
 			);
 
 			$this->output_single_vevent( $event, $vevent );
@@ -289,7 +295,7 @@ class ICal {
 		$raw = filter_input( INPUT_GET, 'event_day', FILTER_DEFAULT );
 
 		if ( null === $raw && isset( $_GET['event_day'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
-			$raw = wp_unslash( $_GET['event_day'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
+			$raw = wp_unslash( $_GET['event_day'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only download parameter; sanitized below.
 		}
 
 		if ( is_array( $raw ) ) {
@@ -335,8 +341,8 @@ class ICal {
 		if ( 'recurring' === $type ) {
 			$rules = $event::get_recurrence_rules();
 
-			foreach ( $rules as $rule ) {
-				$vevent = $this->build_instance_vevent( $event, $rule, $timezone );
+			foreach ( $rules as $index => $rule ) {
+				$vevent = $this->build_instance_vevent( $event, $rule, $timezone, 'recurring-rule-' . absint( $index ) );
 				if ( '' !== $vevent ) {
 					$rrule = $this->build_rrule_line( $rule );
 					if ( '' !== $rrule ) {
@@ -578,8 +584,9 @@ class ICal {
 		}
 
 		$vevents = array();
-		foreach ( $instances as $instance ) {
-			$vevent = $this->build_instance_vevent( $event, $instance, $timezone );
+		foreach ( $instances as $index => $instance ) {
+			$uid_key = 'selected' === $event::get_standard_type() ? 'selected-' . absint( $index ) : 'standard';
+			$vevent  = $this->build_instance_vevent( $event, $instance, $timezone, $uid_key );
 			if ( '' !== $vevent ) {
 				$vevents[] = $vevent;
 			}
@@ -602,7 +609,7 @@ class ICal {
 			return '';
 		}
 
-		return $this->build_instance_vevent( $event, $days[ $day_index ], $timezone );
+		return $this->build_instance_vevent( $event, $days[ $day_index ], $timezone, 'selected-' . absint( $day_index ) );
 	}
 
 	/**
@@ -611,9 +618,10 @@ class ICal {
 	 * @param Event         $event    Event object.
 	 * @param array         $instance Event date or recurrence rule.
 	 * @param \DateTimeZone $timezone Event/site timezone.
+	 * @param string        $uid_key  Which of the event's dates this is.
 	 * @return string
 	 */
-	private function build_instance_vevent( $event, $instance, \DateTimeZone $timezone ) {
+	private function build_instance_vevent( $event, $instance, \DateTimeZone $timezone, $uid_key ) {
 		if ( empty( $instance['start_date'] ) ) {
 			return '';
 		}
@@ -639,7 +647,8 @@ class ICal {
 			$event->get_title(),
 			$this->clean_description( $event->get_summary() ),
 			$this->get_location( $event ),
-			$vevent_timezone
+			$vevent_timezone,
+			$this->build_uid( $event, $uid_key )
 		);
 	}
 
@@ -654,7 +663,7 @@ class ICal {
 	 * @param string $location   Event location.
 	 * @return string VEVENT block.
 	 */
-	private function build_vevent( $start_ts, $end_ts, $all_day, $summary, $description, $location, $timezone = null ) {
+	private function build_vevent( $start_ts, $end_ts, $all_day, $summary, $description, $location, $timezone, $uid ) {
 		if ( $all_day ) {
 			list( $start, $end ) = $this->format_all_day_date_range( $start_ts, $end_ts, $timezone );
 			$dtstart = "DTSTART;VALUE=DATE:{$start}";
@@ -669,11 +678,11 @@ class ICal {
 		return "BEGIN:VEVENT\n"
 			. "{$dtstart}\n"
 			. "{$dtend}\n"
-			. 'UID:' . wp_generate_uuid4() . "\n"
+			. 'UID:' . $uid . "\n"
 			. 'DTSTAMP:' . gmdate( 'Ymd\THis\Z' ) . "\n"
-			. 'SUMMARY:' . $summary . "\n"
-			. 'DESCRIPTION:' . $description . "\n"
-			. 'LOCATION:' . $location . "\n"
+			. 'SUMMARY:' . $this->escape_ical_text( $summary ) . "\n"
+			. 'DESCRIPTION:' . $this->escape_ical_text( $description ) . "\n"
+			. 'LOCATION:' . $this->escape_ical_text( $location ) . "\n"
 			. "TRANSP:OPAQUE\n"
 			. "SEQUENCE:0\n"
 			. "PRIORITY:1\n"
@@ -684,6 +693,60 @@ class ICal {
 			. "DESCRIPTION:Reminder\n"
 			. "END:VALARM\n"
 			. 'END:VEVENT';
+	}
+
+	/**
+	 * Build a stable iCalendar UID for an EventKoi event occurrence.
+	 *
+	 * @param Event  $event Event object.
+	 * @param string $key   Occurrence context.
+	 * @return string Stable UID.
+	 */
+	private function build_uid( $event, $key ) {
+		$event_id = method_exists( $event, 'get_id' ) ? absint( $event::get_id() ) : 0;
+		$key      = $this->sanitize_uid_part( '' !== (string) $key ? (string) $key : 'event' );
+
+		return 'eventkoi-' . absint( $event_id ) . '-' . $key . '@' . $this->get_uid_host();
+	}
+
+	/**
+	 * Sanitize a UID fragment.
+	 *
+	 * @param string $value Raw UID fragment.
+	 * @return string Safe UID fragment.
+	 */
+	private function sanitize_uid_part( $value ) {
+		$value = strtolower( preg_replace( '/[^A-Za-z0-9._-]+/', '-', (string) $value ) );
+		$value = trim( $value, '.-_' );
+
+		return '' !== $value ? $value : 'event';
+	}
+
+	/**
+	 * Get the host portion used in stable UIDs.
+	 *
+	 * @return string UID host.
+	 */
+	private function get_uid_host() {
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+		$host = $this->sanitize_uid_part( $host ? (string) $host : 'eventkoi.local' );
+
+		return '' !== $host ? $host : 'eventkoi.local';
+	}
+
+	/**
+	 * Escape a value for iCalendar TEXT fields.
+	 *
+	 * @param string $text Raw text.
+	 * @return string Escaped iCalendar text.
+	 */
+	private function escape_ical_text( $text ) {
+		$text = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = str_replace( '\\', '\\\\', $text );
+		$text = str_replace( array( "\r\n", "\r", "\n" ), '\\n', $text );
+		$text = str_replace( array( ';', ',' ), array( '\\;', '\\,' ), $text );
+
+		return $text;
 	}
 
 	/**
@@ -795,7 +858,7 @@ class ICal {
 		$timezone = filter_input( INPUT_GET, 'tz', FILTER_DEFAULT );
 
 		if ( null === $timezone && isset( $_GET['tz'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
-			$timezone = wp_unslash( $_GET['tz'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only download parameter.
+			$timezone = wp_unslash( $_GET['tz'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only download parameter; sanitized below.
 		}
 
 		$timezone = sanitize_text_field( (string) $timezone );
@@ -848,7 +911,7 @@ class ICal {
 	}
 
 	/**
-	 * Format one location row.
+	 * Format one location row as plain text, the way calendar apps show it.
 	 *
 	 * @param array $primary Location row.
 	 * @return string
@@ -857,7 +920,7 @@ class ICal {
 		$type = $this->get_location_type( $primary, 'inperson' );
 
 		if ( 'online' === $type ) {
-			return esc_url( $this->get_location_virtual_url( $primary ) );
+			return esc_url_raw( $this->get_location_virtual_url( $primary ) );
 		}
 
 		$address = isset( $primary['address'] ) && is_array( $primary['address'] ) ? $primary['address'] : array();
@@ -894,7 +957,7 @@ class ICal {
 			),
 		);
 
-		return esc_html( implode( ', ', array_filter( $parts ) ) );
+		return implode( ', ', array_filter( $parts ) );
 	}
 
 	/**

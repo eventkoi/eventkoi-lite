@@ -34,13 +34,13 @@ export function EventDate({ event, setEvent }) {
     endPeriodVar = "AM";
 
   if (startDate) {
-    var hours = startDate.getHours();
-    startPeriodVar = hours >= 12 ? "PM" : "AM";
+    const startHours = startDate.getHours();
+    startPeriodVar = startHours >= 12 ? "PM" : "AM";
   }
 
   if (endDate) {
-    var hours = endDate.getHours();
-    endPeriodVar = hours >= 12 ? "PM" : "AM";
+    const endHours = endDate.getHours();
+    endPeriodVar = endHours >= 12 ? "PM" : "AM";
   }
 
   const [startPeriod, setStartPeriod] = useState(startPeriodVar);
