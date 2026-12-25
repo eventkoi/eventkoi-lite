@@ -630,13 +630,17 @@ JS;
 		// Replace other text bindings.
 		$allowed_keys = array_keys( \EventKoi\Core\Bindings::get_allowed_keys() );
 
+		if ( self::shows_visitor_text( $block ) ) {
+			$block_content = self::keep_shortcodes_as_text( $block_content );
+		}
+
 		$has_eventkoi_shortcode = has_shortcode( $block_content, 'eventkoi' )
 			|| has_shortcode( $block_content, 'eventkoi_rsvp' )
 			|| has_shortcode( $block_content, 'eventkoi_tickets' )
 			|| has_shortcode( $block_content, 'eventkoi_checkin' )
 			|| has_shortcode( $block_content, 'eventkoi_calendar' );
 
-		if ( $has_eventkoi_shortcode && self::block_holds_shortcode( $block ) ) {
+		if ( $has_eventkoi_shortcode ) {
 			$block_content = do_shortcode( $block_content );
 		}
 
@@ -2490,26 +2494,41 @@ JS;
 		}
 
 	/**
-	 * Whether the site's own content put a shortcode in this block.
+	 * Keep shortcodes in text a visitor typed from running.
 	 *
-	 * What a visitor typed, such as a search or a comment, also ends up in a
-	 * block's output and must never run.
+	 * A search or a comment also ends up inside the blocks around it, whose own
+	 * shortcodes run. The bracket still shows as a bracket.
+	 *
+	 * @param string $html Markup.
+	 * @return string
+	 */
+	private static function keep_shortcodes_as_text( $html ) {
+		$parts = preg_split( '#(<(?:script|style)\b.*?</(?:script|style)>)#is', (string) $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $parts ) ) {
+			return (string) $html;
+		}
+
+		foreach ( $parts as $index => $part ) {
+			if ( 0 === $index % 2 ) {
+				$parts[ $index ] = preg_replace( '#\[(?=/?[a-z])#i', '&#91;', $part ) ?? $part;
+			}
+		}
+
+		return implode( '', $parts );
+	}
+
+	/**
+	 * Whether a block prints what visitors typed.
 	 *
 	 * @param array $block Block array.
 	 * @return bool
 	 */
-	private static function block_holds_shortcode( $block ) {
-		if ( ! empty( $block['attrs']['metadata']['bindings'] ) ) {
-			return true;
-		}
-
-		// Titles written by the site's authors. Event titles can come from the
-		// frontend submission form.
-		if ( in_array( $block['blockName'] ?? '', array( 'core/post-title', 'core/post-excerpt', 'core/site-title', 'core/site-tagline' ), true ) ) {
-			return 'eventkoi_event' !== get_post_type();
-		}
-
-		return false !== strpos( ( $block['innerHTML'] ?? '' ) . wp_json_encode( $block['attrs'] ?? array() ), '[eventkoi' );
+	private static function shows_visitor_text( $block ) {
+		return in_array(
+			$block['blockName'] ?? '',
+			array( 'core/search', 'core/query-title', 'core/comment-content', 'core/comment-author-name', 'core/latest-comments', 'core/comments', 'core/post-comments', 'core/post-comments-form' ),
+			true
+		);
 	}
 
 	/**

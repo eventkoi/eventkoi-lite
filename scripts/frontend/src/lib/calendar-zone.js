@@ -47,6 +47,16 @@ export function fromPickerDate(date, zone) {
 }
 
 /**
+ * The open date as a Date. Until someone navigates it is a plain day, such as
+ * "2026-12-01".
+ */
+export function toCalendarDate(value, zone) {
+  if (value instanceof Date) return value;
+  const day = DateTime.fromISO(String(value || ""), { zone });
+  return day.isValid ? day.toJSDate() : null;
+}
+
+/**
  * Whether two moments fall in the same month of the calendar.
  */
 export function isSameCalendarMonth(a, b, zone) {

@@ -5,7 +5,11 @@
  */
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { getCalendarZone, isSameCalendarMonth } from "@/lib/calendar-zone";
+import {
+  getCalendarZone,
+  isSameCalendarMonth,
+  toCalendarDate,
+} from "@/lib/calendar-zone";
 import { __ } from "@wordpress/i18n";
 
 export function ViewToggle({
@@ -54,15 +58,17 @@ export function ViewToggle({
         // Coming from the list there is no calendar yet, so the open month is
         // read from the toolbar's date. A week chosen earlier stays open.
         if (val === "timeGridWeek") {
+          const zone = getCalendarZone(calendarApi, timezone);
           const openMonth =
-            calendarApi?.getDate() || (view === "dayGridMonth" && currentDate);
+            calendarApi?.getDate() ||
+            (view === "dayGridMonth" && toCalendarDate(currentDate, zone));
           const today = new Date();
           if (
             openMonth instanceof Date &&
             isSameCalendarMonth(
               openMonth,
               today,
-              getCalendarZone(calendarApi, timezone)
+              zone
             )
           ) {
             if (calendarApi) {

@@ -165,6 +165,14 @@ export function EventEdit() {
     return placeholderRef.current;
   };
 
+  // Browser Back leads from a saved event to a blank form on this same screen.
+  // Its placeholder belongs to the saved event, so the next one gets its own.
+  useEffect(() => {
+    if (id === "add") {
+      placeholderRef.current = null;
+    }
+  }, [id]);
+
   useEffect(() => {
     // only when creating new event
     if (!event?.id && window.location.hash.includes("/events/add/")) {

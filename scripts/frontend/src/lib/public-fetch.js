@@ -27,6 +27,10 @@ const isExpiredNonce = async (response) => {
 const readNonce = (text) => {
   let value = String(text || "").trim();
   if (value.startsWith("{")) {
+    // The login ended: going on would save a signed-in user's reply as a guest's.
+    if (window.eventkoi_params?.rsvp_user?.id) {
+      return "";
+    }
     try {
       value = JSON.parse(value)?.data?.nonce || "";
     } catch (e) {

@@ -887,6 +887,11 @@ class WooCommerce_Checkout {
 		$checkout_key  = (string) ( $checkout_data['checkout_key'] ?? '' );
 		$lines         = is_array( $checkout_data ) ? self::get_order_ticket_lines( $order, $checkout_key ) : array();
 		if ( empty( $lines ) ) {
+			// An order placed earlier and paid now, through its own pay link.
+			$own_key = (string) $order->get_meta( '_eventkoi_checkout_key' );
+			if ( $order->get_meta( '_eventkoi_event_id' ) && self::get_order_ticket_lines( $order, $own_key ) ) {
+				return;
+			}
 			self::stop_order( __( 'Your tickets are no longer reserved. Please remove them from the cart and choose them again on the event page.', 'eventkoi-lite' ) );
 		}
 

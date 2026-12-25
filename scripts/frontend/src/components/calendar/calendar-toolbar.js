@@ -1,4 +1,8 @@
-import { getCalendarZone } from "@/lib/calendar-zone";
+import {
+  getCalendarZone,
+  isSameCalendarMonth,
+  toCalendarDate,
+} from "@/lib/calendar-zone";
 import { DateTime } from "luxon";
 import { ToolbarDesktop } from "@/components/calendar/toolbar-desktop";
 import { ToolbarMobile } from "@/components/calendar/toolbar-mobile";
@@ -123,7 +127,15 @@ export function CalendarToolbar({
 
   const isTodayInRange = (() => {
     // The list opens on what is coming up, which is where Today leads.
-    if (display === "list") return !listNavigated;
+    // A calendar set to open on another month still shows that month's name.
+    if (display === "list") {
+      const zone = getCalendarZone(calendarApi, timezone);
+      const shown = toCalendarDate(currentDate, zone);
+      return (
+        !listNavigated &&
+        (!shown || isSameCalendarMonth(shown, new Date(), zone))
+      );
+    }
     if (!calendarApi) return false;
     const start = calendarApi.view?.currentStart;
     const end = calendarApi.view?.currentEnd;
