@@ -623,7 +623,7 @@ JS;
 		) {
 			$output = self::maybe_render_bound_paragraph( $block, $event );
 			if ( null !== $output ) {
-				return $output;
+				return false !== strpos( $output, '[eventkoi' ) ? do_shortcode( $output ) : $output;
 			}
 		}
 
@@ -640,7 +640,7 @@ JS;
 			|| has_shortcode( $block_content, 'eventkoi_checkin' )
 			|| has_shortcode( $block_content, 'eventkoi_calendar' );
 
-		if ( $has_eventkoi_shortcode ) {
+		if ( $has_eventkoi_shortcode && self::block_holds_shortcode( $block ) ) {
 			$block_content = do_shortcode( $block_content );
 		}
 
@@ -685,6 +685,11 @@ JS;
 
 		if ( ! empty( $kept_names ) ) {
 			$block_content = strtr( $block_content, $kept_names );
+		}
+
+		// Event fields named in the block's own text can hold a shortcode too.
+		if ( ! $has_eventkoi_shortcode && $is_event_context && empty( $block['innerBlocks'] ) && false !== strpos( $block_content, '[eventkoi' ) && false !== strpos( $block['innerHTML'] ?? '', 'event_' ) ) {
+			$block_content = do_shortcode( $block_content );
 		}
 
 		if ( ! empty( $divi_modules ) ) {
@@ -2524,11 +2529,24 @@ JS;
 	 * @return bool
 	 */
 	private static function shows_visitor_text( $block ) {
-		return in_array(
-			$block['blockName'] ?? '',
-			array( 'core/search', 'core/query-title', 'core/comment-content', 'core/comment-author-name', 'core/latest-comments', 'core/comments', 'core/post-comments', 'core/post-comments-form' ),
-			true
-		);
+		return (bool) preg_match( '#^core/(?:search|query-title|avatar|latest-comments|comment|post-comment)#', $block['blockName'] ?? '' );
+	}
+
+	/**
+	 * Whether the site's own content put a shortcode in this block.
+	 *
+	 * Anything else a block prints can come from a visitor and never runs.
+	 *
+	 * @param array $block Block array.
+	 * @return bool
+	 */
+	private static function block_holds_shortcode( $block ) {
+		$written_by_site = array( 'core/post-title', 'core/post-excerpt', 'core/site-title', 'core/site-tagline', 'core/term-description' );
+		if ( ! empty( $block['attrs']['metadata']['bindings'] ) || in_array( $block['blockName'] ?? '', $written_by_site, true ) ) {
+			return true;
+		}
+
+		return false !== strpos( ( $block['innerHTML'] ?? '' ) . wp_json_encode( $block['attrs'] ?? array() ), '[eventkoi' );
 	}
 
 	/**
