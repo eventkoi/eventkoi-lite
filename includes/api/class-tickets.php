@@ -4236,6 +4236,25 @@ class Tickets {
 	}
 
 	/**
+	 * Whether an order still has the places kept by keep_inventory_holds().
+	 *
+	 * @param string $hold_id Hold identifier.
+	 * @return bool
+	 */
+	public static function has_kept_holds( $hold_id ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$wpdb->prefix}eventkoi_ticket_orders WHERE order_id LIKE %s AND payment_status = 'hold' AND created_at > %s LIMIT 1",
+				$wpdb->esc_like( $hold_id ) . ':%',
+				gmdate( 'Y-m-d H:i:s' )
+			)
+		);
+	}
+
+	/**
 	 * Release inventory holds for a specific hold ID.
 	 *
 	 * @param string $hold_id   Hold identifier.

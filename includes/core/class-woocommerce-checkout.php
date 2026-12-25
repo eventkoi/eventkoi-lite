@@ -74,6 +74,7 @@ class WooCommerce_Checkout {
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'add_order_item_meta' ), 10, 4 );
 		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'hold_order_places' ) );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'hold_order_places' ), 5 );
+		add_action( 'woocommerce_before_pay_action', array( __CLASS__, 'check_places_before_paying' ) );
 		add_action( 'woocommerce_checkout_order_created', array( __CLASS__, 'attach_order_meta' ) );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'attach_order_meta' ) );
 
@@ -865,6 +866,61 @@ class WooCommerce_Checkout {
 	}
 
 	/**
+	 * Check the places of an order that is paid later through its pay link.
+	 *
+	 * WooCommerce takes no payment when there is an error notice.
+	 *
+	 * @param \WC_Order $order Order about to be paid.
+	 * @return void
+	 */
+	public static function check_places_before_paying( $order ) {
+		$held = self::hold_places_again( $order );
+		if ( is_wp_error( $held ) ) {
+			wc_add_notice( $held->get_error_message(), 'error' );
+		}
+	}
+
+	/**
+	 * Take the places of an unpaid order again, as its first hold may have run out.
+	 *
+	 * @param \WC_Order $order Order placed earlier.
+	 * @return true|\WP_Error Error when someone else has the places now.
+	 */
+	private static function hold_places_again( $order ) {
+		$event_id = absint( $order->get_meta( '_eventkoi_event_id' ) );
+		$lines    = self::get_order_ticket_lines( $order, (string) $order->get_meta( '_eventkoi_checkout_key' ) );
+		if ( ! $event_id || empty( $lines ) || 'yes' === $order->get_meta( '_eventkoi_synced' ) ) {
+			return true;
+		}
+
+		// A second order from the same cart can have taken the first hold over.
+		$hold_id = (string) $order->get_meta( '_eventkoi_hold_id' );
+		$is_new  = '' === $hold_id || 'yes' === $order->get_meta( '_eventkoi_hold_moved' );
+		if ( $is_new ) {
+			$hold_id = 'hold_' . wp_generate_uuid4();
+		} elseif ( \EventKoi\API\Tickets::has_kept_holds( $hold_id ) ) {
+			return true;
+		}
+
+		$held = \EventKoi\API\Tickets::renew_inventory_holds(
+			$hold_id,
+			$event_id,
+			array_values( $lines ),
+			strtoupper( $order->get_currency() ),
+			(string) $order->get_billing_email(),
+			trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() )
+		);
+
+		if ( $is_new && ! is_wp_error( $held ) ) {
+			$order->update_meta_data( '_eventkoi_hold_id', $hold_id );
+			$order->delete_meta_data( '_eventkoi_hold_moved' );
+			$order->save();
+		}
+
+		return $held;
+	}
+
+	/**
 	 * Stop an order whose tickets can no longer be given to the buyer.
 	 *
 	 * Runs before payment. Paying first and finding out later leaves a buyer who
@@ -890,6 +946,10 @@ class WooCommerce_Checkout {
 			// An order placed earlier and paid now, through its own pay link.
 			$own_key = (string) $order->get_meta( '_eventkoi_checkout_key' );
 			if ( $order->get_meta( '_eventkoi_event_id' ) && self::get_order_ticket_lines( $order, $own_key ) ) {
+				$held = self::hold_places_again( $order );
+				if ( is_wp_error( $held ) ) {
+					self::stop_order( $held->get_error_message() );
+				}
 				return;
 			}
 			self::stop_order( __( 'Your tickets are no longer reserved. Please remove them from the cart and choose them again on the event page.', 'eventkoi-lite' ) );
