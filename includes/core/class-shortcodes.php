@@ -537,7 +537,7 @@ class Shortcodes {
 				return (string) $bare_parts[ $part_index ];
 			}
 
-			return wp_strip_all_tags( reset( $filtered_parts ) );
+			return Blocks::run_shortcodes_in_event_text( wp_strip_all_tags( reset( $filtered_parts ) ), $event_id );
 		}
 
 		// The description sanitizer's allowed set, not wp_kses_post: the
@@ -561,7 +561,7 @@ class Shortcodes {
 			$wrapped       .= '<div class="eventkoi-data">' . ( $is_interactive ? $item : wp_kses( $item, $allowed_html ) ) . '</div>';
 		}
 
-		return '<div class="eventkoi-shortcode">' . $wrapped . '</div>';
+		return Blocks::run_shortcodes_in_event_text( '<div class="eventkoi-shortcode">' . $wrapped . '</div>', $event_id );
 	}
 
 	/**

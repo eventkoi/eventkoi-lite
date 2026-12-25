@@ -124,6 +124,8 @@ class Blocks {
 			return '';
 		}
 
+		$text_event_id = is_array( $event ) ? absint( $event['id'] ?? 0 ) : $event_id;
+
 		$value = self::get_event_field_value(
 			$field,
 			$event,
@@ -176,7 +178,7 @@ class Blocks {
 				$rendered
 			);
 
-			return self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $rendered ), $seed_content );
+			return self::run_shortcodes_in_event_text( self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $rendered ), $seed_content ), $text_event_id );
 		}
 
 		$normalized_classes = array_unique(
@@ -213,7 +215,7 @@ class Blocks {
 			wp_kses_post( $value )
 		);
 
-		return self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $output ), $seed_content );
+		return self::run_shortcodes_in_event_text( self::apply_upstream_wrapper_classes( self::normalize_preset_styles( $output ), $seed_content ), $text_event_id );
 	}
 
 	/**
@@ -2515,7 +2517,8 @@ JS;
 
 		foreach ( $parts as $index => $part ) {
 			if ( 0 === $index % 2 ) {
-				$parts[ $index ] = preg_replace( '#\[(?=/?[a-z])#i', '&#91;', $part ) ?? $part;
+				// WordPress turns &#91; back into a bracket after running shortcodes.
+				$parts[ $index ] = preg_replace( '#\[(?=/?[a-z])#i', '&#x5B;', $part ) ?? $part;
 			}
 		}
 
@@ -2530,6 +2533,34 @@ JS;
 	 */
 	private static function shows_visitor_text( $block ) {
 		return (bool) preg_match( '#^core/(?:search|query-title|avatar|latest-comments|comment|post-comment)#', $block['blockName'] ?? '' );
+	}
+
+	/**
+	 * Run the shortcodes an owner wrote inside an event's own text.
+	 *
+	 * An event that prints itself stops after the first round.
+	 *
+	 * @param string $html     Rendered event text.
+	 * @param int    $event_id Event the text belongs to.
+	 * @return string
+	 */
+	public static function run_shortcodes_in_event_text( $html, $event_id ) {
+		static $running = false;
+
+		if ( ! $event_id || false === strpos( (string) $html, '[eventkoi' ) ) {
+			return $html;
+		}
+
+		if ( $running ) {
+			return self::keep_shortcodes_as_text( $html );
+		}
+
+		$running = true;
+		try {
+			return do_shortcode( $html );
+		} finally {
+			$running = false;
+		}
 	}
 
 	/**
