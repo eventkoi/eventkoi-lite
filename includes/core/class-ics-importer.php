@@ -624,6 +624,20 @@ class ICS_Importer {
 	}
 
 	/**
+	 * Give an event a picture from a web address, for other importers. A big
+	 * import carries on with its pictures in the background.
+	 *
+	 * @param int    $post_id   Event post id.
+	 * @param string $image_url Image URL.
+	 * @return bool False when the picture could not be used.
+	 */
+	public static function import_event_image( $post_id, $image_url ) {
+		self::apply_event_image( $post_id, $image_url );
+
+		return ! get_post_meta( $post_id, self::IMAGE_FAILED_META, true );
+	}
+
+	/**
 	 * Set an event's image from its calendar source. Unchanged URLs are skipped so
 	 * an hourly feed sync never downloads the same picture twice, and a picture
 	 * someone chose by hand is kept unless the source later changes its own.

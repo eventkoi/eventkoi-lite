@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { showToast, showToastError } from "@/lib/toast";
 import { upgradeUrl } from "@/lib/upgrade-url";
-import { Loader2, Download, ArrowRight, CalendarDays, Upload, Link2 } from "lucide-react";
+import { Loader2, Download, ArrowRight, CalendarDays, FileSpreadsheet, Upload, Link2 } from "lucide-react";
+import { CSVImportDialog } from "@/components/csv-import-dialog";
 import { URLImportDialog } from "@/components/url-import-dialog";
 
 const TEC_ICON_URL = `${eventkoi_params.plugin_url}templates/assets/tec-icon.png`;
@@ -28,6 +29,7 @@ export function SettingsImport() {
   const navigate = useNavigate();
   const icsFileRef = useRef(null);
   const [urlImportOpen, setUrlImportOpen] = useState(false);
+  const [csvImportOpen, setCsvImportOpen] = useState(false);
 
   // TEC state.
   const [tecState, setTecState] = useState({
@@ -277,11 +279,11 @@ export function SettingsImport() {
           <Panel variant="header" className="gap-1">
             <Heading level={3}>{__("Import events", "eventkoi-lite")}</Heading>
             <p className="text-sm text-muted-foreground">
-              {__("Import events from other calendar plugins or ICS files.", "eventkoi-lite")}
+              {__("Import events from other calendar plugins, or from ICS and CSV files.", "eventkoi-lite")}
             </p>
           </Panel>
           <Panel className="gap-8 pt-2">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <IntegrationCard
           name="The Events Calendar"
           description={__(
@@ -311,6 +313,8 @@ export function SettingsImport() {
           onViewEvents={() => navigate("/events")}
         />
 
+        <CSVImportCard onOpen={() => setCsvImportOpen(true)} />
+
         <URLImportCard
           onOpen={() => setUrlImportOpen(true)}
         />
@@ -319,6 +323,12 @@ export function SettingsImport() {
           open={urlImportOpen}
           onOpenChange={setUrlImportOpen}
           onImported={() => navigate("/events")}
+        />
+
+        <CSVImportDialog
+          open={csvImportOpen}
+          onOpenChange={setCsvImportOpen}
+          onViewEvents={() => navigate("/events")}
         />
       </div>
           </Panel>
@@ -633,6 +643,37 @@ function ICSImportCard({
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+function CSVImportCard({ onOpen }) {
+  return (
+    <div className="group flex flex-col rounded-xl border bg-card shadow-sm transition-all duration-200 hover:shadow-md">
+      <div className="flex items-start gap-4 p-5 flex-1">
+        <div className="flex-shrink-0">
+          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+            <FileSpreadsheet aria-hidden="true" className="h-5 w-5 text-primary" />
+          </div>
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">
+            {__("CSV File", "eventkoi-lite")}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+            {__("Import from Excel, Google Sheets, or any spreadsheet saved as CSV.", "eventkoi-lite")}
+          </p>
+        </div>
+      </div>
+
+      <div className="px-5 py-3 mt-auto border-t bg-muted/20 flex items-center justify-between gap-3" style={{ minHeight: 61 }}>
+        <p className="text-xs text-muted-foreground">
+          {__("Match columns and preview first", "eventkoi-lite")}
+        </p>
+        <Button size="sm" variant="outline" className="h-8 text-xs px-3.5 flex-shrink-0" onClick={onOpen}>
+          {__("Import", "eventkoi-lite")}
+        </Button>
       </div>
     </div>
   );

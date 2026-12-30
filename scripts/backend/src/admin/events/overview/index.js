@@ -18,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CSVImportDialog } from "@/components/csv-import-dialog";
 import { URLImportDialog } from "@/components/url-import-dialog";
 import {
   Dialog,
@@ -94,6 +95,7 @@ export function EventsOverview() {
   const [fetchError, setFetchError] = useState(false);
   const [statusCounts, setStatusCounts] = useState({});
   const [urlImportOpen, setUrlImportOpen] = useState(false);
+  const [csvImportOpen, setCsvImportOpen] = useState(false);
   const icsFileRef = useRef(null);
   const [icsImporting, setIcsImporting] = useState(false);
   const [tecDialogOpen, setTecDialogOpen] = useState(false);
@@ -586,6 +588,9 @@ export function EventsOverview() {
               <DropdownMenuItem onClick={() => icsFileRef.current?.click()} disabled={icsImporting}>
                 {icsImporting ? __("Importing...", "eventkoi-lite") : __("Import from ICS / iCal file", "eventkoi-lite")}
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setCsvImportOpen(true)}>
+                {__("Import from CSV file", "eventkoi-lite")}
+              </DropdownMenuItem>
               {tecAvailable && (
                 <DropdownMenuItem onClick={() => setTecDialogOpen(true)}>
                   {__("Import from The Events Calendar", "eventkoi-lite")}
@@ -596,6 +601,11 @@ export function EventsOverview() {
           <URLImportDialog
             open={urlImportOpen}
             onOpenChange={setUrlImportOpen}
+            onImported={() => fetchResults()}
+          />
+          <CSVImportDialog
+            open={csvImportOpen}
+            onOpenChange={setCsvImportOpen}
             onImported={() => fetchResults()}
           />
           <Dialog open={tecDialogOpen} onOpenChange={setTecDialogOpen}>
