@@ -128,6 +128,13 @@ class AI_Server {
 						'name'    => 'eventkoi',
 						'title'   => 'EventKoi',
 						'version' => EVENTKOI_VERSION,
+						'icons'   => array(
+							array(
+								'src'      => EVENTKOI_PLUGIN_URL . 'templates/assets/eventkoi-icon.png',
+								'mimeType' => 'image/png',
+								'sizes'    => array( '128x128' ),
+							),
+						),
 					),
 					'instructions'    => AI_Access::instructions(),
 				);
