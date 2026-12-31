@@ -143,9 +143,9 @@ export function SettingsAIAccess() {
               />
               <AccessSwitch
                 id="ek-ai-sensitive"
-                label={__("Allow permanent deletes and customer emails", "eventkoi-lite")}
+                label={__("Allow sensitive actions", "eventkoi-lite")}
                 description={__(
-                  "The AI app has to show you what will happen and get your OK first. Needs Allow changes.",
+                  "Permanent deletes, archiving orders, email settings and customer emails. The AI app is told to ask you first, so only turn this on for an app you trust. Needs Allow changes.",
                   "eventkoi-lite"
                 )}
                 checked={!!options.sensitive}

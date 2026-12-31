@@ -495,13 +495,23 @@ class AI_Tools {
 			),
 			'update-settings'     => array(
 				'label'       => 'Update settings',
-				'description' => 'Change EventKoi settings, by the names get-settings answers with. Keys, payment accounts, license and user permissions cannot be changed here.',
+				'description' => 'Change EventKoi settings, by the names under general_settings in get-settings. Emails and submissions use update-email-settings. Keys, payment accounts, license and user permissions cannot be changed.',
 				'needs'       => array( 'write' ),
 				'caps'        => array( 'eventkoi_settings_defaults' ),
 				'run'         => 'update_settings',
 				'input'       => array( 'settings' => self::fields( 'Settings to change, name to value.' ) ),
 				'required'    => array( 'settings' ),
 				'destructive' => true,
+			),
+			'update-email-settings' => array(
+				'label'       => 'Update email settings',
+				'description' => 'Change who gets which email, email texts, and who can submit events, by the names under email_settings in get-settings.',
+				'needs'       => array( 'write', 'people', 'sensitive' ),
+				'caps'        => array( 'eventkoi_settings_emails', 'eventkoi_settings_submissions' ),
+				'confirm'     => 'about_guarded_settings',
+				'run'         => 'update_guarded_settings',
+				'input'       => array( 'settings' => self::fields( 'Settings to change, name to value.' ) ),
+				'required'    => array( 'settings' ),
 			),
 			'list-attendees'      => array(
 				'label'       => 'List attendees',
@@ -595,9 +605,10 @@ class AI_Tools {
 			),
 			'archive-order'       => array(
 				'label'       => 'Archive order',
-				'description' => 'Hide an order from the list, or bring it back.',
-				'needs'       => array( 'write', 'people' ),
+				'description' => 'Archive an order, or bring it back. Its tickets stop counting, and a WooCommerce order is cancelled.',
+				'needs'       => array( 'write', 'people', 'sensitive' ),
 				'caps'        => array( 'eventkoi_orders_manage' ),
+				'confirm'     => 'about_archive_order',
 				'run'         => 'archive_order',
 				'input'       => array(
 					'order_id' => self::text( 'Order ID.' ),

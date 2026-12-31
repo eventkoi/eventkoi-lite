@@ -1729,14 +1729,15 @@ class AI_Actions {
 	public static function get_settings(): array {
 		$settings = array();
 		foreach ( (array) Settings::get() as $key => $value ) {
-			if ( ! preg_match( self::PRIVATE_SETTINGS, (string) $key ) ) {
+			$visible = in_array( $key, self::writable_settings(), true ) || 'permalinks' === $key || ( AI_Access::allows( array( 'people' ) ) && in_array( $key, self::guarded_settings(), true ) );
+			if ( $visible ) {
 				$settings[ $key ] = $value;
 			}
 		}
 
 		return array(
 			'settings'         => $settings,
-			'not_set_yet'      => array_values( array_diff( self::writable_settings(), array_keys( $settings ) ) ),
+			'email_settings'   => self::guarded_settings(),
 			'general_settings' => array_map(
 				static function ( $rule ) {
 					return $rule[1];
@@ -1752,17 +1753,104 @@ class AI_Actions {
 	 * @return string[]
 	 */
 	private static function writable_settings(): array {
-		$keys = array_merge( array_keys( self::GENERAL_SETTINGS ), array_keys( Permissions::settings_key_caps() ) );
+		return array_keys( self::GENERAL_SETTINGS );
+	}
 
+	/**
+	 * Names of the settings that decide who gets which email, and who can
+	 * submit events. They have a tool of their own that asks first.
+	 *
+	 * @return string[]
+	 */
+	private static function guarded_settings(): array {
 		return array_values(
-			array_unique(
-				array_filter(
-					$keys,
-					static function ( $key ) {
-						return 'permalinks' !== $key && ! preg_match( self::PRIVATE_SETTINGS, $key );
-					}
-				)
+			array_filter(
+				array_keys( Permissions::settings_key_caps() ),
+				static function ( $key ) {
+					return preg_match( '/email|^submissions_/', $key ) && ! preg_match( self::PRIVATE_SETTINGS, $key );
+				}
 			)
+		);
+	}
+
+	/**
+	 * What changing email or submission settings means.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error
+	 */
+	public static function about_guarded_settings( array $input ) {
+		$settings = (array) $input['settings'];
+		$allowed  = self::guarded_settings();
+		$now      = Settings::get();
+		$changes  = array();
+		foreach ( $settings as $key => $value ) {
+			if ( ! in_array( $key, $allowed, true ) ) {
+				return self::problem( sprintf( 'The setting "%s" cannot be changed here. See get-settings for the ones that can.', $key ) );
+			}
+			if ( ! Permissions::user_can( Permissions::cap_for_settings_key( $key ) ) ) {
+				return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to change this setting.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+			}
+			$changes[] = array(
+				'setting' => $key,
+				'now'     => $now[ $key ] ?? null,
+				'new'     => $value,
+			);
+		}
+
+		return empty( $changes ) ? self::problem( 'Nothing to change was sent.' ) : array(
+			'action'  => 'Change email or submission settings',
+			'changes' => $changes,
+		);
+	}
+
+	/**
+	 * Change email or submission settings.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error
+	 */
+	public static function update_guarded_settings( array $input ) {
+		$ok = self::about_guarded_settings( $input );
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+
+		$settings = array_map(
+			static function ( $value ) {
+				return is_bool( $value ) ? ( $value ? '1' : '0' ) : $value;
+			},
+			(array) $input['settings']
+		);
+		$saved    = self::call( 'POST', '/settings', $settings );
+
+		return is_wp_error( $saved ) ? $saved : array( 'settings' => array_intersect_key( Settings::get(), $settings ) );
+	}
+
+	/**
+	 * What archiving an order means.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error
+	 */
+	public static function about_archive_order( array $input ) {
+		$order = self::get_order( $input );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+
+		$archive = (bool) ( $input['archived'] ?? true );
+		$woo     = 0 === strpos( (string) $input['order_id'], 'wc_' );
+		$effect  = $archive ? 'The order leaves the list and its tickets stop counting. No money is refunded.' : 'The order and its tickets come back.';
+		if ( $woo ) {
+			$effect .= $archive ? ' The WooCommerce order is cancelled, which can email the customer.' : ' The WooCommerce order gets its earlier status back, which can email the customer.';
+		}
+
+		return array(
+			'action'   => $archive ? 'Archive an order' : 'Bring an archived order back',
+			'order_id' => (string) $input['order_id'],
+			'customer' => trim( ( $order['customer_name'] ?? '' ) . ' ' . ( $order['customer_email'] ?? '' ) ),
+			'effect'   => $effect,
 		);
 	}
 
