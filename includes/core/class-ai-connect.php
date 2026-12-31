@@ -194,6 +194,8 @@ class AI_Connect {
 			'code_challenge_methods_supported'      => array( 'S256' ),
 			'token_endpoint_auth_methods_supported' => array( 'none' ),
 			'authorization_response_iss_parameter_supported' => true,
+			// ChatGPT only keeps a connection alive when it finds this one.
+			'scopes_supported'                      => array( 'offline_access' ),
 		);
 		if ( $openid ) {
 			$data += array(
@@ -910,6 +912,7 @@ a{color:inherit}
 				'access_token'  => sprintf( $start, 'a', $access ),
 				'token_type'    => 'Bearer',
 				'expires_in'    => self::TOKEN_LIFE,
+				'scope'         => 'offline_access',
 				'refresh_token' => sprintf( $start, 'r', $refresh ),
 			),
 			array(
