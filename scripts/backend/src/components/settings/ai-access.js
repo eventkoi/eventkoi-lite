@@ -58,12 +58,20 @@ function Notice({ children, url, action }) {
 function AccessSwitch({ id, label, description, checked, disabled, onChange }) {
   return (
     <div className="flex items-start gap-3">
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+      <Switch
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+        aria-describedby={`${id}-about`}
+      />
       <div className="grid gap-1">
         <Label htmlFor={id} className="cursor-pointer">
           {label}
         </Label>
-        <div className="text-sm text-muted-foreground">{description}</div>
+        <div id={`${id}-about`} className="text-sm text-muted-foreground">
+          {description}
+        </div>
       </div>
     </div>
   );
@@ -180,7 +188,7 @@ function SetupSteps({ access }) {
             {address}
             <Step number={2} title={__("Add it to Claude", "eventkoi-lite")}>
               <span className={hint}>
-                {__("Click Add, then Add custom connector, and paste the address.", "eventkoi-lite")}
+                {__("Click Add, then Add custom connector. Name it EventKoi and paste the address.", "eventkoi-lite")}
               </span>
               <OpenButton url="https://claude.ai/customize/connectors">{__("Open Claude", "eventkoi-lite")}</OpenButton>
             </Step>
@@ -195,7 +203,7 @@ function SetupSteps({ access }) {
             {address}
             <Step number={2} title={__("Add it to ChatGPT", "eventkoi-lite")}>
               <span className={hint}>
-                {__("Click the plus button, then Add custom MCP server. Paste the address as the Server URL and choose OAuth.", "eventkoi-lite")}
+                {__("Click the plus button, then Add custom MCP server. Name it EventKoi, paste the address and choose OAuth.", "eventkoi-lite")}
               </span>
               <OpenButton url="https://chatgpt.com/plugins">{__("Open ChatGPT", "eventkoi-lite")}</OpenButton>
             </Step>
@@ -298,7 +306,7 @@ function ConnectedApps({ list, disabled, onDisconnect }) {
             <span className="break-words font-medium">{nameOf(app)}</span>
             <span className="break-words text-muted-foreground">
               {/* translators: %s: name of the person who connected the app. */}
-              {sprintf(__("Works as %s", "eventkoi-lite"), app.user)}
+              {sprintf(__("Connected by %s", "eventkoi-lite"), app.user)}
               {". "}
               {app.used}
               {"."}
@@ -349,6 +357,8 @@ export function SettingsAIAccess() {
   const options = access?.options ?? {};
   const connections = access?.connections ?? [];
   const enabled = !!options.enabled;
+  // Apps that were connected when AI access was turned off.
+  const paused = !enabled && access?.paused > 0;
   const url = access?.url;
   const problem = access && !access.permalinks ? "permalinks" : found;
   const locked = !access || saving;
@@ -397,12 +407,18 @@ export function SettingsAIAccess() {
   const connect = async () => {
     if (enabled || (await send({ data: { enabled: true } }))) setSetup(true);
   };
+  const turnOn = () => send({ data: { enabled: true } }, __("AI access is on.", "eventkoi-lite"));
   const turnOff = () => send({ data: { enabled: false } }, __("AI access is off.", "eventkoi-lite"));
   const disconnect = (app) =>
     send(
       { path: `${eventkoi_params.api}/ai-access/disconnect`, data: { user_id: app.userId, id: app.id } },
-      __("Disconnected.", "eventkoi-lite")
+      /* translators: %s: app name. */
+      sprintf(__("%s is disconnected.", "eventkoi-lite"), nameOf(app))
     );
+
+  let buttonLabel = __("Connect an app", "eventkoi-lite");
+  if (paused) buttonLabel = __("Turn on", "eventkoi-lite");
+  else if (connections.length > 0) buttonLabel = __("Connect another app", "eventkoi-lite");
 
   return (
     <Box>
@@ -416,7 +432,7 @@ export function SettingsAIAccess() {
                 <AIAppLogo name="ChatGPT" className="h-5 w-5" />
               </span>
             )}
-            {enabled && connections.length > 0 && (
+            {enabled && connections.length > 0 && !problem && (
               <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
                 <CheckCircle className="h-3 w-3" aria-hidden="true" />
                 {__("Connected", "eventkoi-lite")}
@@ -441,7 +457,7 @@ export function SettingsAIAccess() {
                 id="ek-ai-write"
                 label={__("Let apps make changes", "eventkoi-lite")}
                 description={__(
-                  "Create and edit events, calendars, tickets and settings. New events start as drafts.",
+                  "Add and edit events, calendars, tickets and settings. New events start as drafts.",
                   "eventkoi-lite"
                 )}
                 checked={!!options.write}
@@ -451,7 +467,7 @@ export function SettingsAIAccess() {
               <AccessSwitch
                 id="ek-ai-people"
                 label={__("Let apps see customer details", "eventkoi-lite")}
-                description={__("Names, emails, answers and orders are sent to the AI app.", "eventkoi-lite")}
+                description={__("Names, emails, answers and orders are sent to the AI app when you ask about them.", "eventkoi-lite")}
                 checked={!!options.people}
                 disabled={locked}
                 onChange={(people) => save({ people })}
@@ -459,19 +475,28 @@ export function SettingsAIAccess() {
               <AccessSwitch
                 id="ek-ai-sensitive"
                 label={__("Let apps take sensitive actions", "eventkoi-lite")}
-                description={__(
-                  "Permanent deletes, archiving orders, email settings and customer emails. The app is told to ask you first. Only for apps you trust.",
-                  "eventkoi-lite"
-                )}
+                description={
+                  options.write
+                    ? __(
+                        "Archive orders, delete for good, email customers and change email settings. Apps are told to ask you first, so only connect apps you trust.",
+                        "eventkoi-lite"
+                      )
+                    : __("Turn on \"Let apps make changes\" first.", "eventkoi-lite")
+                }
                 checked={!!options.sensitive}
                 disabled={locked || !options.write}
                 onChange={(sensitive) => save({ sensitive })}
               />
             </div>
           )}
+          {paused && (
+            <p className="m-0 text-sm">
+              {__("AI access is off. Turn it on and the apps you connected before will work again.", "eventkoi-lite")}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button id="ek-ai-connect" type="button" className="min-w-40" disabled={locked} onClick={connect}>
-              {connections.length > 0 ? __("Connect another app", "eventkoi-lite") : __("Connect an app", "eventkoi-lite")}
+            <Button id="ek-ai-connect" type="button" className="min-w-40" disabled={locked} onClick={paused ? turnOn : connect}>
+              {buttonLabel}
             </Button>
             {enabled && (
               <Button id="ek-ai-off" type="button" variant="secondary" disabled={locked} onClick={turnOff}>

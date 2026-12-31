@@ -158,13 +158,16 @@ class AI_Access {
 	 * @return \WP_REST_Response
 	 */
 	public static function rest_get() {
+		$connections = AI_Connect::connections();
+
 		return rest_ensure_response(
 			array(
 				'options'     => self::get_options(),
 				'url'         => AI_Server::url(),
 				'permalinks'  => (bool) get_option( 'permalink_structure' ),
 				'online'      => self::is_online(),
-				'connections' => self::is_enabled() ? AI_Connect::connections() : array(),
+				'connections' => self::is_enabled() ? $connections : array(),
+				'paused'      => self::is_enabled() ? 0 : count( $connections ),
 			)
 		);
 	}
