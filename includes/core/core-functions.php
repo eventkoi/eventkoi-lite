@@ -1544,6 +1544,37 @@ function eventkoi_recurrence_until( $ends_on, $event_tz = null ) {
 }
 
 /**
+ * Load a copy of one of our event layouts from a classic theme.
+ *
+ * Block themes have the Site Editor for this and are left alone.
+ *
+ * @param string[] $files Files to look for in the theme's eventkoi/ folder, first match wins.
+ * @return string Block markup, or an empty string when the theme has no copy.
+ */
+function eventkoi_get_theme_layout( $files ) {
+	if ( apply_filters( 'eventkoi_is_block_theme', wp_is_block_theme() ) ) {
+		return '';
+	}
+
+	$paths = array();
+	foreach ( $files as $file ) {
+		$paths[] = 'eventkoi/' . $file;
+	}
+
+	$path = locate_template( $paths );
+	if ( ! $path ) {
+		return '';
+	}
+
+	ob_start();
+	include $path;
+	$content = ob_get_clean();
+
+	// The theme already prints its own header and footer.
+	return trim( (string) preg_replace( '/<!-- wp:template-part \{"slug":"(?:header|footer)"[^\n]*?\/-->/', '', $content ) );
+}
+
+/**
  * Locate an EventKoi template.
  *
  * Looks in the theme first, then falls back to the plugin.

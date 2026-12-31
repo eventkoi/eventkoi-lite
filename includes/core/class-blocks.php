@@ -2790,15 +2790,22 @@ JS;
 	 * @return string HTML output.
 	 */
 	public static function get_default_template() {
-		ob_start();
-
-		// Use the new helper.
 		$template_path = eventkoi_locate_template( 'event.php' );
+		$content       = '';
 
-		// Include the resolved template file.
-		include $template_path;
+		// No eventkoi/event.php in the theme: people also copy these.
+		if ( EVENTKOI_PLUGIN_DIR . 'templates/parts/event.php' === $template_path ) {
+			$content = eventkoi_get_theme_layout( array( 'templates/parts/event.php', 'templates/single-event.php', 'single-event.php' ) );
 
-		$content = ob_get_clean();
+			// That file is made for block themes and lacks the class our classic spacing needs.
+			$content = str_replace( 'class="wp-block-group eventkoi-front"', 'class="wp-block-group eventkoi-front eventkoi-legacy"', $content );
+		}
+
+		if ( '' === $content ) {
+			ob_start();
+			include $template_path;
+			$content = ob_get_clean();
+		}
 
 		return apply_filters( 'eventkoi_get_default_template', $content );
 	}

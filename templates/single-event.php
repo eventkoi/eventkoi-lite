@@ -2,6 +2,9 @@
 /**
  * Displays a single event.
  *
+ * On a classic theme you can override this by copying it to:
+ *   yourtheme/eventkoi/templates/single-event.php
+ *
  * @package EventKoi
  */
 
