@@ -9,9 +9,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { showToast, showToastError } from "@/lib/toast";
 import apiRequest from "@wordpress/api-fetch";
-import { __ } from "@wordpress/i18n";
+import { __, sprintf } from "@wordpress/i18n";
 import { Info } from "lucide-react";
 
 const request = (args = {}) =>
@@ -54,10 +55,175 @@ function AccessSwitch({ id, label, description, checked, disabled, onChange }) {
   );
 }
 
+// What an AI app sees when it reaches this site: a request to sign in, sent
+// after our token got through. Anything else means something is in the way.
+const findProblem = async (url) => {
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      headers: { Authorization: "Bearer ekai_check", "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const answer = await response.json();
+    if (response.status !== 401 || typeof answer.token_received !== "boolean") return "blocked";
+    return answer.token_received ? "" : "token";
+  } catch {
+    return "blocked";
+  }
+};
+
+function OpenLink({ url, children }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
+      {children}
+      <NewTabNote />
+    </a>
+  );
+}
+
+function Steps({ children }) {
+  return (
+    <ol className="m-0 grid list-decimal gap-4 ps-5 text-sm marker:font-medium [&>li]:m-0 [&>li]:ps-1">
+      {children}
+    </ol>
+  );
+}
+
+function ConnectSteps({ access }) {
+  const allow = __("Log in to this site if asked, then click Allow. That's it.", "eventkoi-lite");
+  const address = (
+    <li>
+      <div className="grid gap-2">
+        {__("Copy this address.", "eventkoi-lite")}
+        <CopyValueBox value={access.url} label={__("Connection address", "eventkoi-lite")} />
+      </div>
+    </li>
+  );
+
+  return (
+    <div className="grid gap-3">
+      <Heading level={4}>{__("Connect your AI app", "eventkoi-lite")}</Heading>
+      <Tabs defaultValue={access.online ? "claude" : "code"} className="grid gap-3">
+        <TabsList className="w-fit max-w-full">
+          <TabsTrigger value="claude">Claude</TabsTrigger>
+          <TabsTrigger value="chatgpt">ChatGPT</TabsTrigger>
+          <TabsTrigger value="code">Claude Code</TabsTrigger>
+        </TabsList>
+        {!access.online && (
+          <TabsContent value="claude" className="mt-0">
+            <Notice>
+              {__("Claude can only connect to a site that is on the internet and uses HTTPS. This one is not.", "eventkoi-lite")}
+            </Notice>
+          </TabsContent>
+        )}
+        {!access.online && (
+          <TabsContent value="chatgpt" className="mt-0">
+            <Notice>
+              {__("ChatGPT can only connect to a site that is on the internet and uses HTTPS. This one is not.", "eventkoi-lite")}
+            </Notice>
+          </TabsContent>
+        )}
+        {access.online && (
+          <TabsContent value="claude" className="mt-0 grid gap-4">
+            <Steps>
+              {address}
+              <li>
+                <OpenLink url="https://claude.ai/customize/connectors">
+                  {__("Open your Claude connectors", "eventkoi-lite")}
+                </OpenLink>
+                {". "}
+                {__("Click Add, then Add custom connector, and paste the address.", "eventkoi-lite")}
+              </li>
+              <li>
+                {__("Click Connect in Claude.", "eventkoi-lite")} {allow}
+              </li>
+            </Steps>
+            <p className="text-sm text-muted-foreground">
+              {__("On a Claude Team or Enterprise plan, an owner has to add it first.", "eventkoi-lite")}
+            </p>
+          </TabsContent>
+        )}
+        {access.online && (
+          <TabsContent value="chatgpt" className="mt-0 grid gap-4">
+            <Steps>
+              {address}
+              <li>
+                <OpenLink url="https://chatgpt.com/plugins">{__("Open ChatGPT plugins", "eventkoi-lite")}</OpenLink>
+                {". "}
+                {__("Click the plus button, then Add custom MCP server.", "eventkoi-lite")}
+              </li>
+              <li>
+                {__("Paste the address as the Server URL, choose OAuth, and create it.", "eventkoi-lite")} {allow}
+              </li>
+            </Steps>
+            <p className="text-sm text-muted-foreground">
+              {__("ChatGPT only offers this on its Business, Enterprise and Edu plans.", "eventkoi-lite")}
+            </p>
+          </TabsContent>
+        )}
+        <TabsContent value="code" className="mt-0">
+          <Steps>
+            <li>
+              <div className="grid gap-2">
+                {__("Run this in your terminal.", "eventkoi-lite")}
+                <CopyValueBox
+                  value={`claude mcp add --transport http eventkoi ${access.url}`}
+                  label={__("Command", "eventkoi-lite")}
+                />
+              </div>
+            </li>
+            <li>{__("Start Claude Code, type /mcp, pick eventkoi and choose to sign in.", "eventkoi-lite")}</li>
+            <li>{allow}</li>
+          </Steps>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function Connections({ list, disabled, onDisconnect }) {
+  return (
+    <div className="grid gap-3">
+      <Heading level={4}>{__("Connected apps", "eventkoi-lite")}</Heading>
+      {list.length === 0 && (
+        <p className="text-sm text-muted-foreground">{__("Nothing is connected yet.", "eventkoi-lite")}</p>
+      )}
+      {list.map((item) => (
+        <div key={`${item.userId}-${item.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="grid min-w-0 gap-1 text-sm">
+            <span className="break-words font-medium">{item.name}</span>
+            <span className="break-words text-muted-foreground">
+              {/* translators: %s: name of the person who connected the app. */}
+              {sprintf(__("Works as %s", "eventkoi-lite"), item.user)}
+              {". "}
+              {item.used}
+              {"."}
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onDisconnect(item)}
+            /* translators: %s: app name. */
+            aria-label={sprintf(__("Disconnect %s", "eventkoi-lite"), item.name)}
+          >
+            {__("Disconnect", "eventkoi-lite")}
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SettingsAIAccess() {
   const [access, setAccess] = useState(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -69,13 +235,36 @@ export function SettingsAIAccess() {
     };
   }, []);
 
-  const save = async (change) => {
+  const enabled = !!access?.options?.enabled;
+  const url = access?.url;
+
+  // Coming back from the AI app: show the new connection without a reload.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const refresh = () =>
+      request()
+        .then((response) => setAccess((now) => ({ ...now, connections: response.connections })))
+        .catch(() => {});
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [enabled]);
+
+  useEffect(() => {
+    let active = true;
+    setProblem("");
+    if (enabled && url) findProblem(url).then((found) => active && setProblem(found));
+    return () => {
+      active = false;
+    };
+  }, [enabled, url]);
+
+  const send = async (args, message, change = {}) => {
     const before = access;
     setSaving(true);
     setAccess({ ...access, options: { ...access.options, ...change } });
     try {
-      setAccess(await request({ method: "POST", data: change }));
-      showToast({ message: __("Settings saved.", "eventkoi-lite") });
+      setAccess(await request({ method: "POST", ...args }));
+      showToast({ message });
     } catch (error) {
       setAccess(before);
       showToastError(error?.message ?? __("Something went wrong.", "eventkoi-lite"));
@@ -84,8 +273,15 @@ export function SettingsAIAccess() {
     }
   };
 
+  const save = (change) => send({ data: change }, __("Settings saved.", "eventkoi-lite"), change);
+  const disconnect = (item) =>
+    send(
+      { path: `${eventkoi_params.api}/ai-access/disconnect`, data: { user_id: item.userId, id: item.id } },
+      __("Disconnected.", "eventkoi-lite")
+    );
+
   const options = access?.options ?? {};
-  const locked = !access || saving || (!access.supported && !options.enabled);
+  const locked = !access || saving;
 
   return (
     <Box>
@@ -96,7 +292,7 @@ export function SettingsAIAccess() {
         <Panel className="gap-6 pt-2">
           <p className="text-sm text-muted-foreground">
             {__(
-              "Connect an AI app such as Claude or ChatGPT and manage your events by chatting with it. It signs in as a WordPress user and can only do what that user is allowed to do.",
+              "Manage your events by chatting with an AI app such as Claude or ChatGPT. The app works as the person who connects it, and can only do what that person is allowed to do.",
               "eventkoi-lite"
             )}
           </p>
@@ -104,14 +300,11 @@ export function SettingsAIAccess() {
           {failed && (
             <Notice>{__("AI access could not be loaded. Reload the page to try again.", "eventkoi-lite")}</Notice>
           )}
-          {access && !access.supported && (
-            <Notice>{__("AI access needs WordPress 6.9 or newer.", "eventkoi-lite")}</Notice>
-          )}
 
           <AccessSwitch
             id="ek-ai-enabled"
             label={__("Let AI apps connect", "eventkoi-lite")}
-            description={__("They can look at events, calendars, tickets and sales totals.", "eventkoi-lite")}
+            description={__("They can see events, calendars, tickets and sales totals.", "eventkoi-lite")}
             checked={!!options.enabled}
             disabled={locked}
             onChange={(enabled) => save({ enabled })}
@@ -119,6 +312,25 @@ export function SettingsAIAccess() {
 
           {options.enabled && (
             <>
+              {!access.permalinks && (
+                <Notice url="options-permalink.php" action={__("Open permalinks", "eventkoi-lite")}>
+                  {__("AI apps cannot connect while permalinks are set to Plain. Choose any other option.", "eventkoi-lite")}
+                </Notice>
+              )}
+              {access.permalinks && problem === "blocked" && (
+                <Notice>
+                  {__("AI apps cannot reach this site. A security plugin or your host may be blocking the WordPress REST API.", "eventkoi-lite")}
+                </Notice>
+              )}
+              {access.permalinks && problem === "token" && (
+                <Notice>
+                  {__("AI apps cannot sign in, because your server removes the Authorization header. Ask your host to let it through.", "eventkoi-lite")}
+                </Notice>
+              )}
+              {access.permalinks && !problem && <ConnectSteps access={access} />}
+              <Connections list={access.connections} disabled={saving} onDisconnect={disconnect} />
+
+              <Heading level={4}>{__("What AI apps can do", "eventkoi-lite")}</Heading>
               <AccessSwitch
                 id="ek-ai-write"
                 label={__("Allow changes", "eventkoi-lite")}
@@ -152,33 +364,6 @@ export function SettingsAIAccess() {
                 disabled={locked || !options.write}
                 onChange={(sensitive) => save({ sensitive })}
               />
-
-              {access.supported && !access.adapter && (
-                <Notice url={access.installUrl} action={__("Get the plugin", "eventkoi-lite")}>
-                  {__("One more step: install and activate the free MCP Adapter plugin from WordPress.", "eventkoi-lite")}
-                </Notice>
-              )}
-              {access.supported && access.adapter && !access.passwords && (
-                <Notice>
-                  {__("AI apps sign in with an application password, which WordPress only offers on sites with HTTPS.", "eventkoi-lite")}
-                </Notice>
-              )}
-              {access.supported && access.adapter && access.passwords && (
-                <div className="grid gap-2">
-                  <Label>{__("Connection address", "eventkoi-lite")}</Label>
-                  <CopyValueBox value={access.url} label={__("Connection address", "eventkoi-lite")} />
-                  <p className="text-sm text-muted-foreground">
-                    {__(
-                      "Add this address to your AI app. Sign in with your WordPress username and an application password from your profile.",
-                      "eventkoi-lite"
-                    )}{" "}
-                    <a href={access.profileUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                      {__("Create an application password", "eventkoi-lite")}
-                      <NewTabNote />
-                    </a>
-                  </p>
-                </div>
-              )}
             </>
           )}
         </Panel>

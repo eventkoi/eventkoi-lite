@@ -25,3 +25,10 @@ foreach ( get_plugins() as $eventkoi_plugin ) {
 // Delete plugin options.
 delete_option( 'eventkoi_settings' );
 delete_option( 'eventkoi_api_key' );
+
+// End the connections of AI apps.
+delete_option( 'eventkoi_ai_access' );
+delete_option( 'eventkoi_ai_key' );
+global $wpdb;
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- No WordPress function deletes user data by the start of its name.
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( '_eventkoi_ai_' ) . '%' ) );

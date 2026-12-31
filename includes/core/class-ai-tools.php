@@ -27,54 +27,72 @@ class AI_Tools {
 	const MAX_BULK = 50;
 
 	/**
-	 * Names of every tool this edition has.
+	 * Whether a tool exists and may be used by the current user right now.
 	 *
-	 * @return string[]
+	 * @param string $slug Tool name.
+	 * @return bool
 	 */
-	public static function names(): array {
-		return array_map(
-			static function ( $slug ) {
-				return 'eventkoi/' . $slug;
-			},
-			array_keys( self::catalog() )
-		);
+	public static function exists( string $slug ): bool {
+		$tool = self::catalog()[ $slug ] ?? null;
+
+		return null !== $tool && self::permitted( $tool );
 	}
 
 	/**
-	 * Register the tools the owner's switches allow.
+	 * The tools the current user may use, as an AI app reads them.
+	 *
+	 * @return array[]
 	 */
-	public static function register(): void {
+	public static function listing(): array {
+		$list = array();
 		foreach ( self::catalog() as $slug => $tool ) {
-			if ( ! AI_Access::allows( $tool['needs'] ) ) {
+			if ( ! self::permitted( $tool ) ) {
 				continue;
 			}
 
 			$readonly = ! in_array( 'write', $tool['needs'], true );
+			$schema   = self::schema( $tool );
+			if ( empty( $schema['properties'] ) ) {
+				$schema['properties'] = new \stdClass();
+			}
 
-			wp_register_ability(
-				'eventkoi/' . $slug,
-				array(
-					'label'               => $tool['label'],
-					'description'         => $tool['description'],
-					'category'            => AI_Access::CATEGORY,
-					'input_schema'        => self::schema( $tool ),
-					'execute_callback'    => static function ( $input = array() ) use ( $slug, $tool ) {
-						return self::run( $slug, $tool, is_array( $input ) ? $input : array() );
-					},
-					'permission_callback' => static function () use ( $tool ) {
-						return self::permitted( $tool );
-					},
-					'meta'                => array(
-						'show_in_rest' => false,
-						'annotations'  => array(
-							'readonly'    => $readonly,
-							'destructive' => ! empty( $tool['confirm'] ) || ! empty( $tool['destructive'] ),
-							'idempotent'  => $readonly,
-						),
-					),
-				)
+			$list[] = array(
+				'name'        => $slug,
+				'title'       => $tool['label'],
+				'description' => $tool['description'],
+				'inputSchema' => $schema,
+				'annotations' => array(
+					'title'           => $tool['label'],
+					'readOnlyHint'    => $readonly,
+					'destructiveHint' => ! empty( $tool['confirm'] ) || ! empty( $tool['destructive'] ),
+					'idempotentHint'  => $readonly,
+					'openWorldHint'   => false,
+				),
 			);
 		}
+
+		return $list;
+	}
+
+	/**
+	 * Check the input and run a tool.
+	 *
+	 * @param string $slug  Tool name.
+	 * @param array  $input Input.
+	 * @return array|WP_Error
+	 */
+	public static function call( string $slug, array $input ) {
+		$tool = self::catalog()[ $slug ] ?? null;
+		if ( null === $tool ) {
+			return new WP_Error( 'eventkoi_no_tool', 'There is no such tool.' );
+		}
+
+		$valid = rest_validate_value_from_schema( $input, self::schema( $tool ), 'input' );
+		if ( is_wp_error( $valid ) ) {
+			return $valid;
+		}
+
+		return self::run( $slug, $tool, $input );
 	}
 
 	/**
@@ -158,7 +176,6 @@ class AI_Tools {
 			'type'                 => 'object',
 			'properties'           => $properties,
 			'additionalProperties' => false,
-			'default'              => array(),
 		);
 		if ( ! empty( $tool['required'] ) ) {
 			$schema['required'] = $tool['required'];
