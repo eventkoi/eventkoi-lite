@@ -146,6 +146,7 @@ class AI_Connect {
 			'/ai/\.well-known/(?P<doc>oauth-authorization-server|openid-configuration)' => array( 'GET', 'rest_metadata' ),
 			'/ai/register' => array( 'POST', 'rest_register' ),
 			'/ai/token'    => array( 'POST', 'rest_token' ),
+			'/ai/revoke'   => array( 'POST', 'rest_revoke' ),
 		);
 		foreach ( $open as $route => $handler ) {
 			register_rest_route(
@@ -188,6 +189,8 @@ class AI_Connect {
 			'authorization_endpoint'                => self::page_url(),
 			'token_endpoint'                        => $issuer . '/token',
 			'registration_endpoint'                 => $issuer . '/register',
+			'revocation_endpoint'                   => $issuer . '/revoke',
+			'revocation_endpoint_auth_methods_supported' => array( 'none' ),
 			'response_types_supported'              => array( 'code' ),
 			'response_modes_supported'              => array( 'query' ),
 			'grant_types_supported'                 => array( 'authorization_code', 'refresh_token' ),
@@ -727,6 +730,7 @@ a{color:inherit}
 				'redirect'  => $input['redirect_uri'],
 				'challenge' => $input['code_challenge'],
 				'name'      => self::app_name( $checked ),
+				'app'       => $checked['app'],
 			),
 			true
 		);
@@ -791,6 +795,7 @@ a{color:inherit}
 			return $refused;
 		}
 
+		$app                      = (string) ( $stored['app'] ?? 'local' );
 		$id                       = bin2hex( random_bytes( 8 ) );
 		list( $tokens, $changes ) = self::new_tokens( $user_id, $id, array() );
 		add_user_meta(
@@ -799,12 +804,64 @@ a{color:inherit}
 			$changes + array(
 				'name'    => $stored['name'],
 				'client'  => $stored['client'],
+				'app'     => $app,
 				'created' => time(),
 			),
 			true
 		);
+		self::replace_older( $user_id, $id, $app );
 
 		return self::reply( $tokens );
+	}
+
+	/**
+	 * Drop the older connections of an app the person just connected again.
+	 * Apps seldom tell us when someone disconnects on their side. Apps on the
+	 * person's own computer stay, as people use them on more than one.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $keep    ID of the new connection.
+	 * @param string $app     App, see app_for().
+	 */
+	private static function replace_older( int $user_id, string $keep, string $app ): void {
+		if ( 'local' === $app ) {
+			return;
+		}
+
+		$prefix = self::meta_key( 'conn' );
+		foreach ( (array) get_user_meta( $user_id ) as $key => $values ) {
+			$id     = substr( $key, strlen( $prefix ) );
+			$stored = 0 === strpos( $key, $prefix ) && $id !== $keep ? maybe_unserialize( $values[0] ) : null;
+			if ( is_array( $stored ) && ( $stored['app'] ?? $stored['name'] ?? '' ) === $app ) {
+				self::disconnect( $user_id, $id );
+			}
+		}
+	}
+
+	/**
+	 * Disconnect because the app says the person did so on its side. Always
+	 * answers the same, so it tells nothing about whether a token was real.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function rest_revoke( WP_REST_Request $request ): WP_REST_Response {
+		$token = $request->get_body_params()['token'] ?? '';
+		$token = is_string( $token ) ? $token : '';
+		foreach ( array( 'r', 'a' ) as $type ) {
+			$found = self::find( $token, $type );
+			if ( ! $found ) {
+				continue;
+			}
+
+			list( $user_id, $id, $secret, $stored ) = $found;
+			$hash                                   = self::hash( $secret );
+			if ( 'r' === $type ? hash_equals( $stored['refresh'], $hash ) : isset( $stored['access'][ $hash ] ) ) {
+				self::disconnect( $user_id, $id );
+			}
+		}
+
+		return self::reply( array() );
 	}
 
 	/**

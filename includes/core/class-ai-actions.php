@@ -27,6 +27,9 @@ class AI_Actions {
 	/**
 	 * Settings an AI app never sees and never changes.
 	 */
+	const MAX_DATES = 300;
+	const MANY_EVENTS = 300;
+	const PART = 50;
 	const PRIVATE_SETTINGS = '/key|secret|token|webhook|license|password|stripe|surecart|gmap|user_permissions|checkout_method|eventbrite/i';
 
 	/**
@@ -739,7 +742,8 @@ class AI_Actions {
 			'calendar'     => implode( ',', $input['calendar_ids'] ?? array() ),
 		);
 
-		$result = self::call( 'GET', '/events', $params );
+		$parts  = self::has_many_events();
+		$result = $parts ? self::events_in_parts( $params ) : self::call( 'GET', '/events', $params );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -793,20 +797,172 @@ class AI_Actions {
 	}
 
 	/**
-	 * Dates of an event that is not on the calendar yet.
+	 * Whether the site has more events than fit in memory at once everywhere.
 	 *
-	 * @param int                $event_id Event ID.
-	 * @param string             $status   Its status.
-	 * @param \DateTimeImmutable $from     First moment.
-	 * @param \DateTimeImmutable $to       Last moment.
+	 * @return bool
+	 */
+	private static function has_many_events(): bool {
+		return array_sum( array_map( 'intval', (array) wp_count_posts( 'eventkoi_event' ) ) ) > self::MANY_EVENTS;
+	}
+
+	/**
+	 * Do something with a long list of events, a few at a time, and let go of
+	 * what each part loaded before starting the next.
+	 *
+	 * @param array    $ids Event IDs.
+	 * @param callable $run Gets some of the IDs. Answer false to stop.
+	 */
+	private static function in_parts( array $ids, callable $run ): void {
+		foreach ( array_chunk( $ids, self::PART ) as $part ) {
+			$go_on = $run( $part );
+			wp_cache_flush_runtime();
+			if ( false === $go_on ) {
+				return;
+			}
+		}
+	}
+
+	/**
+	 * The event list of a site with many events. Follows the same rules as the
+	 * event list itself, which would load every event at once.
+	 *
+	 * @param array $params Filters, as for the event list.
 	 * @return array
 	 */
-	private static function unpublished_dates( int $event_id, string $status, \DateTimeImmutable $from, \DateTimeImmutable $to ): array {
+	private static function events_in_parts( array $params ): array {
+		$page     = (int) $params['page'];
+		$per_page = (int) $params['per_page'];
+		$search   = trim( (string) $params['search'] );
+		$filters  = array_filter( array_diff_key( $params, array_flip( array( 'page', 'per_page', 'search' ) ) ) );
+		$ids      = get_posts(
+			array(
+				'post_type'      => 'eventkoi_event',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private', 'trash' ),
+				'posts_per_page' => -1,
+				'orderby'        => array(
+					'modified' => 'DESC',
+					'ID'       => 'DESC',
+				),
+				'fields'         => 'ids',
+			)
+		);
+
+		$items = array();
+		$total = 0;
+		self::in_parts(
+			$ids,
+			static function ( array $part ) use ( $filters, $search, $page, $per_page, &$items, &$total ) {
+				$only   = static function ( $query ) use ( $part ) {
+					if ( 'eventkoi_event' === $query->get( 'post_type' ) ) {
+						$wanted = (array) $query->get( 'post__in' );
+						$query->set( 'post__in', $wanted ? ( array_intersect( $wanted, $part ) ? array_intersect( $wanted, $part ) : array( 0 ) ) : $part );
+					}
+				};
+				$forget = static function ( $name ) {
+					if ( 0 === strpos( $name, 'eventkoi_events_' ) ) {
+						delete_transient( $name );
+					}
+				};
+				add_action( 'pre_get_posts', $only );
+				add_action( 'set_transient', $forget );
+				try {
+					$found = Events::get_events( $filters + array( 'ai_part' => $part ) );
+				} finally {
+					remove_action( 'pre_get_posts', $only );
+					remove_action( 'set_transient', $forget );
+				}
+
+				foreach ( (array) $found as $event ) {
+					$title = html_entity_decode( (string) ( $event['title'] ?? '' ), ENT_QUOTES );
+					if ( '' !== $search && false === ( function_exists( 'mb_stripos' ) ? mb_stripos( $title, $search ) : stripos( $title, $search ) ) ) {
+						continue;
+					}
+					if ( $total >= ( $page - 1 ) * $per_page && count( $items ) < $per_page ) {
+						$items[] = $event;
+					}
+					++$total;
+				}
+			}
+		);
+
+		return array(
+			'items' => $items,
+			'total' => $total,
+		);
+	}
+
+	/**
+	 * Dates of every event in a period. The calendar request would leave out
+	 * events that started before the period and still run.
+	 *
+	 * @param array              $calendars Calendar IDs.
+	 * @param \DateTimeImmutable $from      First moment.
+	 * @param \DateTimeImmutable $to        Last moment.
+	 * @return array Rows, see date_rows().
+	 */
+	private static function dates_in_parts( array $calendars, \DateTimeImmutable $from, \DateTimeImmutable $to ): array {
+		global $wpdb;
+
+		$ids = get_posts(
+			array(
+				'post_type'      => 'eventkoi_event',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The same filter as the calendar itself.
+				'tax_query'      => array(
+					array(
+						'taxonomy' => 'event_cal',
+						'terms'    => array_map( 'intval', $calendars ),
+					),
+				),
+			)
+		);
+
+		// Leave out what surely falls outside. A day more on both sides covers time zones.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One light question instead of loading every event.
+		$outside = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT kind.post_id FROM %i kind
+				JOIN %i starts ON starts.post_id = kind.post_id AND starts.meta_key = 'start_timestamp'
+				JOIN %i ends ON ends.post_id = kind.post_id AND ends.meta_key = 'end_timestamp'
+				WHERE kind.meta_key = 'date_type' AND kind.meta_value <> 'recurring'
+				AND starts.meta_value > 0 AND ends.meta_value > 0
+				AND ( CAST( starts.meta_value AS SIGNED ) > %d OR CAST( ends.meta_value AS SIGNED ) < %d )",
+				$wpdb->postmeta,
+				$wpdb->postmeta,
+				$wpdb->postmeta,
+				$to->getTimestamp() + DAY_IN_SECONDS,
+				$from->getTimestamp() - DAY_IN_SECONDS
+			)
+		);
+
+		$rows = array();
+		self::in_parts(
+			array_diff( $ids, array_map( 'intval', $outside ) ),
+			static function ( array $part ) use ( $from, $to, &$rows ) {
+				$rows += self::date_rows( self::dates_of_events( $part, 'publish', $from, $to ), $from, $to );
+			}
+		);
+
+		return $rows;
+	}
+
+	/**
+	 * Dates of events, whether or not they are on the calendar yet.
+	 *
+	 * @param array              $event_ids Event IDs.
+	 * @param string             $status    Their status.
+	 * @param \DateTimeImmutable $from      First moment.
+	 * @param \DateTimeImmutable $to        Last moment.
+	 * @return array
+	 */
+	private static function dates_of_events( array $event_ids, string $status, \DateTimeImmutable $from, \DateTimeImmutable $to ): array {
 		$found = (array) Calendar::get_events(
 			array(),
 			true,
 			array(
-				'include'              => array( $event_id ),
+				'include'              => $event_ids,
 				'post_status'          => $status,
 				'include_completed'    => true,
 				'expand_selected_days' => true,
@@ -816,6 +972,42 @@ class AI_Actions {
 		);
 
 		return array( 'events' => $found['items'] ?? $found['events'] ?? $found );
+	}
+
+	/**
+	 * Calendar entries as short rows, one for each date.
+	 *
+	 * @param array              $events Answer with the entries.
+	 * @param \DateTimeImmutable $from   First moment.
+	 * @param \DateTimeImmutable $to     Last moment.
+	 * @return array
+	 */
+	private static function date_rows( array $events, \DateTimeImmutable $from, \DateTimeImmutable $to ): array {
+		$timezone = wp_timezone();
+		$rows     = array();
+		foreach ( (array) ( $events['events'] ?? array() ) as $event ) {
+			$event_id = (int) ( $event['event_id'] ?? $event['id'] ?? 0 );
+			$all_day = ! empty( $event['allDay'] ) || ! empty( $event['all_day'] );
+			$start   = (string) ( $event['start'] ?? '' );
+			$url     = (string) ( $event['url'] ?? '' );
+			// A moved date keeps the identity it had before; its address carries it.
+			$matches = array();
+			$date_id = preg_match( '#(?:/|[?&]instance=)(\d{9,})(?=/|&|\#|\?|$)#', $url, $matches ) ? (int) $matches[1] : (int) strtotime( $start );
+			if ( $start && ( strtotime( $start ) >= $to->getTimestamp() + 1 || strtotime( (string) ( $event['end'] ?? '' ) ? $event['end'] : $start ) < $from->getTimestamp() ) ) {
+				continue;
+			}
+			$rows[ $event_id . ':' . $date_id . ':' . $start ] = array(
+				'event_id' => $event_id,
+				'date_id'  => $date_id,
+				'title'    => wp_strip_all_tags( html_entity_decode( (string) ( $event['title'] ?? '' ), ENT_QUOTES ) ),
+				'start'    => self::to_local( $start, $timezone, $all_day ),
+				'end'      => self::to_local( $event['end'] ?? '', $timezone, $all_day ),
+				'all_day'  => $all_day,
+				'url'      => $url,
+			);
+		}
+
+		return $rows;
 	}
 
 	/**
@@ -848,69 +1040,48 @@ class AI_Actions {
 		}
 
 		$calendars = $input['calendar_ids'] ?? array_column( self::calendar_names(), 'calendar_id' );
-		if ( empty( $calendars ) && 'publish' === $status ) {
-			return array( 'dates' => array() );
-		}
-
-		$events = 'publish' !== $status ? self::unpublished_dates( (int) $input['event_id'], $status, $from, $to ) : self::call(
-			'GET',
-			'/calendar_events',
-			array(
-				'id'      => implode( ',', $calendars ),
-				'display' => 'calendar',
-				'start'   => $from->format( DATE_ATOM ),
-				'end'     => $to->modify( '+1 second' )->format( DATE_ATOM ),
-			)
-		);
-		if ( is_wp_error( $events ) ) {
-			return $events;
-		}
-
-		$rows = array();
-		foreach ( (array) ( $events['events'] ?? array() ) as $event ) {
-			$event_id = (int) ( $event['event_id'] ?? $event['id'] ?? 0 );
-			if ( ! empty( $input['event_id'] ) && (int) $input['event_id'] !== $event_id ) {
-				continue;
+		$rows      = array();
+		if ( ! empty( $input['event_id'] ) ) {
+			$event_id = (int) $input['event_id'];
+			if ( empty( $input['calendar_ids'] ) || is_object_in_term( $event_id, 'event_cal', array_map( 'intval', $calendars ) ) ) {
+				$rows = self::date_rows( self::dates_of_events( array( $event_id ), $status, $from, $to ), $from, $to );
 			}
-
-			$all_day = ! empty( $event['allDay'] ) || ! empty( $event['all_day'] );
-			$start   = (string) ( $event['start'] ?? '' );
-			$url     = (string) ( $event['url'] ?? '' );
-			// A moved date keeps the identity it had before; its address carries it.
-			$matches = array();
-			$date_id = preg_match( '#(?:/|[?&]instance=)(\d{9,})(?=/|&|\#|\?|$)#', $url, $matches ) ? (int) $matches[1] : (int) strtotime( $start );
-			if ( $start && ( strtotime( $start ) >= $to->getTimestamp() + 1 || strtotime( (string) ( $event['end'] ?? '' ) ? $event['end'] : $start ) < $from->getTimestamp() ) ) {
-				continue;
+		} elseif ( $calendars ) {
+			// A busy year can hold thousands of dates, too many to load at once.
+			$start = $from;
+			$full  = false;
+			while ( $start <= $to && ! $full ) {
+				$until = min( $to, $start->modify( '+1 month -1 second' ) );
+				$rows += self::dates_in_parts( $calendars, $start, $until );
+				$start = $until->modify( '+1 second' );
+				$full  = count( $rows ) > self::MAX_DATES;
 			}
-			$rows[] = array(
-				'event_id' => $event_id,
-				'date_id'  => $date_id,
-				'title'    => wp_strip_all_tags( html_entity_decode( (string) ( $event['title'] ?? '' ), ENT_QUOTES ) ),
-				'start'    => self::to_local( $start, $timezone, $all_day ),
-				'end'      => self::to_local( $event['end'] ?? '', $timezone, $all_day ),
-				'all_day'  => $all_day,
-				'url'      => $url,
-			);
 		}
 
+		$rows = array_values( $rows );
 		usort(
 			$rows,
 			static function ( $a, $b ) {
-				return strcmp( $a['start'], $b['start'] );
+				return array( $a['start'], $a['event_id'], $a['date_id'] ) <=> array( $b['start'], $b['event_id'], $b['date_id'] );
 			}
 		);
 
-		$out = array(
-			'timezone' => $timezone->getName(),
-			'total'    => count( $rows ),
-			'dates'    => array_slice( $rows, 0, 300 ),
-		);
+		$out = array( 'timezone' => $timezone->getName() );
+		// Longer lists are cut short, so their real length is not known.
+		if ( count( $rows ) <= self::MAX_DATES ) {
+			$out['total'] = count( $rows );
+		}
+		$out['dates'] = array_slice( $rows, 0, self::MAX_DATES );
+		if ( count( $rows ) > self::MAX_DATES ) {
+			$out['more'] = sprintf( 'Only the first %1$d dates are listed, up to %2$s. Ask again from that day for the rest.', self::MAX_DATES, substr( end( $out['dates'] )['start'], 0, 10 ) );
+		}
 		if ( 'publish' !== $status ) {
 			$out['note'] = sprintf( 'This event is not published (%s), so visitors cannot see these dates yet.', $status );
 		}
 
 		return $out;
 	}
+
 
 	/**
 	 * Create an event.
@@ -1370,7 +1541,16 @@ class AI_Actions {
 			return $hidden;
 		}
 
-		return is_wp_error( $saved ) ? $saved : self::present_ticket( (array) $saved['ticket'], $timezone );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		$out = self::present_ticket( (array) $saved['ticket'], $timezone );
+		if ( 'tickets' !== ( $event['attendance_mode'] ?? '' ) ) {
+			$out['note'] = 'This event does not sell tickets yet, so nobody can buy this one. Set its attendance to tickets with update-event.';
+		}
+
+		return $out;
 	}
 
 	/**
@@ -1502,11 +1682,24 @@ class AI_Actions {
 			return is_wp_error( $rsvps ) ? $rsvps : $tickets;
 		}
 
-		return array(
-			'event_id' => $event_id,
-			'rsvps'    => self::without_noise( $rsvps ),
-			'tickets'  => self::without_noise( (array) ( $tickets['attendees'] ?? $tickets['items'] ?? $tickets ) ),
+		$tickets  = array_values( (array) ( $tickets['attendees'] ?? $tickets['items'] ?? $tickets ) );
+		$rsvps    = array_values( (array) $rsvps );
+		$per_page = (int) ( $input['per_page'] ?? 100 );
+		$page     = (int) ( $input['page'] ?? 1 );
+		$from     = ( $page - 1 ) * $per_page;
+		$out      = array(
+			'event_id'      => $event_id,
+			'rsvps_total'   => count( $rsvps ),
+			'tickets_total' => count( $tickets ),
+			'page'          => $page,
+			'rsvps'         => self::without_noise( array_slice( $rsvps, $from, $per_page ) ),
+			'tickets'       => self::without_noise( array_slice( $tickets, $from, $per_page ) ),
 		);
+		if ( max( count( $rsvps ), count( $tickets ) ) > $from + $per_page ) {
+			$out['more'] = sprintf( 'This is only part of the list. Ask for page %d for the next part.', $page + 1 );
+		}
+
+		return $out;
 	}
 
 	/**
@@ -1822,6 +2015,9 @@ class AI_Actions {
 				$orders,
 				static function ( $order ) use ( $input, $search ) {
 					if ( ! is_array( $order ) ) {
+						return false;
+					}
+					if ( ! empty( $order['is_archived'] ) !== ! empty( $input['archived'] ) ) {
 						return false;
 					}
 					if ( ! empty( $input['event_id'] ) && ! in_array( (int) $input['event_id'], array_map( 'intval', (array) ( $order['event_ids'] ?? array() ) ), true ) ) {

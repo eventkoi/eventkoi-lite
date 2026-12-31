@@ -574,18 +574,21 @@ class AI_Tools {
 				'input'       => array(
 					'event_id' => self::number( 'Event ID.' ),
 					'date_id'  => self::number( 'Only one date, from list-event-dates.' ),
+					'page'     => self::number( 'Page, from 1.' ),
+					'per_page' => array( 'maximum' => 200 ) + self::number( 'RSVPs and tickets per page, up to 200. Default 100.' ),
 				),
 				'required'    => array( 'event_id' ),
 			),
 			'list-orders'         => array(
 				'label'       => 'List orders',
-				'description' => 'Ticket orders, newest first. This is personal information.',
+				'description' => 'Ticket orders, newest first. Archived orders are left out unless you ask for them. This is personal information.',
 				'needs'       => array( 'people' ),
 				'caps'        => array( 'eventkoi_orders_view' ),
 				'run'         => 'list_orders',
 				'input'       => array(
 					'event_id' => self::number( 'Only this event.' ),
 					'search'   => self::text( 'Customer name, email or order number.' ),
+					'archived' => self::flag( 'True for only the archived orders.' ),
 					'page'     => self::number( 'Page, from 1.' ),
 					'per_page' => array( 'maximum' => 50 ) + self::number( 'Orders per page, up to 50. Default 20.' ),
 				),
