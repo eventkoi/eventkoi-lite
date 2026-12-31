@@ -286,6 +286,10 @@ class AI_Actions {
 			$out['repeats'] = true;
 		}
 
+		if ( in_array( $attendance, array( 'rsvp', 'tickets' ), true ) && ( 'recurring' === ( $event['date_type'] ?? '' ) || count( $out['dates'] ) > 1 ) ) {
+			$out['one_signup_for_all_dates'] = ! empty( $event['event_single_package'] );
+		}
+
 		if ( 'rsvp' === $attendance ) {
 			$out['rsvp'] = array(
 				'capacity'       => (int) ( $event['rsvp_capacity'] ?? 0 ),
@@ -533,6 +537,33 @@ class AI_Actions {
 				}
 				$changes[ $to ] = $value;
 			}
+		}
+
+		return self::decide_single_signup( $input, $event, $changes );
+	}
+
+	/**
+	 * Whether one sign-up covers every date. Tickets of an event that does not
+	 * repeat always do, and that must not stick once the event starts to repeat.
+	 *
+	 * @param array $input   Tool input.
+	 * @param array $event   Event as it is now, empty for a new one.
+	 * @param array $changes Changes so far.
+	 * @return array|WP_Error
+	 */
+	private static function decide_single_signup( array $input, array $event, array $changes ) {
+		$always = static function ( array $data ): bool {
+			return 'recurring' !== ( $data['date_type'] ?? '' ) && 'tickets' === ( $data['attendance_mode'] ?? '' );
+		};
+		$after  = array_merge( $event, $changes );
+
+		if ( isset( $input['one_signup_for_all_dates'] ) ) {
+			if ( ! $input['one_signup_for_all_dates'] && $always( $after ) ) {
+				return self::problem( 'Tickets of an event that does not repeat always cover the whole event. To sell each date on its own, make it repeat.' );
+			}
+			$changes['event_single_package'] = (bool) $input['one_signup_for_all_dates'];
+		} elseif ( $event && $always( $event ) && ! $always( $after ) ) {
+			$changes['event_single_package'] = false;
 		}
 
 		return $changes;

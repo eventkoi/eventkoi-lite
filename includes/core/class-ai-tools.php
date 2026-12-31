@@ -708,6 +708,7 @@ class AI_Tools {
 			'show_timezone'     => self::flag( 'Show the time zone on the event page.' ),
 			'locations'         => self::rows( 'Where it happens. Replaces all current locations; an empty list removes them.', self::location_input(), 20 ),
 			'attendance'        => self::text( 'How people attend.', array( 'none', 'rsvp', 'tickets' ) ),
+			'one_signup_for_all_dates' => self::flag( 'One RSVP covers every date of an event with several dates. Tickets always cover the whole event. Best decided before anyone signs up.' ),
 			'rsvp'              => self::fields(
 				'RSVP settings.',
 				array(
