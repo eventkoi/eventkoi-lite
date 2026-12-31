@@ -1499,6 +1499,10 @@ class AI_Actions {
 	 * @return array|WP_Error
 	 */
 	private static function load_rsvps( array $ids ) {
+		if ( ! Permissions::user_can( 'eventkoi_attendees_manage' ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to do this.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
 		global $wpdb;
 
 		$rows = array();
@@ -1627,6 +1631,9 @@ class AI_Actions {
 	public static function about_resend( array $input ) {
 		if ( empty( $input['order_id'] ) === empty( $input['rsvp_ids'] ) ) {
 			return self::problem( 'Send either order_id or rsvp_ids.' );
+		}
+		if ( ! Permissions::user_can( empty( $input['order_id'] ) ? 'eventkoi_attendees_manage' : 'eventkoi_orders_manage' ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to do this.', 'eventkoi-lite' ), array( 'status' => 403 ) );
 		}
 
 		if ( ! empty( $input['order_id'] ) ) {
