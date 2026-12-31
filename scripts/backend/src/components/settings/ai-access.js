@@ -7,13 +7,14 @@ import { NewTabNote } from "@/components/new-tab-note";
 import { Panel } from "@/components/panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { showToast, showToastError } from "@/lib/toast";
 import apiRequest from "@wordpress/api-fetch";
 import { __, sprintf } from "@wordpress/i18n";
-import { Info } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 
 const request = (args = {}) =>
   apiRequest({
@@ -187,9 +188,6 @@ function Connections({ list, disabled, onDisconnect }) {
   return (
     <div className="grid gap-3">
       <Heading level={4}>{__("Connected apps", "eventkoi-lite")}</Heading>
-      {list.length === 0 && (
-        <p className="text-sm text-muted-foreground">{__("Nothing is connected yet.", "eventkoi-lite")}</p>
-      )}
       {list.map((item) => (
         <div key={`${item.userId}-${item.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="grid min-w-0 gap-1 text-sm">
@@ -224,6 +222,7 @@ export function SettingsAIAccess() {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [problem, setProblem] = useState("");
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -282,6 +281,15 @@ export function SettingsAIAccess() {
     );
 
   const options = access?.options ?? {};
+  const connections = access?.connections ?? [];
+  const summary =
+    [
+      options.write && __("Make changes", "eventkoi-lite"),
+      options.people && __("See customer details", "eventkoi-lite"),
+      options.write && options.sensitive && __("Sensitive actions", "eventkoi-lite"),
+    ]
+      .filter(Boolean)
+      .join(", ") || __("Only look", "eventkoi-lite");
   const locked = !access || saving;
 
   return (
@@ -293,7 +301,7 @@ export function SettingsAIAccess() {
         <Panel className="gap-6 pt-2">
           <p className="text-sm text-muted-foreground">
             {__(
-              "Manage your events by chatting with an AI app such as Claude or ChatGPT. The app works as the person who connects it, and can only do what that person is allowed to do.",
+              "Manage your events by chatting with an AI app such as Claude or ChatGPT.",
               "eventkoi-lite"
             )}
           </p>
@@ -328,43 +336,76 @@ export function SettingsAIAccess() {
                   {__("AI apps cannot sign in, because your server removes the Authorization header. Ask your host to let it through.", "eventkoi-lite")}
                 </Notice>
               )}
-              {access.permalinks && !problem && <ConnectSteps access={access} />}
-              <Connections list={access.connections} disabled={saving} onDisconnect={disconnect} />
+              {connections.length > 0 && (
+                <Connections list={connections} disabled={saving} onDisconnect={disconnect} />
+              )}
+              {access.permalinks && !problem && (connections.length === 0 || adding) && (
+                <ConnectSteps access={access} />
+              )}
+              {access.permalinks && !problem && connections.length > 0 && !adding && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-fit"
+                  onClick={() => setAdding(true)}
+                >
+                  {__("Connect another app", "eventkoi-lite")}
+                </Button>
+              )}
 
-              <Heading level={4}>{__("What AI apps can do", "eventkoi-lite")}</Heading>
-              <AccessSwitch
-                id="ek-ai-write"
-                label={__("Allow changes", "eventkoi-lite")}
-                description={__(
-                  "They can create and edit events, calendars, tickets and settings. New events start as drafts unless you ask to publish.",
-                  "eventkoi-lite"
-                )}
-                checked={!!options.write}
-                disabled={locked}
-                onChange={(write) => save(write ? { write } : { write, sensitive: false })}
-              />
-              <AccessSwitch
-                id="ek-ai-people"
-                label={__("Share attendee and customer details", "eventkoi-lite")}
-                description={__(
-                  "They can see names, emails, answers and orders. This information goes to the AI app you connect.",
-                  "eventkoi-lite"
-                )}
-                checked={!!options.people}
-                disabled={locked}
-                onChange={(people) => save({ people })}
-              />
-              <AccessSwitch
-                id="ek-ai-sensitive"
-                label={__("Allow sensitive actions", "eventkoi-lite")}
-                description={__(
-                  "Permanent deletes, archiving orders, email settings and customer emails. The AI app is told to ask you first, so only turn this on for an app you trust. Needs Allow changes.",
-                  "eventkoi-lite"
-                )}
-                checked={!!options.sensitive}
-                disabled={locked || !options.write}
-                onChange={(sensitive) => save({ sensitive })}
-              />
+              <Collapsible className="grid">
+                <CollapsibleTrigger
+                  id="ek-ai-more"
+                  className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-md border-0 bg-transparent p-0 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <span className="grid gap-1">
+                    <span className="text-base font-medium tracking-tight text-foreground">
+                      {__("What AI apps can do", "eventkoi-lite")}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{summary}</span>
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="grid gap-6 pt-6 data-[state=closed]:hidden">
+                  <AccessSwitch
+                    id="ek-ai-write"
+                    label={__("Allow changes", "eventkoi-lite")}
+                    description={__(
+                      "Create and edit events, calendars, tickets and settings. New events start as drafts.",
+                      "eventkoi-lite"
+                    )}
+                    checked={!!options.write}
+                    disabled={locked}
+                    onChange={(write) => save(write ? { write } : { write, sensitive: false })}
+                  />
+                  <AccessSwitch
+                    id="ek-ai-people"
+                    label={__("Share attendee and customer details", "eventkoi-lite")}
+                    description={__(
+                      "Names, emails, answers and orders are sent to the AI app.",
+                      "eventkoi-lite"
+                    )}
+                    checked={!!options.people}
+                    disabled={locked}
+                    onChange={(people) => save({ people })}
+                  />
+                  <AccessSwitch
+                    id="ek-ai-sensitive"
+                    label={__("Allow sensitive actions", "eventkoi-lite")}
+                    description={__(
+                      "Permanent deletes, archiving orders, email settings and customer emails. The app is told to ask you first. Only for apps you trust.",
+                      "eventkoi-lite"
+                    )}
+                    checked={!!options.sensitive}
+                    disabled={locked || !options.write}
+                    onChange={(sensitive) => save({ sensitive })}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
             </>
           )}
         </Panel>
