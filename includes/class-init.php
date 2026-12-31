@@ -123,6 +123,7 @@ class Init {
 			\EventKoi\Core\TEC_Importer::class,
 			\EventKoi\Core\ICS_Importer::class,
 			\EventKoi\Core\CSV_Importer::class,
+			\EventKoi\Core\AI_Access::class,
 			\EventKoi\Core\URL_Importer::class,
 		);
 	}
