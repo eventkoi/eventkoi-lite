@@ -1,20 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Box } from "@/components/box";
 import { CopyValueBox } from "@/components/copy-value-box";
 import { Heading } from "@/components/heading";
+import { AIAppLogo } from "@/components/icons/ai-app-logo";
 import { NewTabNote } from "@/components/new-tab-note";
 import { Panel } from "@/components/panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { showToast, showToastError } from "@/lib/toast";
 import apiRequest from "@wordpress/api-fetch";
 import { __, sprintf } from "@wordpress/i18n";
-import { ChevronDown, Info } from "lucide-react";
+import { CheckCircle, ExternalLink, Info, Loader2 } from "lucide-react";
+
+const SHOWN_APPS = 3;
 
 const request = (args = {}) =>
   apiRequest({
@@ -22,6 +31,10 @@ const request = (args = {}) =>
     headers: { "EVENTKOI-API-KEY": eventkoi_params.api_key },
     ...args,
   });
+
+// Claude Code adds the name the person gave the connection. Leave that out.
+const nameOf = (app) => app.name.replace(/ \([^)]*\)$/, "");
+const keyOf = (app) => `${app.userId}-${app.id}`;
 
 function Notice({ children, url, action }) {
   return (
@@ -75,128 +88,219 @@ const findProblem = async (url) => {
   }
 };
 
-function OpenLink({ url, children }) {
+function ProblemNotice({ problem }) {
+  if (problem === "permalinks") {
+    return (
+      <Notice url="options-permalink.php" action={__("Open permalinks", "eventkoi-lite")}>
+        {__("AI apps cannot connect while permalinks are set to Plain. Choose any other option.", "eventkoi-lite")}
+      </Notice>
+    );
+  }
+
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
-      {children}
-      <NewTabNote />
-    </a>
+    <Notice>
+      {problem === "token"
+        ? __("AI apps cannot sign in, because your server removes the Authorization header. Ask your host to let it through.", "eventkoi-lite")
+        : __("AI apps cannot reach this site. A security plugin or your host may be blocking the WordPress REST API.", "eventkoi-lite")}
+    </Notice>
   );
 }
 
-function Steps({ children }) {
+function Step({ number, title, children }) {
   return (
-    <ol className="m-0 grid list-decimal gap-4 ps-5 text-sm marker:font-medium [&>li]:m-0 [&>li]:ps-1">
-      {children}
-    </ol>
-  );
-}
-
-function ConnectSteps({ access }) {
-  const allow = __("Log in to this site if asked, then click Allow. That's it.", "eventkoi-lite");
-  const address = (
-    <li>
-      <div className="grid gap-2">
-        {__("Copy this address.", "eventkoi-lite")}
-        <CopyValueBox value={access.url} label={__("Connection address", "eventkoi-lite")} />
+    <li className="m-0 flex gap-3">
+      <span
+        aria-hidden="true"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium"
+      >
+        {number}
+      </span>
+      <div className="grid min-w-0 flex-1 gap-2 pt-0.5 text-sm">
+        <span className="font-medium">{title}</span>
+        {children}
       </div>
     </li>
   );
+}
 
+function OpenButton({ url, children }) {
   return (
-    <div className="grid gap-3">
-      <Heading level={4}>{__("Connect your AI app", "eventkoi-lite")}</Heading>
-      <Tabs defaultValue={access.online ? "claude" : "code"} className="grid gap-3">
-        <TabsList className="w-fit max-w-full">
-          <TabsTrigger value="claude">Claude</TabsTrigger>
-          <TabsTrigger value="chatgpt">ChatGPT</TabsTrigger>
-          <TabsTrigger value="code">Claude Code</TabsTrigger>
-        </TabsList>
-        {!access.online && (
-          <TabsContent value="claude" className="mt-0">
-            <Notice>
-              {__("Claude can only connect to a site that is on the internet and uses HTTPS. This one is not.", "eventkoi-lite")}
-            </Notice>
-          </TabsContent>
-        )}
-        {!access.online && (
-          <TabsContent value="chatgpt" className="mt-0">
-            <Notice>
-              {__("ChatGPT can only connect to a site that is on the internet and uses HTTPS. This one is not.", "eventkoi-lite")}
-            </Notice>
-          </TabsContent>
-        )}
-        {access.online && (
-          <TabsContent value="claude" className="mt-0 grid gap-4">
-            <Steps>
-              {address}
-              <li>
-                <OpenLink url="https://claude.ai/customize/connectors">
-                  {__("Open your Claude connectors", "eventkoi-lite")}
-                </OpenLink>
-                {". "}
-                {__("Click Add, then Add custom connector, and paste the address.", "eventkoi-lite")}
-              </li>
-              <li>
-                {__("Click Connect in Claude.", "eventkoi-lite")} {allow}
-              </li>
-            </Steps>
-            <p className="text-sm text-muted-foreground">
-              {__("On a Claude Team or Enterprise plan, an owner has to add it first.", "eventkoi-lite")}
-            </p>
-          </TabsContent>
-        )}
-        {access.online && (
-          <TabsContent value="chatgpt" className="mt-0 grid gap-4">
-            <Steps>
-              {address}
-              <li>
-                <OpenLink url="https://chatgpt.com/plugins">{__("Open ChatGPT plugins", "eventkoi-lite")}</OpenLink>
-                {". "}
-                {__("Click the plus button, then Add custom MCP server.", "eventkoi-lite")}
-              </li>
-              <li>
-                {__("Paste the address as the Server URL, choose OAuth, and create it.", "eventkoi-lite")} {allow}
-              </li>
-            </Steps>
-            <p className="text-sm text-muted-foreground">
-              {__("ChatGPT only offers this on its Business, Enterprise and Edu plans.", "eventkoi-lite")}
-            </p>
-          </TabsContent>
-        )}
-        <TabsContent value="code" className="mt-0">
-          <Steps>
-            <li>
-              <div className="grid gap-2">
-                {__("Run this in your terminal.", "eventkoi-lite")}
-                <CopyValueBox
-                  value={`claude mcp add --transport http eventkoi ${access.url}`}
-                  label={__("Command", "eventkoi-lite")}
-                />
-              </div>
-            </li>
-            <li>{__("Start Claude Code, type /mcp, pick eventkoi and choose to sign in.", "eventkoi-lite")}</li>
-            <li>{allow}</li>
-          </Steps>
-        </TabsContent>
-      </Tabs>
+    <Button asChild variant="outline" size="sm" className="w-fit">
+      <a href={url} target="_blank" rel="noopener noreferrer" className="no-underline">
+        {children}
+        <ExternalLink aria-hidden="true" className="ms-2 h-4 w-4" />
+        <NewTabNote />
+      </a>
+    </Button>
+  );
+}
+
+function Steps({ children, note }) {
+  return (
+    <div className="grid gap-5">
+      <ol className="m-0 grid list-none gap-5 p-0">{children}</ol>
+      {note && <p className="m-0 text-sm text-muted-foreground">{note}</p>}
     </div>
   );
 }
 
-function Connections({ list, disabled, onDisconnect }) {
+function AppTab({ value, name }) {
   return (
-    <div className="grid gap-3">
-      <Heading level={4}>{__("Connected apps", "eventkoi-lite")}</Heading>
-      {list.map((item) => (
-        <div key={`${item.userId}-${item.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="grid min-w-0 gap-1 text-sm">
-            <span className="break-words font-medium">{item.name}</span>
+    <TabsTrigger value={value} className="group h-auto gap-2 px-2 py-2">
+      <AIAppLogo name={name} className="hidden h-4 w-4 group-data-[state=active]:text-current min-[480px]:block" />
+      {name}
+    </TabsTrigger>
+  );
+}
+
+function SetupSteps({ access }) {
+  const hint = "text-muted-foreground";
+  const offline = (
+    <Notice>
+      {__("This app can only connect to a site that is on the internet and uses HTTPS. This one is not.", "eventkoi-lite")}
+    </Notice>
+  );
+  const address = (
+    <Step number={1} title={__("Copy this address", "eventkoi-lite")}>
+      <CopyValueBox wrap value={access.url} label={__("Connection address", "eventkoi-lite")} />
+    </Step>
+  );
+
+  return (
+    <Tabs defaultValue={access.online ? "claude" : "code"} className="grid gap-5">
+      <TabsList className="grid h-auto w-full grid-cols-3">
+        <AppTab value="claude" name="Claude" />
+        <AppTab value="chatgpt" name="ChatGPT" />
+        <AppTab value="code" name="Claude Code" />
+      </TabsList>
+      <TabsContent value="claude" className="mt-0">
+        {!access.online && offline}
+        {access.online && (
+          <Steps note={__("On a Claude Team or Enterprise plan, an owner has to add it first.", "eventkoi-lite")}>
+            {address}
+            <Step number={2} title={__("Add it to Claude", "eventkoi-lite")}>
+              <span className={hint}>
+                {__("Click Add, then Add custom connector, and paste the address.", "eventkoi-lite")}
+              </span>
+              <OpenButton url="https://claude.ai/customize/connectors">{__("Open Claude", "eventkoi-lite")}</OpenButton>
+            </Step>
+            <Step number={3} title={__("Click Connect in Claude, then Allow", "eventkoi-lite")} />
+          </Steps>
+        )}
+      </TabsContent>
+      <TabsContent value="chatgpt" className="mt-0">
+        {!access.online && offline}
+        {access.online && (
+          <Steps note={__("ChatGPT only offers this on its Business, Enterprise and Edu plans.", "eventkoi-lite")}>
+            {address}
+            <Step number={2} title={__("Add it to ChatGPT", "eventkoi-lite")}>
+              <span className={hint}>
+                {__("Click the plus button, then Add custom MCP server. Paste the address as the Server URL and choose OAuth.", "eventkoi-lite")}
+              </span>
+              <OpenButton url="https://chatgpt.com/plugins">{__("Open ChatGPT", "eventkoi-lite")}</OpenButton>
+            </Step>
+            <Step number={3} title={__("Create it, then click Allow", "eventkoi-lite")} />
+          </Steps>
+        )}
+      </TabsContent>
+      <TabsContent value="code" className="mt-0">
+        <Steps>
+          <Step number={1} title={__("Run this in your terminal", "eventkoi-lite")}>
+            <CopyValueBox
+              wrap
+              value={`claude mcp add --transport http eventkoi ${access.url}`}
+              label={__("Command", "eventkoi-lite")}
+            />
+          </Step>
+          <Step number={2} title={__("Sign in from Claude Code", "eventkoi-lite")}>
+            <span className={hint}>{__("Type /mcp, pick eventkoi and choose to sign in.", "eventkoi-lite")}</span>
+          </Step>
+          <Step number={3} title={__("Click Allow in your browser", "eventkoi-lite")} />
+        </Steps>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function SetupDialog({ access, problem, open, onOpenChange, onRefresh }) {
+  const known = useRef(null);
+  const connections = access.connections;
+  if (!open) known.current = null;
+  if (open && !known.current) known.current = new Set(connections.map(keyOf));
+  const added = open ? connections.find((app) => !known.current.has(keyOf(app))) : null;
+  const waiting = open && !added && problem === "";
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setInterval(() => !document.hidden && onRefresh(), 3000);
+    return () => clearInterval(timer);
+  }, [waiting, onRefresh]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="gap-5 sm:max-w-xl">
+        <DialogHeader>
+          {added && <AIAppLogo name={added.name} className="mb-2 h-10 w-10" />}
+          <DialogTitle>
+            {added
+              ? /* translators: %s: app name. */
+                sprintf(__("%s is connected", "eventkoi-lite"), nameOf(added))
+              : __("Connect an app", "eventkoi-lite")}
+          </DialogTitle>
+          <DialogDescription>
+            {added
+              ? __("Try asking it to create a draft event for next Friday at 6pm.", "eventkoi-lite")
+              : __("Choose the AI app you use.", "eventkoi-lite")}
+          </DialogDescription>
+        </DialogHeader>
+        {!added && problem === null && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+            {__("Checking your site...", "eventkoi-lite")}
+          </div>
+        )}
+        {!added && problem && <ProblemNotice problem={problem} />}
+        {!added && problem === "" && <SetupSteps access={access} />}
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+          <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            {waiting && (
+              <>
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                {__("Waiting for you to click Allow", "eventkoi-lite")}
+              </>
+            )}
+            {added && (
+              <>
+                <CheckCircle aria-hidden="true" className="h-4 w-4 text-green-700" />
+                {__("Connected", "eventkoi-lite")}
+              </>
+            )}
+          </div>
+          <Button type="button" variant={added ? "default" : "outline"} onClick={() => onOpenChange(false)}>
+            {added ? __("Done", "eventkoi-lite") : __("Close", "eventkoi-lite")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ConnectedApps({ list, disabled, onDisconnect }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, SHOWN_APPS);
+
+  return (
+    <div className="grid gap-4">
+      {shown.map((app) => (
+        <div key={keyOf(app)} className="flex items-center justify-between gap-4">
+          <AIAppLogo name={app.name} className="h-8 w-8" />
+          <div className="grid min-w-0 flex-1 gap-1 text-sm">
+            <span className="break-words font-medium">{nameOf(app)}</span>
             <span className="break-words text-muted-foreground">
               {/* translators: %s: name of the person who connected the app. */}
-              {sprintf(__("Works as %s", "eventkoi-lite"), item.user)}
+              {sprintf(__("Works as %s", "eventkoi-lite"), app.user)}
               {". "}
-              {item.used}
+              {app.used}
               {"."}
             </span>
           </div>
@@ -204,15 +308,22 @@ function Connections({ list, disabled, onDisconnect }) {
             type="button"
             variant="outline"
             size="sm"
+            className="shrink-0"
             disabled={disabled}
-            onClick={() => onDisconnect(item)}
+            onClick={() => onDisconnect(app)}
             /* translators: %s: app name. */
-            aria-label={sprintf(__("Disconnect %s", "eventkoi-lite"), item.name)}
+            aria-label={sprintf(__("Disconnect %s", "eventkoi-lite"), nameOf(app))}
           >
             {__("Disconnect", "eventkoi-lite")}
           </Button>
         </div>
       ))}
+      {list.length > shown.length && (
+        <Button type="button" variant="link" className="h-auto w-fit p-0" onClick={() => setAll(true)}>
+          {/* translators: %d: number of connected apps. */}
+          {sprintf(__("Show all %d apps", "eventkoi-lite"), list.length)}
+        </Button>
+      )}
     </div>
   );
 }
@@ -221,8 +332,9 @@ export function SettingsAIAccess() {
   const [access, setAccess] = useState(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [problem, setProblem] = useState("");
-  const [adding, setAdding] = useState(false);
+  // null while it is being checked, empty when all is well.
+  const [found, setFound] = useState(null);
+  const [setup, setSetup] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -234,25 +346,31 @@ export function SettingsAIAccess() {
     };
   }, []);
 
-  const enabled = !!access?.options?.enabled;
+  const options = access?.options ?? {};
+  const connections = access?.connections ?? [];
+  const enabled = !!options.enabled;
   const url = access?.url;
+  const problem = access && !access.permalinks ? "permalinks" : found;
+  const locked = !access || saving;
+
+  const refresh = useRef(() =>
+    request()
+      .then((response) => setAccess((now) => ({ ...now, connections: response.connections })))
+      .catch(() => {})
+  ).current;
 
   // Coming back from the AI app: show the new connection without a reload.
   useEffect(() => {
     if (!enabled) return undefined;
-    const refresh = () =>
-      request()
-        .then((response) => setAccess((now) => ({ ...now, connections: response.connections })))
-        .catch(() => {});
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
-  }, [enabled]);
+  }, [enabled, refresh]);
 
   useEffect(() => {
     let active = true;
-    if (!enabled) setProblem("");
-    // While the switch is still being saved the address does not exist yet.
-    if (enabled && url && !saving) findProblem(url).then((found) => active && setProblem(found));
+    if (!enabled) setFound(null);
+    // While AI access is still being turned on the address does not exist yet.
+    if (enabled && url && !saving) findProblem(url).then((result) => active && setFound(result));
     return () => {
       active = false;
     };
@@ -264,152 +382,114 @@ export function SettingsAIAccess() {
     setAccess({ ...access, options: { ...access.options, ...change } });
     try {
       setAccess(await request({ method: "POST", ...args }));
-      showToast({ message });
+      if (message) showToast({ message });
+      return true;
     } catch (error) {
       setAccess(before);
       showToastError(error?.message ?? __("Something went wrong.", "eventkoi-lite"));
+      return false;
     } finally {
       setSaving(false);
     }
   };
 
   const save = (change) => send({ data: change }, __("Settings saved.", "eventkoi-lite"), change);
-  const disconnect = (item) =>
+  const connect = async () => {
+    if (enabled || (await send({ data: { enabled: true } }))) setSetup(true);
+  };
+  const turnOff = () => send({ data: { enabled: false } }, __("AI access is off.", "eventkoi-lite"));
+  const disconnect = (app) =>
     send(
-      { path: `${eventkoi_params.api}/ai-access/disconnect`, data: { user_id: item.userId, id: item.id } },
+      { path: `${eventkoi_params.api}/ai-access/disconnect`, data: { user_id: app.userId, id: app.id } },
       __("Disconnected.", "eventkoi-lite")
     );
-
-  const options = access?.options ?? {};
-  const connections = access?.connections ?? [];
-  const summary =
-    [
-      options.write && __("Make changes", "eventkoi-lite"),
-      options.people && __("See customer details", "eventkoi-lite"),
-      options.write && options.sensitive && __("Sensitive actions", "eventkoi-lite"),
-    ]
-      .filter(Boolean)
-      .join(", ") || __("Only look", "eventkoi-lite");
-  const locked = !access || saving;
 
   return (
     <Box>
       <div className="grid w-full">
         <Panel variant="header" className="gap-1">
-          <Heading level={3}>{__("AI access", "eventkoi-lite")}</Heading>
-        </Panel>
-        <Panel className="gap-6 pt-2">
-          <p className="text-sm text-muted-foreground">
-            {__(
-              "Manage your events by chatting with an AI app such as Claude or ChatGPT.",
-              "eventkoi-lite"
+          <div className="flex items-center gap-3">
+            <Heading level={3}>{__("AI access", "eventkoi-lite")}</Heading>
+            {connections.length === 0 && (
+              <span className="flex items-center gap-2">
+                <AIAppLogo name="Claude" className="h-5 w-5" />
+                <AIAppLogo name="ChatGPT" className="h-5 w-5" />
+              </span>
             )}
+            {enabled && connections.length > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
+                <CheckCircle className="h-3 w-3" aria-hidden="true" />
+                {__("Connected", "eventkoi-lite")}
+              </span>
+            )}
+          </div>
+          <p className="m-0 text-sm text-muted-foreground">
+            {__("Create and manage your events by chatting with Claude or ChatGPT.", "eventkoi-lite")}
           </p>
-
+        </Panel>
+        <Panel className="gap-8 pt-2">
           {failed && (
             <Notice>{__("AI access could not be loaded. Reload the page to try again.", "eventkoi-lite")}</Notice>
           )}
-
-          <AccessSwitch
-            id="ek-ai-enabled"
-            label={__("Let AI apps connect", "eventkoi-lite")}
-            description={__("They can see events, calendars, tickets and sales totals.", "eventkoi-lite")}
-            checked={!!options.enabled}
-            disabled={locked}
-            onChange={(enabled) => save({ enabled })}
-          />
-
-          {options.enabled && (
-            <>
-              {!access.permalinks && (
-                <Notice url="options-permalink.php" action={__("Open permalinks", "eventkoi-lite")}>
-                  {__("AI apps cannot connect while permalinks are set to Plain. Choose any other option.", "eventkoi-lite")}
-                </Notice>
-              )}
-              {access.permalinks && problem === "blocked" && (
-                <Notice>
-                  {__("AI apps cannot reach this site. A security plugin or your host may be blocking the WordPress REST API.", "eventkoi-lite")}
-                </Notice>
-              )}
-              {access.permalinks && problem === "token" && (
-                <Notice>
-                  {__("AI apps cannot sign in, because your server removes the Authorization header. Ask your host to let it through.", "eventkoi-lite")}
-                </Notice>
-              )}
-              {connections.length > 0 && (
-                <Connections list={connections} disabled={saving} onDisconnect={disconnect} />
-              )}
-              {access.permalinks && !problem && (connections.length === 0 || adding) && (
-                <ConnectSteps access={access} />
-              )}
-              {access.permalinks && !problem && connections.length > 0 && !adding && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-fit"
-                  onClick={() => setAdding(true)}
-                >
-                  {__("Connect another app", "eventkoi-lite")}
-                </Button>
-              )}
-
-              <Collapsible className="grid">
-                <CollapsibleTrigger
-                  id="ek-ai-more"
-                  className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-md border-0 bg-transparent p-0 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <span className="grid gap-1">
-                    <span className="text-base font-medium tracking-tight text-foreground">
-                      {__("What AI apps can do", "eventkoi-lite")}
-                    </span>
-                    <span className="text-sm text-muted-foreground">{summary}</span>
-                  </span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
-                  />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="grid gap-6 pt-6 data-[state=closed]:hidden">
-                  <AccessSwitch
-                    id="ek-ai-write"
-                    label={__("Allow changes", "eventkoi-lite")}
-                    description={__(
-                      "Create and edit events, calendars, tickets and settings. New events start as drafts.",
-                      "eventkoi-lite"
-                    )}
-                    checked={!!options.write}
-                    disabled={locked}
-                    onChange={(write) => save(write ? { write } : { write, sensitive: false })}
-                  />
-                  <AccessSwitch
-                    id="ek-ai-people"
-                    label={__("Share attendee and customer details", "eventkoi-lite")}
-                    description={__(
-                      "Names, emails, answers and orders are sent to the AI app.",
-                      "eventkoi-lite"
-                    )}
-                    checked={!!options.people}
-                    disabled={locked}
-                    onChange={(people) => save({ people })}
-                  />
-                  <AccessSwitch
-                    id="ek-ai-sensitive"
-                    label={__("Allow sensitive actions", "eventkoi-lite")}
-                    description={__(
-                      "Permanent deletes, archiving orders, email settings and customer emails. The app is told to ask you first. Only for apps you trust.",
-                      "eventkoi-lite"
-                    )}
-                    checked={!!options.sensitive}
-                    disabled={locked || !options.write}
-                    onChange={(sensitive) => save({ sensitive })}
-                  />
-                </CollapsibleContent>
-              </Collapsible>
-            </>
+          {enabled && problem && <ProblemNotice problem={problem} />}
+          {enabled && connections.length > 0 && (
+            <ConnectedApps list={connections} disabled={saving} onDisconnect={disconnect} />
           )}
+          {enabled && (
+            <div className="grid gap-6">
+              <AccessSwitch
+                id="ek-ai-write"
+                label={__("Let apps make changes", "eventkoi-lite")}
+                description={__(
+                  "Create and edit events, calendars, tickets and settings. New events start as drafts.",
+                  "eventkoi-lite"
+                )}
+                checked={!!options.write}
+                disabled={locked}
+                onChange={(write) => save(write ? { write } : { write, sensitive: false })}
+              />
+              <AccessSwitch
+                id="ek-ai-people"
+                label={__("Let apps see customer details", "eventkoi-lite")}
+                description={__("Names, emails, answers and orders are sent to the AI app.", "eventkoi-lite")}
+                checked={!!options.people}
+                disabled={locked}
+                onChange={(people) => save({ people })}
+              />
+              <AccessSwitch
+                id="ek-ai-sensitive"
+                label={__("Let apps take sensitive actions", "eventkoi-lite")}
+                description={__(
+                  "Permanent deletes, archiving orders, email settings and customer emails. The app is told to ask you first. Only for apps you trust.",
+                  "eventkoi-lite"
+                )}
+                checked={!!options.sensitive}
+                disabled={locked || !options.write}
+                onChange={(sensitive) => save({ sensitive })}
+              />
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button id="ek-ai-connect" type="button" className="min-w-40" disabled={locked} onClick={connect}>
+              {connections.length > 0 ? __("Connect another app", "eventkoi-lite") : __("Connect an app", "eventkoi-lite")}
+            </Button>
+            {enabled && (
+              <Button id="ek-ai-off" type="button" variant="secondary" disabled={locked} onClick={turnOff}>
+                {__("Turn off", "eventkoi-lite")}
+              </Button>
+            )}
+          </div>
         </Panel>
       </div>
+      {access && (
+        <SetupDialog
+          access={access}
+          problem={problem}
+          open={setup}
+          onOpenChange={setSetup}
+          onRefresh={refresh}
+        />
+      )}
     </Box>
   );
 }

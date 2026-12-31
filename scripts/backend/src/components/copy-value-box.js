@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * A read-only value with a Copy button. From the sm breakpoint up it is a
  * one-line field with the button inside it. On phones the whole value wraps
  * so none of it hides behind the button, which shrinks to an icon in the
- * corner.
+ * corner. With `wrap` it looks like that at every size.
  */
 export function CopyValueBox({
   value,
@@ -18,6 +18,7 @@ export function CopyValueBox({
   inputClassName = "w-full",
   buttonClassName,
   disabled = false,
+  wrap = false,
 }) {
   const [copying, setCopying] = useState(false);
   const copy = () => {
@@ -36,7 +37,8 @@ export function CopyValueBox({
     <>
       <div
         className={cn(
-          "relative sm:hidden min-h-10 rounded-md border border-input bg-background ps-3 pe-11 py-2 text-sm break-all select-all",
+          "relative min-h-10 rounded-md border border-input bg-background ps-3 pe-11 py-2 text-sm break-all select-all",
+          !wrap && "sm:hidden",
           disabled && "bg-secondary text-muted-foreground",
           className
         )}
@@ -55,7 +57,7 @@ export function CopyValueBox({
           {icon}
         </Button>
       </div>
-      <div className={cn("relative hidden sm:block", className)}>
+      <div className={cn("relative hidden", !wrap && "sm:block", className)}>
         <Input
           type="text"
           aria-label={label}
