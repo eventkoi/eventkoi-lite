@@ -1362,12 +1362,19 @@ class AI_Actions {
 
 		// A new ticket always starts active.
 		if ( ! is_wp_error( $saved ) && 'inactive' === ( $ticket['status'] ?? '' ) ) {
-			return self::update_ticket(
+			$hidden = self::update_ticket(
 				array(
 					'ticket_id' => (int) $saved['ticket']['id'],
 					'active'    => false,
 				)
 			);
+			if ( is_wp_error( $hidden ) ) {
+				// Better no ticket than one on sale that should not be.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Own table, the row made just now.
+				$wpdb->delete( $wpdb->prefix . 'eventkoi_tickets', array( 'id' => (int) $saved['ticket']['id'] ), array( '%d' ) );
+			}
+
+			return $hidden;
 		}
 
 		return is_wp_error( $saved ) ? $saved : self::present_ticket( (array) $saved['ticket'], $timezone );
@@ -1552,6 +1559,30 @@ class AI_Actions {
 				'instance_ts' => (int) ( $input['date_id'] ?? 0 ),
 				'send_email'  => false,
 			)
+		);
+	}
+
+	/**
+	 * What a new email address on an order means. Nothing to confirm for a name.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error|null
+	 */
+	public static function about_update_order_customer( array $input ) {
+		if ( ! isset( $input['email'] ) ) {
+			return null;
+		}
+		$order = self::get_order( $input );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+
+		return array(
+			'action'    => 'Change the email address of an order',
+			'order_id'  => (string) $input['order_id'],
+			'customer'  => trim( ( $order['customer_name'] ?? '' ) . ' ' . ( $order['customer_email'] ?? '' ) ),
+			'new_email' => (string) $input['email'],
+			'effect'    => 'Emails about this order, including its tickets, go to the new address from now on.',
 		);
 	}
 

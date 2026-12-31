@@ -92,6 +92,12 @@ class AI_Tools {
 			return $valid;
 		}
 
+		// Some apps send "false" as text, which would count as true.
+		$input = rest_sanitize_value_from_schema( $input, self::schema( $tool ), 'input' );
+		if ( is_wp_error( $input ) ) {
+			return $input;
+		}
+
 		return self::run( $slug, $tool, $input );
 	}
 
@@ -132,12 +138,16 @@ class AI_Tools {
 		$code = (string) ( $input['confirm_code'] ?? '' );
 		unset( $input['confirm_code'] );
 
+		$summary = null;
 		if ( ! empty( $tool['confirm'] ) ) {
 			$summary = call_user_func( array( AI_Actions::class, $tool['confirm'] ), $input );
 			if ( is_wp_error( $summary ) ) {
 				return $summary;
 			}
+		}
 
+		// Null means this request has nothing to confirm.
+		if ( null !== $summary ) {
 			// The code only fits this person, this tool, this input and what it would do right now.
 			$key    = 'eventkoi_ai_' . md5( wp_json_encode( array( get_current_user_id(), $slug, $input, $summary ) ) );
 			$stored = get_transient( $key );
@@ -582,9 +592,10 @@ class AI_Tools {
 			),
 			'update-order-customer' => array(
 				'label'       => 'Update order customer',
-				'description' => 'Correct the name or email of the person who placed an order. No email is sent.',
-				'needs'       => array( 'write', 'people' ),
+				'description' => 'Correct the name or email of the person who placed an order. A new email address has to be confirmed. No email is sent.',
+				'needs'       => array( 'write', 'people', 'sensitive' ),
 				'caps'        => array( 'eventkoi_orders_manage' ),
+				'confirm'     => 'about_update_order_customer',
 				'run'         => 'update_order_customer',
 				'input'       => array(
 					'order_id' => self::text( 'Order ID.' ),
