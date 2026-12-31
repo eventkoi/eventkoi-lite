@@ -47,7 +47,6 @@ class AI_Connect {
 	 */
 	public static function init(): void {
 		self::take_token();
-		add_filter( 'determine_current_user', array( __CLASS__, 'determine_user' ), 30 );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 		add_action( 'init', array( __CLASS__, 'serve_pages' ), 99 );
 	}
@@ -85,7 +84,8 @@ class AI_Connect {
 	}
 
 	/**
-	 * The user the token belongs to.
+	 * The user the token belongs to. Only the AI address asks for this, so a
+	 * token never signs anyone in anywhere else on the site.
 	 *
 	 * @return int 0 when the token is not valid.
 	 */
@@ -108,27 +108,6 @@ class AI_Connect {
 		}
 
 		return $user_id;
-	}
-
-	/**
-	 * Sign the user in on the AI address, and nowhere else on the site.
-	 *
-	 * @param int|false $user_id User so far.
-	 * @return int|false
-	 */
-	public static function determine_user( $user_id ) {
-		if ( $user_id || ! self::has_token() ) {
-			return $user_id;
-		}
-
-		$path = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
-		if ( substr( untrailingslashit( $path ), -strlen( EVENTKOI_API . AI_Server::ROUTE ) ) !== EVENTKOI_API . AI_Server::ROUTE ) {
-			return $user_id;
-		}
-
-		$token_user = self::token_user();
-
-		return $token_user ? $token_user : $user_id;
 	}
 
 	/**
@@ -808,14 +787,41 @@ a{color:inherit}
 
 			list( $tokens, $changes ) = self::new_tokens( $user_id, $id, $stored );
 
-			// Only saves if nobody changed the connection since we read it.
-			if ( update_user_meta( $user_id, self::meta_key( 'conn', $id ), $changes + $stored, $stored ) ) {
+			if ( self::replace_connection( $user_id, $id, $stored, $changes + $stored ) ) {
 				return self::reply( $tokens );
 			}
-			wp_cache_delete( $user_id, 'user_meta' );
 		}
 
 		return self::fail( 'temporarily_unavailable', 'Try again.', 503 );
+	}
+
+	/**
+	 * Save a connection, but only if it is still there exactly as we read it.
+	 * WordPress's own function would bring back one that was just disconnected.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $id      Connection ID.
+	 * @param array  $before  What we read.
+	 * @param array  $after   What to save.
+	 * @return bool
+	 */
+	private static function replace_connection( int $user_id, string $id, array $before, array $after ): bool {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.SlowDBQuery, WordPress.DB.DirectDatabaseQuery -- One row of one user, and the cache is cleared below.
+		$changed = $wpdb->update(
+			$wpdb->usermeta,
+			array( 'meta_value' => maybe_serialize( $after ) ),
+			array(
+				'user_id'    => $user_id,
+				'meta_key'   => self::meta_key( 'conn', $id ),
+				'meta_value' => maybe_serialize( $before ),
+			)
+		);
+		// phpcs:enable
+		wp_cache_delete( $user_id, 'user_meta' );
+
+		return 1 === $changed;
 	}
 
 	/**
