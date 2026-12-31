@@ -251,12 +251,13 @@ export function SettingsAIAccess() {
 
   useEffect(() => {
     let active = true;
-    setProblem("");
-    if (enabled && url) findProblem(url).then((found) => active && setProblem(found));
+    if (!enabled) setProblem("");
+    // While the switch is still being saved the address does not exist yet.
+    if (enabled && url && !saving) findProblem(url).then((found) => active && setProblem(found));
     return () => {
       active = false;
     };
-  }, [enabled, url]);
+  }, [enabled, url, saving]);
 
   const send = async (args, message, change = {}) => {
     const before = access;
