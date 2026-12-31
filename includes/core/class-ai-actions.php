@@ -567,13 +567,25 @@ class AI_Actions {
 	}
 
 	/**
+	 * Currency tickets are sold in. With WooCommerce checkout that is the one of the shop.
+	 *
+	 * @return string
+	 */
+	private static function site_currency(): string {
+		if ( WooCommerce_Checkout::is_active() ) {
+			return strtoupper( get_woocommerce_currency() );
+		}
+
+		return (string) ( Settings::get()['currency'] ?? 'USD' );
+	}
+
+	/**
 	 * Site overview.
 	 *
 	 * @return array
 	 */
 	public static function site_overview(): array {
-		$counts   = wp_count_posts( 'eventkoi_event' );
-		$settings = Settings::get();
+		$counts = wp_count_posts( 'eventkoi_event' );
 
 		return array(
 			'site'        => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
@@ -582,7 +594,7 @@ class AI_Actions {
 			'version'     => EVENTKOI_VERSION,
 			'timezone'    => wp_timezone_string(),
 			'now'         => wp_date( 'Y-m-d H:i, l' ),
-			'currency'    => (string) ( $settings['currency'] ?? 'USD' ),
+			'currency'    => self::site_currency(),
 			'events'      => array(
 				'published' => (int) ( $counts->publish ?? 0 ),
 				'draft'     => (int) ( $counts->draft ?? 0 ),
@@ -1160,9 +1172,10 @@ class AI_Actions {
 	 *
 	 * @param array         $input    Input.
 	 * @param \DateTimeZone $timezone Time zone.
+	 * @param array         $ticket   Ticket as it is now, when changing one.
 	 * @return array|WP_Error
 	 */
-	private static function build_ticket( array $input, \DateTimeZone $timezone ) {
+	private static function build_ticket( array $input, \DateTimeZone $timezone, array $ticket = array() ) {
 		$out = array_intersect_key( $input, array_flip( array( 'name', 'description', 'price', 'max_per_order' ) ) );
 		if ( isset( $out['name'] ) && '' === trim( $out['name'] ) ) {
 			return self::problem( 'The ticket name cannot be empty.' );
@@ -1181,6 +1194,12 @@ class AI_Actions {
 					return $out[ $to ];
 				}
 			}
+		}
+
+		$from = array_key_exists( 'sale_start', $out ) ? $out['sale_start'] : ( $ticket['sale_start'] ?? '' );
+		$to   = array_key_exists( 'sale_end', $out ) ? $out['sale_end'] : ( $ticket['sale_end'] ?? '' );
+		if ( $from && $to && strtotime( rtrim( $to, 'Z' ) . ' UTC' ) < strtotime( rtrim( $from, 'Z' ) . ' UTC' ) ) {
+			return self::problem( 'Ticket sales cannot end before they start.' );
 		}
 
 		return $out;
@@ -1203,6 +1222,11 @@ class AI_Actions {
 		if ( is_wp_error( $ticket ) ) {
 			return $ticket;
 		}
+
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Own table, needs the current rows.
+		$last                 = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(sort_order) FROM %i WHERE event_id = %d', $wpdb->prefix . 'eventkoi_tickets', (int) $event['id'] ) );
+		$ticket['sort_order'] = null === $last ? 0 : (int) $last + 1;
 
 		$saved = self::call( 'POST', '/events/' . (int) $event['id'] . '/tickets', $ticket );
 
@@ -1242,7 +1266,7 @@ class AI_Actions {
 		}
 
 		$timezone = self::event_timezone( $loaded[1] );
-		$changes  = self::build_ticket( $input, $timezone );
+		$changes  = self::build_ticket( $input, $timezone, $loaded[0] );
 		if ( is_wp_error( $changes ) ) {
 			return $changes;
 		}
@@ -1731,7 +1755,7 @@ class AI_Actions {
 		foreach ( (array) Settings::get() as $key => $value ) {
 			$visible = in_array( $key, self::writable_settings(), true ) || 'permalinks' === $key || ( AI_Access::allows( array( 'people' ) ) && in_array( $key, self::guarded_settings(), true ) );
 			if ( $visible ) {
-				$settings[ $key ] = $value;
+				$settings[ $key ] = 'currency' === $key ? self::site_currency() : $value;
 			}
 		}
 
