@@ -217,13 +217,6 @@ class AI_Actions {
 			return new WP_Error( 'eventkoi_not_found', __( 'Event not found.', 'eventkoi-lite' ), array( 'status' => 404 ) );
 		}
 
-		// These are saved with every edit but not handed out, so an edit would clear them.
-		foreach ( array( 'tickets_enabled', 'tickets_require_account', 'tickets_auto_create_account', 'tickets_terms_conditions' ) as $key ) {
-			if ( ! array_key_exists( $key, $event ) && metadata_exists( 'post', $event_id, $key ) ) {
-				$event[ $key ] = get_post_meta( $event_id, $key, true );
-			}
-		}
-
 		return $event;
 	}
 
