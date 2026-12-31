@@ -580,6 +580,20 @@ class AI_Tools {
 				),
 				'required'    => array( 'event_id', 'ticket_id', 'name' ),
 			),
+			'update-order-customer' => array(
+				'label'       => 'Update order customer',
+				'description' => 'Correct the name or email of the person who placed an order. No email is sent.',
+				'needs'       => array( 'write', 'people' ),
+				'caps'        => array( 'eventkoi_orders_manage' ),
+				'run'         => 'update_order_customer',
+				'input'       => array(
+					'order_id' => self::text( 'Order ID.' ),
+					'name'     => self::text( 'Full name.' ),
+					'email'    => self::text( 'Email address.' ),
+				),
+				'required'    => array( 'order_id' ),
+				'destructive' => true,
+			),
 			'update-attendee'     => array(
 				'label'       => 'Update attendee',
 				'description' => 'Correct the name or email on a ticket.',
@@ -720,6 +734,9 @@ class AI_Tools {
 					'allow_edit'     => self::flag( 'Let people change their answer.' ),
 					'opens'          => self::text( 'YYYY-MM-DD HH:MM, or empty for right away.' ),
 					'closes'         => self::text( 'YYYY-MM-DD HH:MM, or empty for no closing time.' ),
+					'auto_account'         => self::flag( 'Make a website account for people who RSVP.' ),
+					'guest_details'        => self::text( 'Ask for the name of each guest.', array( 'off', 'optional', 'required' ) ),
+					'guest_email_required' => self::flag( 'Each guest must also give an email address.' ),
 				)
 			),
 			'ticket_settings'   => self::fields(
@@ -729,6 +746,24 @@ class AI_Tools {
 					'show_remaining' => self::flag( 'Show tickets left.' ),
 					'terms'          => self::text( 'Terms and conditions. Simple HTML.' ),
 					'terms_required' => self::flag( 'Buyers must accept the terms.' ),
+					'agreements'     => self::rows(
+						'Extra tick boxes at checkout. Replaces the current ones.',
+						self::fields(
+							'Tick box.',
+							array(
+								'text'     => self::text( 'Text. Simple HTML.' ),
+								'required' => self::flag( 'Buyers must tick it.' ),
+							),
+							array( 'text' )
+						),
+						20
+					),
+					'auto_account'            => self::flag( 'Make a website account for buyers.' ),
+					'show_sold_out'           => self::flag( 'Keep showing tickets that are sold out.' ),
+					'show_upcoming'           => self::flag( 'Show tickets that are not on sale yet.' ),
+					'show_ended'              => self::flag( 'Keep showing tickets whose sale has ended.' ),
+					'attendee_details'        => self::text( 'Ask who each ticket is for.', array( 'off', 'optional', 'required' ) ),
+					'attendee_email_required' => self::flag( 'Each attendee must also give an email address.' ),
 				)
 			),
 			'confirmation_note' => self::text( 'Extra message in the confirmation email. Simple HTML.' ),
@@ -806,6 +841,7 @@ class AI_Tools {
 			),
 			'sale_starts'   => self::text( 'YYYY-MM-DD HH:MM, or empty for right away.' ),
 			'sale_ends'     => self::text( 'YYYY-MM-DD HH:MM, or empty for no end.' ),
+			'active'        => self::flag( 'Off takes the ticket off the event page without deleting it.' ),
 		);
 	}
 }

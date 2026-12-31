@@ -217,6 +217,13 @@ class AI_Actions {
 			return new WP_Error( 'eventkoi_not_found', __( 'Event not found.', 'eventkoi-lite' ), array( 'status' => 404 ) );
 		}
 
+		// These are saved with every edit but not handed out, so an edit would clear them.
+		foreach ( array( 'tickets_enabled', 'tickets_require_account', 'tickets_auto_create_account', 'tickets_terms_conditions' ) as $key ) {
+			if ( ! array_key_exists( $key, $event ) && metadata_exists( 'post', $event_id, $key ) ) {
+				$event[ $key ] = get_post_meta( $event_id, $key, true );
+			}
+		}
+
 		return $event;
 	}
 
@@ -300,6 +307,9 @@ class AI_Actions {
 				'allow_edit'     => ! empty( $event['rsvp_allow_edit'] ),
 				'opens'          => self::to_local( $event['rsvp_sale_start'] ?? '', $timezone ),
 				'closes'         => self::to_local( $event['rsvp_sale_end'] ?? '', $timezone ),
+				'auto_account'         => ! empty( $event['rsvp_auto_account'] ),
+				'guest_details'        => (string) ( $event['rsvp_guest_details'] ?? 'off' ),
+				'guest_email_required' => ! empty( $event['rsvp_guest_email_required'] ),
 			);
 		}
 
@@ -309,6 +319,21 @@ class AI_Actions {
 				'show_remaining' => ! empty( $event['tickets_show_remaining'] ),
 				'terms'          => (string) ( $event['tickets_terms_conditions'] ?? '' ),
 				'terms_required' => ! empty( $event['tickets_terms_conditions_required'] ),
+				'auto_account'            => ! empty( $event['tickets_auto_create_account'] ),
+				'show_sold_out'           => ! empty( $event['tickets_show_sold_out'] ),
+				'show_upcoming'           => ! empty( $event['tickets_show_upcoming'] ),
+				'show_ended'              => ! empty( $event['tickets_show_ended'] ),
+				'attendee_details'        => (string) ( $event['tickets_attendee_details'] ?? 'off' ),
+				'attendee_email_required' => ! empty( $event['tickets_attendee_email_required'] ),
+				'agreements'              => array_map(
+					static function ( $row ) {
+						return array(
+							'text'     => (string) ( $row['text'] ?? '' ),
+							'required' => ! empty( $row['required'] ),
+						);
+					},
+					array_values( (array) ( $event['tickets_agreements'] ?? array() ) )
+				),
 			);
 		}
 
@@ -518,12 +543,21 @@ class AI_Actions {
 				'allow_edit'     => 'rsvp_allow_edit',
 				'opens'          => 'rsvp_sale_start',
 				'closes'         => 'rsvp_sale_end',
+				'auto_account'         => 'rsvp_auto_account',
+				'guest_details'        => 'rsvp_guest_details',
+				'guest_email_required' => 'rsvp_guest_email_required',
 			),
 			'ticket_settings' => array(
 				'event_capacity' => 'tickets_event_capacity',
 				'show_remaining' => 'tickets_show_remaining',
 				'terms'          => 'tickets_terms_conditions',
 				'terms_required' => 'tickets_terms_conditions_required',
+				'auto_account'            => 'tickets_auto_create_account',
+				'show_sold_out'           => 'tickets_show_sold_out',
+				'show_upcoming'           => 'tickets_show_upcoming',
+				'show_ended'              => 'tickets_show_ended',
+				'attendee_details'        => 'tickets_attendee_details',
+				'attendee_email_required' => 'tickets_attendee_email_required',
 			),
 		);
 		foreach ( $groups as $group => $keys ) {
@@ -537,6 +571,27 @@ class AI_Actions {
 				}
 				$changes[ $to ] = $value;
 			}
+		}
+
+		if ( isset( $input['ticket_settings']['agreements'] ) ) {
+			// Keep the ID of an agreement whose text stays the same.
+			$known = array_column( (array) ( $event['tickets_agreements'] ?? array() ), 'id', 'text' );
+			$changes['tickets_agreements'] = array_map(
+				static function ( $row ) use ( $known ) {
+					return array(
+						'id'       => (string) ( $known[ $row['text'] ] ?? '' ),
+						'text'     => $row['text'],
+						'required' => ! empty( $row['required'] ),
+					);
+				},
+				$input['ticket_settings']['agreements']
+			);
+		}
+		$shown = array( 'tickets_show_sold_out', 'tickets_show_upcoming', 'tickets_show_ended' );
+		if ( array_intersect( $shown, array_keys( $changes ) ) ) {
+			$now = array_merge( $event, $changes );
+			// The editor keeps this older setting in step with the three.
+			$changes['tickets_show_unavailable'] = ! empty( $now[ $shown[0] ] ) || ! empty( $now[ $shown[1] ] ) || ! empty( $now[ $shown[2] ] );
 		}
 
 		return self::decide_single_signup( $input, $event, $changes );
@@ -1235,6 +1290,7 @@ class AI_Actions {
 			'max_per_order' => isset( $ticket['max_per_order'] ) ? (int) $ticket['max_per_order'] : null,
 			'sale_starts'   => self::to_local( $ticket['sale_start'] ?? '', $timezone ),
 			'sale_ends'     => self::to_local( $ticket['sale_end'] ?? '', $timezone ),
+			'active'        => 'inactive' !== ( $ticket['status'] ?? '' ),
 		);
 	}
 
@@ -1253,6 +1309,9 @@ class AI_Actions {
 		}
 		if ( array_key_exists( 'quantity', $input ) ) {
 			$out['quantity_available'] = $input['quantity'];
+		}
+		if ( isset( $input['active'] ) ) {
+			$out['status'] = $input['active'] ? 'active' : 'inactive';
 		}
 
 		foreach ( array(
@@ -1300,6 +1359,16 @@ class AI_Actions {
 		$ticket['sort_order'] = null === $last ? 0 : (int) $last + 1;
 
 		$saved = self::call( 'POST', '/events/' . (int) $event['id'] . '/tickets', $ticket );
+
+		// A new ticket always starts active.
+		if ( ! is_wp_error( $saved ) && 'inactive' === ( $ticket['status'] ?? '' ) ) {
+			return self::update_ticket(
+				array(
+					'ticket_id' => (int) $saved['ticket']['id'],
+					'active'    => false,
+				)
+			);
+		}
 
 		return is_wp_error( $saved ) ? $saved : self::present_ticket( (array) $saved['ticket'], $timezone );
 	}
@@ -1484,6 +1553,36 @@ class AI_Actions {
 				'send_email'  => false,
 			)
 		);
+	}
+
+	/**
+	 * Correct who an order belongs to.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error
+	 */
+	public static function update_order_customer( array $input ) {
+		if ( ! isset( $input['name'] ) && ! isset( $input['email'] ) ) {
+			return self::problem( 'Nothing to change was sent.' );
+		}
+		$order = self::call( 'GET', '/tickets/orders/get', array( 'id' => (string) $input['order_id'] ) );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+
+		// The save replaces both, so the one not sent goes along as it is.
+		$row   = (array) ( $order['order'] ?? $order );
+		$saved = self::call(
+			'POST',
+			'/tickets/orders/update-customer',
+			array(
+				'order_id'       => (string) $input['order_id'],
+				'customer_name'  => (string) ( $input['name'] ?? $row['customer_name'] ?? '' ),
+				'customer_email' => (string) ( $input['email'] ?? $row['customer_email'] ?? '' ),
+			)
+		);
+
+		return is_wp_error( $saved ) ? $saved : self::without_noise( $saved );
 	}
 
 	/**
