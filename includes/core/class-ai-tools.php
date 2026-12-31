@@ -335,7 +335,7 @@ class AI_Tools {
 			),
 			'list-event-dates'    => array(
 				'label'       => 'List dates',
-				'description' => 'Single dates on the calendar between two days. Published events only.',
+				'description' => 'Single dates on the calendar between two days. Published events only, unless you ask for one event by its ID.',
 				'needs'       => array(),
 				'caps'        => array( 'eventkoi_events_edit', 'eventkoi_events_add' ),
 				'run'         => 'list_event_dates',

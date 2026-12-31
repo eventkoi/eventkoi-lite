@@ -714,6 +714,32 @@ class AI_Actions {
 	}
 
 	/**
+	 * Dates of an event that is not on the calendar yet.
+	 *
+	 * @param int                $event_id Event ID.
+	 * @param string             $status   Its status.
+	 * @param \DateTimeImmutable $from     First moment.
+	 * @param \DateTimeImmutable $to       Last moment.
+	 * @return array
+	 */
+	private static function unpublished_dates( int $event_id, string $status, \DateTimeImmutable $from, \DateTimeImmutable $to ): array {
+		$found = (array) Calendar::get_events(
+			array(),
+			true,
+			array(
+				'include'              => array( $event_id ),
+				'post_status'          => $status,
+				'include_completed'    => true,
+				'expand_selected_days' => true,
+				'window_start'         => $from->format( DATE_ATOM ),
+				'window_end'           => $to->format( DATE_ATOM ),
+			)
+		);
+
+		return array( 'events' => $found['items'] ?? $found['events'] ?? $found );
+	}
+
+	/**
 	 * Single dates in a period.
 	 *
 	 * @param array $input Input.
@@ -733,12 +759,21 @@ class AI_Actions {
 			return self::problem( 'The period must run forwards and be at most 366 days.' );
 		}
 
+		$status = 'publish';
+		if ( ! empty( $input['event_id'] ) ) {
+			$event = self::load_event( (int) $input['event_id'] );
+			if ( is_wp_error( $event ) ) {
+				return $event;
+			}
+			$status = (string) get_post_status( (int) $input['event_id'] );
+		}
+
 		$calendars = $input['calendar_ids'] ?? array_column( self::calendar_names(), 'calendar_id' );
-		if ( empty( $calendars ) ) {
+		if ( empty( $calendars ) && 'publish' === $status ) {
 			return array( 'dates' => array() );
 		}
 
-		$events = self::call(
+		$events = 'publish' !== $status ? self::unpublished_dates( (int) $input['event_id'], $status, $from, $to ) : self::call(
 			'GET',
 			'/calendar_events',
 			array(
@@ -786,11 +821,16 @@ class AI_Actions {
 			}
 		);
 
-		return array(
+		$out = array(
 			'timezone' => $timezone->getName(),
 			'total'    => count( $rows ),
 			'dates'    => array_slice( $rows, 0, 300 ),
 		);
+		if ( 'publish' !== $status ) {
+			$out['note'] = sprintf( 'This event is not published (%s), so visitors cannot see these dates yet.', $status );
+		}
+
+		return $out;
 	}
 
 	/**
