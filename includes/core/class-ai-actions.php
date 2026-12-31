@@ -1534,6 +1534,40 @@ class AI_Actions {
 	}
 
 	/**
+	 * Adding someone needs no confirmation, emailing them does.
+	 *
+	 * @param array $input Input.
+	 * @return array|WP_Error|null
+	 */
+	public static function about_add_attendee( array $input ) {
+		if ( empty( $input['send_email'] ) ) {
+			return null;
+		}
+		if ( ! AI_Access::allows( array( 'sensitive' ) ) ) {
+			return new WP_Error( 'eventkoi_forbidden', 'Sending email needs the switch for sensitive actions in EventKoi. The person can be added without an email.', array( 'status' => 403 ) );
+		}
+		if ( ! is_email( (string) ( $input['email'] ?? '' ) ) ) {
+			return self::problem( 'A working email address is needed to send the ticket.' );
+		}
+		$loaded = self::load_ticket( (int) $input['ticket_id'] );
+		if ( is_wp_error( $loaded ) ) {
+			return $loaded;
+		}
+
+		$date_id = (int) ( $input['date_id'] ?? 0 );
+
+		return array(
+			'action'   => 'Add an attendee and email them the ticket',
+			'event'    => (string) ( $loaded[1]['title'] ?? '' ),
+			'date'     => $date_id ? self::to_local( $date_id, self::event_timezone( $loaded[1] ) ) : '',
+			'ticket'   => (string) $loaded[0]['name'],
+			'quantity' => (int) ( $input['quantity'] ?? 1 ),
+			'name'     => (string) $input['name'],
+			'email_to' => (string) $input['email'],
+		);
+	}
+
+	/**
 	 * Add someone by hand.
 	 *
 	 * @param array $input Input.
@@ -1550,7 +1584,7 @@ class AI_Actions {
 				'email'       => (string) ( $input['email'] ?? '' ),
 				'quantity'    => (int) ( $input['quantity'] ?? 1 ),
 				'instance_ts' => (int) ( $input['date_id'] ?? 0 ),
-				'send_email'  => false,
+				'send_email'  => ! empty( $input['send_email'] ),
 			)
 		);
 	}
