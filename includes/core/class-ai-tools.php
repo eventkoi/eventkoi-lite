@@ -27,7 +27,8 @@ class AI_Tools {
 	const MAX_BULK = 50;
 
 	/**
-	 * Whether a tool exists and may be used by the current user right now.
+	 * Whether a tool exists and the current user's account may use it. A switch
+	 * that is off does not hide it, see refusal().
 	 *
 	 * @param string $slug Tool name.
 	 * @return bool
@@ -39,7 +40,9 @@ class AI_Tools {
 	}
 
 	/**
-	 * The tools the current user may use, as an AI app reads them.
+	 * The tools the current user may use, as an AI app reads them. Apps keep this
+	 * list for a whole chat, so tools behind a switch that is off are in it too:
+	 * otherwise the user would have to start over after turning the switch on.
 	 *
 	 * @return array[]
 	 */
@@ -102,16 +105,12 @@ class AI_Tools {
 	}
 
 	/**
-	 * Whether the current user may use a tool right now.
+	 * Whether the current user's account may use a tool.
 	 *
 	 * @param array $tool Tool definition.
 	 * @return bool
 	 */
 	private static function permitted( array $tool ): bool {
-		if ( ! AI_Access::allows( $tool['needs'] ) ) {
-			return false;
-		}
-
 		foreach ( (array) $tool['caps'] as $cap ) {
 			if ( Permissions::user_can( $cap ) ) {
 				return true;
@@ -119,6 +118,31 @@ class AI_Tools {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Why a tool cannot run right now, if it cannot.
+	 *
+	 * @param array $tool Tool definition.
+	 * @return WP_Error|null
+	 */
+	private static function refusal( array $tool ): ?WP_Error {
+		if ( ! AI_Access::is_enabled() || ! self::permitted( $tool ) ) {
+			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to do this.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		}
+
+		$off = array();
+		foreach ( $tool['needs'] as $need ) {
+			if ( ! AI_Access::allows( array( $need ) ) ) {
+				$off[] = '"' . AI_Access::label( $need ) . '"';
+			}
+		}
+
+		return $off ? new WP_Error(
+			'eventkoi_switched_off',
+			sprintf( 'Switched off by the site owner. Tell the user to turn on %1$s under %2$s. After that this works right away, in the same chat.', implode( ' and ', $off ), AI_Access::WHERE ),
+			array( 'status' => 403 )
+		) : null;
 	}
 
 	/**
@@ -131,8 +155,9 @@ class AI_Tools {
 	 * @return array|WP_Error
 	 */
 	private static function run( string $slug, array $tool, array $input ) {
-		if ( ! self::permitted( $tool ) ) {
-			return new WP_Error( 'eventkoi_forbidden', __( 'You are not allowed to do this.', 'eventkoi-lite' ), array( 'status' => 403 ) );
+		$refusal = self::refusal( $tool );
+		if ( null !== $refusal ) {
+			return $refusal;
 		}
 
 		$code = (string) ( $input['confirm_code'] ?? '' );

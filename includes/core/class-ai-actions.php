@@ -682,7 +682,7 @@ class AI_Actions {
 			),
 			'calendars'   => self::calendar_names(),
 			'you_may'     => array_values( array_filter( Permissions::cap_keys(), array( Permissions::class, 'user_can' ) ) ),
-			'ai_switches' => AI_Access::get_options(),
+			'ai_switches' => AI_Access::switches(),
 		);
 	}
 
@@ -1544,7 +1544,7 @@ class AI_Actions {
 			return null;
 		}
 		if ( ! AI_Access::allows( array( 'sensitive' ) ) ) {
-			return new WP_Error( 'eventkoi_forbidden', 'Sending email needs the switch for sensitive actions in EventKoi. The person can be added without an email.', array( 'status' => 403 ) );
+			return new WP_Error( 'eventkoi_forbidden', sprintf( 'Sending email needs "%s" to be on under %s. The person can be added without an email.', AI_Access::label( 'sensitive' ), AI_Access::WHERE ), array( 'status' => 403 ) );
 		}
 		if ( ! is_email( (string) ( $input['email'] ?? '' ) ) ) {
 			return self::problem( 'A working email address is needed to send the ticket.' );

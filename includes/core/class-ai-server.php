@@ -144,7 +144,7 @@ class AI_Server {
 			case 'tools/call':
 				$name = $params['name'] ?? '';
 				if ( ! is_string( $name ) || ! AI_Tools::exists( $name ) ) {
-					return self::error( $id, -32602, 'There is no such tool, or it is not switched on for this site or account.' );
+					return self::error( $id, -32602, 'There is no such tool, or this account may not use it.' );
 				}
 				$result = self::call( $name, is_array( $params['arguments'] ?? null ) ? $params['arguments'] : array() );
 				break;
