@@ -85,6 +85,9 @@ export function SettingsOverview() {
   const [timeFormatString, setTimeFormatString] = useState(
     settings?.time_format_string || ""
   );
+  const savedNoLocationText =
+    settings?.no_location_text ?? __("No location available.", "eventkoi-lite");
+  const [noLocationText, setNoLocationText] = useState(savedNoLocationText);
   const [calendarBackLink, setCalendarBackLink] = useState(
     typeof settings?.show_calendar_backlink === "undefined"
       ? true
@@ -294,6 +297,13 @@ export function SettingsOverview() {
       ? workingDays.filter((d) => d !== dayIndex)
       : [...workingDays, dayIndex].sort();
     saveSettings({ working_days: updated });
+  };
+
+  const commitNoLocationText = () => {
+    const next = noLocationText.trim();
+    setNoLocationText(next);
+    if (next === savedNoLocationText) return;
+    saveSettings({ no_location_text: next });
   };
 
   const handleStartDayChange = (value) => {
@@ -808,6 +818,29 @@ export function SettingsOverview() {
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="no-location-text">
+                {__("Text when there is no location", "eventkoi-lite")}
+              </Label>
+              <Input
+                id="no-location-text"
+                type="text"
+                maxLength={200}
+                className="w-full max-w-[360px]"
+                aria-describedby="no-location-text-help"
+                value={noLocationText}
+                onChange={(e) => setNoLocationText(e.target.value)}
+                onBlur={commitNoLocationText}
+                disabled={isSaving}
+              />
+              <div id="no-location-text-help" className="text-sm text-muted-foreground">
+                {__(
+                  "Shown on event pages when the event has no location. Leave it empty to hide the text and its icon.",
+                  "eventkoi-lite"
+                )}
               </div>
             </div>
           </Panel>

@@ -45,6 +45,7 @@ class AI_Actions {
 		'working_days'           => array( '/^[0-6]$/', 'List of days, 0 is Monday, 6 is Sunday.' ),
 		'auto_detect_timezone'   => array( '/^[01]$/', '1 shows visitors their own time zone, 0 the site time zone.' ),
 		'show_calendar_backlink' => array( '/^[01]$/', '1 or 0.' ),
+		'no_location_text'       => array( '/^.{0,200}$/u', 'What event pages say when an event has no location. Empty shows nothing.' ),
 	);
 
 	/**

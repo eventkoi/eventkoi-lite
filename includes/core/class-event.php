@@ -4913,6 +4913,25 @@ class Event {
 	}
 
 	/**
+	 * What a page shows for an event without a location.
+	 *
+	 * The site can change the text in the settings. Emptied, only a marker is
+	 * left, so the stylesheet can hide the pin that stands next to it.
+	 *
+	 * @return string
+	 */
+	private static function no_location_html() {
+		$text = Settings::get()['no_location_text'] ?? __( 'No location available.', 'eventkoi-lite' );
+		$text = trim( (string) $text );
+
+		if ( '' === $text ) {
+			return '<span class="eventkoi-no-location eventkoi-location-hidden"></span>';
+		}
+
+		return '<span class="eventkoi-no-location">' . esc_html( $text ) . '</span>';
+	}
+
+	/**
 	 * Rendered event locations (multiple).
 	 *
 	 * @return string Rendered HTML-safe locations list.
@@ -4925,7 +4944,7 @@ class Event {
 		$locations = self::get_instance_field( 'locations' );
 
 		if ( ! is_array( $locations ) || empty( $locations ) ) {
-			return '<span class="eventkoi-no-location">' . esc_html__( 'No location available.', 'eventkoi-lite' ) . '</span>';
+			return self::no_location_html();
 		}
 
 		$outputs = array();
@@ -5014,7 +5033,7 @@ class Event {
 			}
 
 			if ( empty( $outputs ) ) {
-				return '<span class="eventkoi-no-location">' . esc_html__( 'No location available.', 'eventkoi-lite' ) . '</span>';
+				return self::no_location_html();
 			}
 
 			return apply_filters(

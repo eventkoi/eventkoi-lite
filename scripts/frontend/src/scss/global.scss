@@ -602,3 +602,11 @@ main.eventkoi-main > .eventkoi-front > .wp-block-group__inner-container > * {
     max-width: none;
   }
 }
+
+// An event without a location, on a site that emptied the text for it: the pin
+// goes too, but only in a row that holds nothing except the pin and the text.
+.wp-block-columns:has(> .wp-block-column:first-child > .wp-block-image:only-child):has(> .wp-block-column:nth-child(2):last-child > :only-child > .eventkoi-location-hidden),
+.eventkoi-data-event_location:has(.eventkoi-location-hidden),
+.eventkoi-locations:has(> .eventkoi-location-hidden) {
+  display: none !important;
+}
