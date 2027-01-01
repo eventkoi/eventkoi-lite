@@ -396,11 +396,17 @@ class Tickets {
 		}
 
 		if ( ! empty( $args['from'] ) ) {
-			$parts[] = $wpdb->prepare( 'created_at >= %s', sanitize_text_field( (string) $args['from'] ) );
+			$from = self::normalize_utc_datetime( $args['from'] );
+			if ( $from ) {
+				$parts[] = $wpdb->prepare( 'created_at >= %s', $from );
+			}
 		}
 
 		if ( ! empty( $args['to'] ) ) {
-			$parts[] = $wpdb->prepare( 'created_at <= %s', sanitize_text_field( (string) $args['to'] ) );
+			$to = self::normalize_utc_datetime( $args['to'] );
+			if ( $to ) {
+				$parts[] = $wpdb->prepare( 'created_at <= %s', $to );
+			}
 		}
 
 		return implode( ' AND ', $parts );
@@ -1505,7 +1511,13 @@ class Tickets {
 		$event_id = absint( $request->get_param( 'event_id' ) );
 
 		$orders_tbl = $wpdb->prefix . 'eventkoi_ticket_orders';
-		$where      = self::build_ticket_orders_where( array( 'event_id' => $event_id ) );
+		$where      = self::build_ticket_orders_where(
+			array(
+				'event_id' => $event_id,
+				'from'     => sanitize_text_field( (string) ( $request->get_param( 'from' ) ?? '' ) ),
+				'to'       => sanitize_text_field( (string) ( $request->get_param( 'to' ) ?? '' ) ),
+			)
+		);
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$row = $wpdb->get_row(
