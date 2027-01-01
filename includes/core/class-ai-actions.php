@@ -261,7 +261,7 @@ class AI_Actions {
 			'event_id'          => (int) $event['id'],
 			'title'             => (string) ( $event['title'] ?? '' ),
 			'status'            => (string) ( $event['wp_status'] ?? '' ),
-			'timing'            => (string) ( $event['status'] ?? '' ),
+			'timing'            => self::timing( (string) ( $event['status'] ?? '' ), ! empty( $dates ) ),
 			'url'               => (string) ( $event['url'] ?? '' ),
 			'edit_url'          => admin_url( 'admin.php?page=eventkoi#/events/' . (int) $event['id'] . '/main' ),
 			'timezone'          => $timezone->getName(),
@@ -338,6 +338,22 @@ class AI_Actions {
 	}
 
 	/**
+	 * When an event is. Without a date the plugin gives its publishing status
+	 * here, which says nothing about time.
+	 *
+	 * @param string $timing    Event status.
+	 * @param bool   $has_dates Whether it has a date.
+	 * @return string
+	 */
+	private static function timing( string $timing, bool $has_dates ): string {
+		if ( ! get_post_status_object( $timing ) ) {
+			return $timing;
+		}
+
+		return $has_dates ? '' : 'no_date';
+	}
+
+	/**
 	 * A location without empty fields.
 	 *
 	 * @param array $location Stored location.
@@ -345,7 +361,8 @@ class AI_Actions {
 	 */
 	private static function present_location( $location ): array {
 		$location = (array) $location;
-		$out      = array( 'type' => (string) ( $location['type'] ?? 'physical' ) );
+		$type     = strtolower( (string) ( $location['type'] ?? '' ) );
+		$out      = array( 'type' => 'online' === $type || str_contains( $type, 'virtual' ) ? 'virtual' : 'physical' );
 		foreach ( array( 'name', 'address1', 'address2', 'address3', 'city', 'state', 'zip', 'country', 'virtual_url' ) as $key ) {
 			if ( ! empty( $location[ $key ] ) ) {
 				$out[ $key ] = html_entity_decode( (string) $location[ $key ], ENT_QUOTES );
@@ -1641,21 +1658,30 @@ class AI_Actions {
 	 * @return array|WP_Error
 	 */
 	public static function sales_report( array $input ) {
+		$params = array_intersect_key( $input, array( 'event_id' => true ) );
 		foreach ( array( 'from', 'to' ) as $key ) {
-			if ( ! empty( $input[ $key ] ) ) {
-				$date = self::read_date( (string) $input[ $key ], wp_timezone() );
-				if ( is_wp_error( $date ) ) {
-					return $date;
-				}
+			if ( empty( $input[ $key ] ) ) {
+				continue;
 			}
+			$date = self::read_date( (string) $input[ $key ], wp_timezone() );
+			if ( is_wp_error( $date ) ) {
+				return $date;
+			}
+			// Orders are stored in UTC, and the last day counts in full.
+			list( $moment, $has_time ) = $date;
+			$params[ $key ]            = self::to_utc( 'to' === $key && ! $has_time ? $moment->setTime( 23, 59, 59 ) : $moment );
 		}
 
-		$stats = self::call( 'GET', '/tickets/combined-stats', array_intersect_key( $input, array_flip( array( 'event_id', 'from', 'to' ) ) ) );
+		$stats = self::call( 'GET', '/tickets/combined-stats', $params );
 		if ( is_wp_error( $stats ) ) {
 			return $stats;
 		}
 
 		$stats['note'] = self::MONEY_NOTE;
+		if ( count( (array) ( $stats['currencies'] ?? array() ) ) > 1 ) {
+			unset( $stats['total_earnings'], $stats['refund_amount'] );
+			$stats['note'] .= ' Sales are in more than one currency, so there is no overall amount. Give the amount for each currency and never add them together.';
+		}
 
 		return $stats;
 	}
@@ -2147,6 +2173,17 @@ class AI_Actions {
 	public static function import_events( array $input ) {
 		$rows = array();
 		foreach ( $input['rows'] as $index => $row ) {
+			// The importer also reads 03/04/2027, which is a different day per country.
+			foreach ( array( 'start_date', 'end_date' ) as $field ) {
+				$text = trim( (string) ( $row[ $field ] ?? '' ) );
+				if ( '' === $text ) {
+					continue;
+				}
+				$date = self::read_date( $text, wp_timezone() );
+				if ( is_wp_error( $date ) || $date[1] ) {
+					return self::problem( sprintf( 'Nothing was added. Row %1$d: "%2$s" is not a %3$s that can be used. Write YYYY-MM-DD.', $index + 1, $text, $field ) );
+				}
+			}
 			$rows[] = array( 'row' => $index + 1 ) + $row;
 		}
 
