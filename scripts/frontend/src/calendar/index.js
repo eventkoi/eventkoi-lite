@@ -172,10 +172,9 @@ export function Calendar(props) {
     loading,
     loadError,
     retry,
-    listTotal,
-    listHasMore,
-    listLoadingMore,
-    loadMoreListEvents,
+    listPage,
+    listTotalPages,
+    loadListPage,
     loadEventsForView,
     lastRangeRef,
   } = useCalendarData({
@@ -383,10 +382,9 @@ export function Calendar(props) {
           borderStyle={borderStyle}
           borderSize={borderSize}
           loading={loading}
-          total={listTotal}
-          hasMore={listHasMore}
-          loadingMore={listLoadingMore}
-          onLoadMore={loadMoreListEvents}
+          page={listPage}
+          totalPages={listTotalPages}
+          onPageChange={loadListPage}
         />
       ) : loadError && events.length === 0 ? (
         <div className="ek-calendar-error">

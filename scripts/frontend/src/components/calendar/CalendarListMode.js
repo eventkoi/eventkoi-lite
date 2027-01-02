@@ -1,10 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { ListView } from "@/components/calendar/list-view";
 import { TimezonePicker } from "@/components/timezone-picker";
 import { __ } from "@wordpress/i18n";
-import { Loader2 } from "lucide-react";
+
+const buildPaginationItems = (currentPage, totalPages) => {
+  if (totalPages <= 1) {
+    return [];
+  }
+
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) {
+    items.push("ellipsis-left");
+  }
+
+  for (let page = start; page <= end; page += 1) {
+    items.push(page);
+  }
+
+  if (end < totalPages - 1) {
+    items.push("ellipsis-right");
+  }
+
+  items.push(totalPages);
+
+  return items;
+};
 
 export function CalendarListMode({
   events,
@@ -20,41 +49,19 @@ export function CalendarListMode({
   borderStyle,
   borderSize,
   loading,
-  hasMore,
-  loadingMore,
-  onLoadMore,
+  page = 1,
+  totalPages = 1,
+  onPageChange,
 }) {
-  const loadMoreRef = useRef(null);
-  const onLoadMoreRef = useRef(onLoadMore);
-  onLoadMoreRef.current = onLoadMore;
+  const containerRef = useRef(null);
 
-  // "The end" only makes sense once scrolling has added something.
-  const [hasLoadedMore, setHasLoadedMore] = useState(false);
-  useEffect(() => {
-    if (loadingMore) setHasLoadedMore(true);
-  }, [loadingMore]);
-
-  // Watches the end of the list again after every batch, so a tall screen
-  // keeps filling. A failed request adds no events, so it waits for the next
-  // scroll instead of asking over and over.
-  useEffect(() => {
-    const node = loadMoreRef.current;
-    if (!hasMore || !node) {
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting) {
-        onLoadMoreRef.current?.();
-      }
-    });
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMore, events]);
+  const goToPage = (next) => {
+    containerRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+    onPageChange?.(next);
+  };
 
   return (
-    <>
+    <div ref={containerRef}>
       {showTimezone && (
         <div className="eventkoi-calendar-list-meta flex justify-end pt-4 text-sm text-foreground">
           <TimezonePicker
@@ -77,35 +84,87 @@ export function CalendarListMode({
         timeFormat={timeFormat}
         loading={loading}
       />
-      {hasMore && !loadingMore && (
-        <div className="py-3 text-center text-xs text-muted-foreground">
-          {__("Scroll to load more events", "eventkoi-lite")}
-        </div>
-      )}
-      <div ref={loadMoreRef} className="h-2 w-full" aria-hidden="true" />
-      {loadingMore && (
-        <div
-          className="py-4 text-sm text-muted-foreground flex items-center justify-center gap-2"
-          role="status"
-          aria-live="polite"
+      {totalPages > 1 && (
+        <nav
+          className="eventkoi-pagination"
+          aria-label={__("Event list pagination", "eventkoi-lite")}
         >
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          {__("Loading more events…", "eventkoi-lite")}
-        </div>
-      )}
-      {!loading &&
-        !loadingMore &&
-        !hasMore &&
-        hasLoadedMore &&
-        events?.length > 0 && (
-          <div
-            className="py-4 text-center text-sm text-muted-foreground"
-            role="status"
-            aria-live="polite"
-          >
-            {__("You’ve reached the end of the list.", "eventkoi-lite")}
+          <div className="wp-block-query-pagination-numbers">
+            <ul className="page-numbers">
+              {page > 1 && (
+                <li>
+                  <a
+                    className="page-numbers prev"
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      goToPage(page - 1);
+                    }}
+                  >
+                    {__("Previous", "eventkoi-lite")}
+                  </a>
+                </li>
+              )}
+
+              {buildPaginationItems(page, totalPages).map((item, index) => {
+                if (typeof item !== "number") {
+                  return (
+                    <li key={`${item}-${index}`}>
+                      <span className="page-numbers dots" aria-hidden="true">
+                        &hellip;
+                      </span>
+                    </li>
+                  );
+                }
+
+                const isCurrent = item === page;
+                return (
+                  <li key={item}>
+                    {isCurrent ? (
+                      // Underlined like the page links around it, so it is
+                      // marked up as one: the link to the page you are on.
+                      <span
+                        className="page-numbers current"
+                        role="link"
+                        aria-disabled="true"
+                        aria-current="page"
+                      >
+                        {item}
+                      </span>
+                    ) : (
+                      <a
+                        className="page-numbers"
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          goToPage(item);
+                        }}
+                      >
+                        {item}
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+
+              {page < totalPages && (
+                <li>
+                  <a
+                    className="page-numbers next"
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      goToPage(page + 1);
+                    }}
+                  >
+                    {__("Next", "eventkoi-lite")}
+                  </a>
+                </li>
+              )}
+            </ul>
           </div>
-        )}
-    </>
+        </nav>
+      )}
+    </div>
   );
 }

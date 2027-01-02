@@ -5,6 +5,17 @@ import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import publicApi from "@/lib/public-api";
 
+const getListPageFromUrl = () => {
+  if (typeof window === "undefined") {
+    return 1;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const parsed = Number.parseInt(params.get("ek_page"), 10);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+};
+
 const getCalendarRequestRange = (
   start,
   end,
@@ -92,10 +103,8 @@ export function useCalendarData({
   const [initialDate, setInitialDate] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [listTotal, setListTotal] = useState(0);
-  const [listPage, setListPage] = useState(1);
-  const [listHasMore, setListHasMore] = useState(false);
-  const [listLoadingMore, setListLoadingMore] = useState(false);
+  const [listTotalPages, setListTotalPages] = useState(1);
+  const [listPage, setListPage] = useState(() => getListPageFromUrl());
 
   const lastRangeRef = useRef(null);
   // The initial-calendar fetch seeds the default view and date. Seeding is a
@@ -434,11 +443,10 @@ export function useCalendarData({
     });
   };
 
-  const loadAllEvents = async () => {
+  const loadAllEvents = async (page = 1) => {
     // Fast month clicks can answer out of order. Only the latest one counts.
     const requestId = listRequestIdRef.current + 1;
     listRequestIdRef.current = requestId;
-    setListLoadingMore(false);
 
     try {
       if (display === "list") {
@@ -449,10 +457,10 @@ export function useCalendarData({
       if (shouldApplyListSorting && effectiveOrderby) params.set("orderby", effectiveOrderby);
       if (shouldApplyListSorting && order) params.set("order", order);
       if (display === "list") {
-        const firstPageSize =
+        const pageSize =
           listMaxResults > 0 ? Math.min(listPerPage, listMaxResults) : listPerPage;
-        params.set("page", "1");
-        params.set("per_page", String(firstPageSize));
+        params.set("page", String(page));
+        params.set("per_page", String(pageSize));
         if (listMaxResults > 0) {
           params.set("max_results", String(listMaxResults));
         }
@@ -486,27 +494,30 @@ export function useCalendarData({
       // server-side), not a paginated window, so render it as-is.
       if (listSearch) {
         const matched = Array.isArray(response.events) ? response.events : [];
-        const matchedTotal =
-          Number.parseInt(response.total, 10) || matched.length;
         setAllEvents(matched);
-        setListTotal(matchedTotal);
+        setListTotalPages(1);
         setListPage(1);
-        setListHasMore(false);
         return;
       }
 
-      const rawFirstPageEvents = Array.isArray(response.events) ? response.events : [];
-      const firstPageEvents =
+      const rawPageEvents = Array.isArray(response.events) ? response.events : [];
+      const pageEvents =
         listMaxResults > 0
-          ? rawFirstPageEvents.slice(0, listMaxResults)
-          : rawFirstPageEvents;
-      const apiTotal = Number.parseInt(response.total, 10) || firstPageEvents.length;
+          ? rawPageEvents.slice(0, listMaxResults)
+          : rawPageEvents;
+      const apiTotal = Number.parseInt(response.total, 10) || pageEvents.length;
       const total = listMaxResults > 0 ? Math.min(apiTotal, listMaxResults) : apiTotal;
+      const totalPages = Math.max(1, Math.ceil(total / listPerPage));
 
-      setAllEvents(firstPageEvents);
-      setListTotal(total);
-      setListPage(1);
-      setListHasMore(firstPageEvents.length < total);
+      // A page that no longer exists, from an old link for example.
+      if (page > totalPages) {
+        await loadAllEvents(totalPages);
+        return;
+      }
+
+      setAllEvents(pageEvents);
+      setListTotalPages(totalPages);
+      setListPage(page);
     } catch (err) {
       console.error("Failed to load all events", err);
       if (requestId === listRequestIdRef.current) {
@@ -519,98 +530,9 @@ export function useCalendarData({
     }
   };
 
-  const loadMoreListEvents = async () => {
-    if (display !== "list" || listLoadingMore || !listHasMore) {
-      return;
-    }
-
-    if (listMaxResults > 0 && Array.isArray(allEvents) && allEvents.length >= listMaxResults) {
-      setListHasMore(false);
-      return;
-    }
-
-    const nextPage = listPage + 1;
-    const requestId = listRequestIdRef.current;
-
-    try {
-      setListLoadingMore(true);
-      const currentCount = Array.isArray(allEvents) ? allEvents.length : 0;
-      const remainingAllowed =
-        listMaxResults > 0 ? Math.max(listMaxResults - currentCount, 0) : listPerPage;
-
-      if (remainingAllowed <= 0) {
-        setListHasMore(false);
-        return;
-      }
-
-      const params = new URLSearchParams({
-        id: effectiveId,
-        display,
-        page: String(nextPage),
-        // Every page has to be the same size, or the next one starts in the
-        // wrong place.
-        per_page: String(listPerPage),
-      });
-      if (shouldApplyListSorting && effectiveOrderby) params.set("orderby", effectiveOrderby);
-      if (shouldApplyListSorting && order) params.set("order", order);
-      if (listMaxResults > 0) params.set("max_results", String(listMaxResults));
-      if (dateStart) params.set("date_start", dateStart);
-      if (dateEnd) params.set("date_end", dateEnd);
-
-      const response = await publicApi({
-        path: `/calendar_events?${params.toString()}`,
-        method: "get",
-      });
-
-      // The month or search changed meanwhile, so these rows belong elsewhere.
-      if (requestId !== listRequestIdRef.current) {
-        return;
-      }
-
-      const rawNextEvents = Array.isArray(response.events) ? response.events : [];
-      const nextEvents =
-        listMaxResults > 0 ? rawNextEvents.slice(0, remainingAllowed) : rawNextEvents;
-
-      if (!nextEvents.length) {
-        setListHasMore(false);
-        return;
-      }
-
-      setAllEvents((prev) => {
-        const current = Array.isArray(prev) ? prev : [];
-        const seen = new Set(current.map((event) => event?.id));
-        const merged = [...current];
-
-        nextEvents.forEach((event) => {
-          const key = event?.id;
-          if (!seen.has(key)) {
-            merged.push(event);
-            seen.add(key);
-          }
-        });
-
-        const apiTotal = Number.parseInt(response.total, 10) || listTotal || merged.length;
-        const total =
-          listMaxResults > 0 ? Math.min(apiTotal, listMaxResults) : apiTotal;
-        setListTotal(total);
-        setListHasMore(merged.length < total);
-
-        return merged;
-      });
-
-      setListPage(nextPage);
-    } catch (err) {
-      console.error("Failed to load more list events", err);
-    } finally {
-      if (requestId === listRequestIdRef.current) {
-        setListLoadingMore(false);
-      }
-    }
-  };
-
   useEffect(() => {
     if (display === "list") {
-      loadAllEvents();
+      loadAllEvents(listPage);
       // The list renders with the full toolbar now, which reads its name, feed
       // and defaults from the calendar meta. Without this the toolbar stayed
       // on its loading skeletons and no controls appeared.
@@ -627,18 +549,38 @@ export function useCalendarData({
   // Month navigation moves the list's date window, and opening the List tab
   // needs the list's own events and order, so reload when either changes.
   // Skips the initial mount, which the effect above already handles.
+  // A new month starts on its first page; coming back to the tab keeps the page.
   const listRangeInitRef = useRef(false);
+  const listRangeRef = useRef("");
   useEffect(() => {
+    const range = `${dateStart || ""}|${dateEnd || ""}`;
     if (!listRangeInitRef.current) {
       listRangeInitRef.current = true;
+      listRangeRef.current = range;
       return;
     }
     if (display !== "list") {
       return;
     }
-    loadAllEvents();
+    const sameRange = listRangeRef.current === range;
+    listRangeRef.current = range;
+    loadAllEvents(sameRange ? listPage : 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [display, dateStart, dateEnd]);
+
+  // Keep the page in the address, so a reload or a shared link opens it.
+  useEffect(() => {
+    if (display !== "list" || listPage === getListPageFromUrl()) {
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (listPage > 1) {
+      url.searchParams.set("ek_page", String(listPage));
+    } else {
+      url.searchParams.delete("ek_page");
+    }
+    window.history.replaceState({}, "", url);
+  }, [display, listPage]);
 
   const listSearchInitRef = useRef(false);
   useEffect(() => {
@@ -659,7 +601,7 @@ export function useCalendarData({
   // load can recover without a full page reload.
   const retry = () => {
     if (display === "list") {
-      loadAllEvents();
+      loadAllEvents(listPage);
       return;
     }
 
@@ -678,10 +620,9 @@ export function useCalendarData({
     loading,
     loadError,
     retry,
-    listTotal,
-    listHasMore,
-    listLoadingMore,
-    loadMoreListEvents,
+    listPage,
+    listTotalPages,
+    loadListPage: loadAllEvents,
     loadEventsForView,
     lastRangeRef,
   };
