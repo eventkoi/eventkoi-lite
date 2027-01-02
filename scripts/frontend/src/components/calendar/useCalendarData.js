@@ -438,6 +438,7 @@ export function useCalendarData({
     // Fast month clicks can answer out of order. Only the latest one counts.
     const requestId = listRequestIdRef.current + 1;
     listRequestIdRef.current = requestId;
+    setListLoadingMore(false);
 
     try {
       if (display === "list") {
@@ -536,10 +537,8 @@ export function useCalendarData({
       const currentCount = Array.isArray(allEvents) ? allEvents.length : 0;
       const remainingAllowed =
         listMaxResults > 0 ? Math.max(listMaxResults - currentCount, 0) : listPerPage;
-      const nextPageSize =
-        listMaxResults > 0 ? Math.min(listPerPage, remainingAllowed) : listPerPage;
 
-      if (nextPageSize <= 0) {
+      if (remainingAllowed <= 0) {
         setListHasMore(false);
         return;
       }
@@ -548,7 +547,9 @@ export function useCalendarData({
         id: effectiveId,
         display,
         page: String(nextPage),
-        per_page: String(nextPageSize),
+        // Every page has to be the same size, or the next one starts in the
+        // wrong place.
+        per_page: String(listPerPage),
       });
       if (shouldApplyListSorting && effectiveOrderby) params.set("orderby", effectiveOrderby);
       if (shouldApplyListSorting && order) params.set("order", order);
@@ -568,7 +569,7 @@ export function useCalendarData({
 
       const rawNextEvents = Array.isArray(response.events) ? response.events : [];
       const nextEvents =
-        listMaxResults > 0 ? rawNextEvents.slice(0, nextPageSize) : rawNextEvents;
+        listMaxResults > 0 ? rawNextEvents.slice(0, remainingAllowed) : rawNextEvents;
 
       if (!nextEvents.length) {
         setListHasMore(false);
@@ -601,7 +602,9 @@ export function useCalendarData({
     } catch (err) {
       console.error("Failed to load more list events", err);
     } finally {
-      setListLoadingMore(false);
+      if (requestId === listRequestIdRef.current) {
+        setListLoadingMore(false);
+      }
     }
   };
 
